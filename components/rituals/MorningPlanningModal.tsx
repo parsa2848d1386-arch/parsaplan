@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { useStore } from '../../context/StoreContext';
 import { useFocus } from '../../context/FocusContext';
 import { useUI } from '../../context/UIContext';
@@ -7,6 +6,7 @@ import { getLogicalDateKey } from '../../utils/streakEngine';
 import { getFullShamsiDate, formatToPersianDigits } from '../../utils';
 import { getSubjectStyle } from '../../types';
 import { Sunrise, X, Star, Play, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ModalSheet } from '../ui/ModalSheet';
 
 export const MorningPlanningModal: React.FC = () => {
     const { tasks, settings, toggleTaskMIT, moveTaskToDate } = useStore();
@@ -38,17 +38,6 @@ export const MorningPlanningModal: React.FC = () => {
     const isOverloaded = totalPlannedMinutes > dailyCapacity;
     const firstMit = todayTasks.find((t) => t.isMIT) || todayTasks[0];
 
-    React.useEffect(() => {
-        if (!isMorningModalOpen) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setMorningModalOpen(false);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isMorningModalOpen, setMorningModalOpen]);
-
-    if (!isMorningModalOpen) return null;
-
     const handleToggleMit = (taskId: string, currentlyMit?: boolean) => {
         if (!currentlyMit && mitCount >= 3) {
             showToast('حداکثر ۳ اولویت طلایی (MIT) برای هر روز توصیه می‌شود!', 'warning');
@@ -57,27 +46,25 @@ export const MorningPlanningModal: React.FC = () => {
         toggleTaskMIT(taskId);
     };
 
-    return createPortal(
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/72 dark:bg-black/80 backdrop-blur-[8px] p-4"
-            onClick={() => setMorningModalOpen(false)}
-            dir="rtl"
+    return (
+        <ModalSheet
+            isOpen={isMorningModalOpen}
+            onClose={() => setMorningModalOpen(false)}
+            title="آیین شروع صبح و انتخاب ۳ اولویت طلایی"
+            showHeader={false}
+            ariaLabelledBy="morning-planning-title"
+            maxWidthClass="max-w-2xl"
+            historyKey="morning-planning"
         >
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="آیین شروع صبح و انتخاب ۳ اولویت طلایی"
-                onClick={(e) => e.stopPropagation()}
-                className="bg-[var(--surface-elevated)] squircle-lg max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-[var(--border-subtle)] shadow-2xl"
-            >
+            <div dir="rtl" className="flex flex-col max-h-[85dvh] sm:max-h-[82dvh]">
                 {/* Calm Native Header (Banner Blindness + Continuity) */}
-                <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between">
+                <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
                         <div className="w-11 h-11 squircle-sm bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <Sunrise size={22} />
+                            <Sunrise size={22} aria-hidden="true" />
                         </div>
                         <div>
-                            <h2 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
+                            <h2 id="morning-planning-title" className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
                                 آیین شروع صبح و انتخاب ۳ اولویت طلایی
                             </h2>
                             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{getFullShamsiDate(todayLogical)}</p>
@@ -89,7 +76,7 @@ export const MorningPlanningModal: React.FC = () => {
                         aria-label="بستن"
                         className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
                     >
-                        <X size={20} />
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -105,14 +92,21 @@ export const MorningPlanningModal: React.FC = () => {
                     >
                         <div className="flex items-center justify-between text-xs font-black mb-2">
                             <span className="flex items-center gap-1.5 text-gray-800 dark:text-gray-100">
-                                {isOverloaded && <AlertTriangle size={15} className="text-rose-500" />}
+                                {isOverloaded && <AlertTriangle size={15} className="text-rose-500" aria-hidden="true" />}
                                 ظرفیت برنامه‌ریزی امروز
                             </span>
                             <span className={isOverloaded ? 'text-rose-600 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-300'}>
                                 {formatToPersianDigits(totalPlannedMinutes)} / {formatToPersianDigits(dailyCapacity)} دقیقه
                             </span>
                         </div>
-                        <div className="h-2.5 rounded-full bg-white dark:bg-gray-800 overflow-hidden">
+                        <div
+                            role="progressbar"
+                            aria-label="ظرفیت برنامه‌ریزی امروز"
+                            aria-valuenow={capacityRatio}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="h-2.5 rounded-full bg-white dark:bg-gray-800 overflow-hidden"
+                        >
                             <div
                                 className={`h-full transition-all duration-500 ${isOverloaded ? 'bg-rose-500' : 'bg-indigo-600'}`}
                                 style={{ width: `${capacityRatio}%` }}
@@ -165,6 +159,8 @@ export const MorningPlanningModal: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => handleToggleMit(t.id, t.isMIT)}
+                                                aria-pressed={Boolean(t.isMIT)}
+                                                aria-label={t.isMIT ? `حذف «${t.topic}» از اولویت طلایی` : `انتخاب «${t.topic}» به عنوان اولویت طلایی`}
                                                 className={`p-2 rounded-xl transition ${
                                                     t.isMIT
                                                         ? 'bg-amber-400 text-amber-950 shadow-sm'
@@ -172,7 +168,7 @@ export const MorningPlanningModal: React.FC = () => {
                                                 }`}
                                                 title="انتخاب به عنوان اولویت طلایی"
                                             >
-                                                <Star size={16} fill={t.isMIT ? 'currentColor' : 'none'} />
+                                                <Star size={16} fill={t.isMIT ? 'currentColor' : 'none'} aria-hidden="true" />
                                             </button>
                                         </div>
                                     );
@@ -231,7 +227,6 @@ export const MorningPlanningModal: React.FC = () => {
                     )}
                 </div>
             </div>
-        </div>,
-        document.body
+        </ModalSheet>
     );
 };

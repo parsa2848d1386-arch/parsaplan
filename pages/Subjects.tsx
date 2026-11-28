@@ -480,14 +480,10 @@ const Subjects = () => {
 
     // === نمای روزانه: گروه‌بندی تسک‌ها بر اساس تاریخ ===
     const tasksByDate = useMemo(() => {
-        const groups: Record<string, SubjectTask[]> = {};
-        tasks.forEach((t) => {
-            const key = t.date || 'بدون تاریخ';
-            if (!groups[key]) groups[key] = [];
-            groups[key].push(t);
-        });
-        return Object.entries(groups)
-            .sort(([a], [b]) => a.localeCompare(b))
+        const grouped = Object.groupBy(tasks, (t) => t.date || 'بدون تاریخ');
+        return Object.entries(grouped)
+            .map(([date, list]): [string, SubjectTask[]] => [date, list ?? []])
+            .toSorted(([a], [b]) => a.localeCompare(b))
             .filter(([date]) => {
                 const today = new Date();
                 const d = new Date(date);

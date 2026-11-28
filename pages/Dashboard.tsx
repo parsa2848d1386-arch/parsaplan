@@ -234,8 +234,7 @@ export const Dashboard: React.FC = () => {
     const scheduledTimeblocks = useMemo(() => {
         const withTime = dailyTasks
             .filter(t => Boolean(t.startTime))
-            .slice()
-            .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+            .toSorted((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 
         const formatEnd = (start: string, dur: number) => {
             const [hh, mm] = start.split(':').map(Number);

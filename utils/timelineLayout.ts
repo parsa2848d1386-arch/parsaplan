@@ -49,7 +49,7 @@ export interface PositionedTimelineItem<T> extends TimelineSpanItem<T> {
 export function computeTimelineLanes<T>(items: TimelineSpanItem<T>[]): PositionedTimelineItem<T>[] {
     if (items.length === 0) return [];
 
-    const sorted = [...items].sort((a, b) =>
+    const sorted = items.toSorted((a, b) =>
         a.startOffset !== b.startOffset ? a.startOffset - b.startOffset : a.endOffset - b.endOffset
     );
 

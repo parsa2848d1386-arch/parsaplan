@@ -134,6 +134,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                                                 value={editingTitle}
                                                 onChange={(e) => setEditingTitle(e.target.value)}
                                                 onKeyDown={(e) => {
+                                                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                                                     if (e.key === 'Enter') commitEdit(session.id, e);
                                                     if (e.key === 'Escape') cancelEdit(e);
                                                 }}

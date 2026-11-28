@@ -8,13 +8,18 @@
     font-family: var(--font-vazir);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   h1, h2, h3 {
     text-wrap: balance;
   }
 
-  :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--md-primary);
     outline-offset: 2px;
     scroll-margin-top: 5.5rem;
@@ -41,22 +46,32 @@
     text-underline-offset: 0.2em;
   }
 
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(img, video) {
+    max-inline-size: 100%;
+    height: auto;
+  }
+
   body {
     font-family: var(--font-vazir);
+    font-size-adjust: from-font;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     line-height: 1.75;
     transition: background-color 180ms var(--transition-smooth), color 180ms var(--transition-smooth);
   }
 
-  /* Prevent iOS Safari auto-zoom on form controls & enforce readable Persian mobile body */
+  /* Prevent iOS Safari auto-zoom on form controls & enforce scalable Persian mobile body */
   @media (max-width: 767px) {
     body {
-      font-size: 16px;
+      font-size: 1rem;
       line-height: 1.75;
     }
 
@@ -547,15 +562,51 @@
 /* ================================================================
    SCROLLBARS & NATIVE DIALOGS
    ================================================================ */
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+.field-sizing-content {
+  field-sizing: content;
+  height: auto;
+}
+
 .custom-scrollbar {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  scrollbar-width: thin;
+  scrollbar-width: auto;
+}
+
+@media (prefers-contrast: more) {
+  .custom-scrollbar {
+    scrollbar-color: #000000 #ffffff;
+  }
+
+  :root.dark .custom-scrollbar,
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .custom-scrollbar {
+    scrollbar-color: #ffffff #000000;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])):not(.light) .custom-scrollbar {
+      scrollbar-color: #ffffff #000000;
+    }
+  }
 }
 
 @supports not (scrollbar-color: auto) {
+  .custom-scrollbar {
+    scrollbar-width: auto;
+  }
   .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
   .custom-scrollbar::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
@@ -563,6 +614,20 @@
   .custom-scrollbar::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 9999px;
+  }
+  @media (prefers-contrast: more) {
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #ffffff;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #000000;
+    }
+    :root.dark .custom-scrollbar::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    :root.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #ffffff;
+    }
   }
 }
 
@@ -646,13 +711,30 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-page-enter,
+  .animate-fade-in-up,
+  .animate-fade-in-down,
+  .animate-scale-in,
+  .animate-sound-wave,
+  .shimmer {
+    animation: none;
+  }
+
+  .btn-premium,
+  .btn-micro-interactive,
+  .bento-card-interactive,
+  .xp-ring circle {
+    transition-property: opacity, background-color, border-color, color;
+  }
+
+  .btn-premium:active,
+  .btn-micro-interactive:active,
+  .bento-card-interactive:hover {
+    transform: none;
   }
 }
 
@@ -693,6 +775,34 @@ dialog::backdrop {
   .dark .liquid-glass-nav {
     background-color: var(--surface-elevated);
     border-color: var(--border-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .liquid-glass-nav,
+  .squircle-sm,
+  .squircle-md,
+  .squircle-card,
+  .squircle-lg,
+  .squircle-xl {
+    border: 1px solid ButtonBorder;
+  }
+
+  [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    border-block-end: 3px solid Highlight;
+    color: HighlightText;
+    background-color: Highlight;
+  }
+
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 

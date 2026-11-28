@@ -76,8 +76,9 @@ export const ExamTaskCard: React.FC<Props> = React.memo(({ task, onEdit, onDelet
                         }}
                         className="p-2 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/40 rounded-xl text-emerald-600 dark:text-emerald-400 transition"
                         title="شروع تایمر آزمون"
+                        aria-label="شروع تایمر آزمون"
                     >
-                        <Play size={16} fill="currentColor" />
+                        <Play size={16} fill="currentColor" aria-hidden="true" />
                     </button>
                     <button
                         type="button"
@@ -85,9 +86,11 @@ export const ExamTaskCard: React.FC<Props> = React.memo(({ task, onEdit, onDelet
                             e.stopPropagation();
                             onEdit(e, task);
                         }}
+                        aria-label="ویرایش آزمون"
+                        title="ویرایش آزمون"
                         className="p-2 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-xl text-[var(--text-tertiary)] hover:text-indigo-500 transition"
                     >
-                        <Edit2 size={16} />
+                        <Edit2 size={16} aria-hidden="true" />
                     </button>
                     <button
                         type="button"
@@ -95,9 +98,11 @@ export const ExamTaskCard: React.FC<Props> = React.memo(({ task, onEdit, onDelet
                             e.stopPropagation();
                             onDelete(e, task.id);
                         }}
+                        aria-label="حذف آزمون"
+                        title="حذف آزمون"
                         className="p-2 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-xl text-[var(--text-tertiary)] hover:text-rose-500 transition"
                     >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                     </button>
                 </div>
             </div>
@@ -124,11 +129,12 @@ export const ExamTaskCard: React.FC<Props> = React.memo(({ task, onEdit, onDelet
             <div className="overflow-hidden transition-all duration-300">
                 <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => setIsExpanded(!isExpanded)}
                     className="w-full flex items-center justify-center py-1 text-xs font-bold text-[var(--text-tertiary)] hover:text-indigo-500 transition gap-1"
                 >
                     {isExpanded ? 'بستن جزئیات' : 'مشاهده ریز نمرات'}
-                    {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    {isExpanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                 </button>
 
                 {isExpanded && task.subTasks && (

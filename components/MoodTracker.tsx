@@ -28,13 +28,14 @@ const MoodTracker = () => {
     return (
         <div className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700">
             <h3 className="font-bold text-xs text-[var(--text-secondary)] mb-3">مود امروزت چطوره؟</h3>
-            <div className="flex justify-between gap-2">
+            <div role="group" aria-label="انتخاب مود امروز" className="flex justify-between gap-2">
                 {moodOptions.map((opt) => (
                     <button
                         key={opt.type}
                         type="button"
                         onClick={() => setMood(today, opt.type)}
                         aria-label={opt.label}
+                        aria-pressed={currentMood === opt.type}
                         title={opt.label}
                         className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
                             currentMood === opt.type
@@ -42,7 +43,7 @@ const MoodTracker = () => {
                                 : 'bg-transparent border-transparent opacity-60 hover:opacity-100 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-400'
                         }`}
                     >
-                        <opt.icon size={24} className={currentMood === opt.type ? '' : 'text-[var(--text-tertiary)]'} />
+                        <opt.icon size={24} aria-hidden="true" className={currentMood === opt.type ? '' : 'text-[var(--text-tertiary)]'} />
                     </button>
                 ))}
             </div>

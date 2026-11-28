@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Bell, RefreshCw, DownloadCloud } from 'lucide-react';
 import { useUI } from '../context/UIContext';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { forceUpdatePwa } from '../services/pwaManager';
 import { formatToPersianDigits } from '../utils';
 import { popoverVariants, SPRING_SNAPPY } from '../utils/motionPresets';
@@ -78,6 +80,22 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         }
     }, [isOpen, morphMode]);
 
+    useFocusTrap(portalRef, {
+        isActive: isOpen && morphMode,
+        onEscape: () => setIsOpen(false),
+    });
+
+    useOverlayHistory(isOpen && morphMode, () => setIsOpen(false), 'notification-bell');
+
+    useEffect(() => {
+        if (!(isOpen && morphMode)) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [isOpen, morphMode]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             const target = event.target as Node;
@@ -87,7 +105,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             }
         };
         const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setIsOpen(false);
+            if (event.key === 'Escape' && !morphMode) setIsOpen(false);
         };
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
@@ -97,7 +115,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleEscape);
         };
-    }, [isOpen]);
+    }, [isOpen, morphMode]);
 
     const handleUpdate = async () => {
         haptics.medium();
@@ -119,6 +137,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.86 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 14, mass: 0.75, restDelta: 0.01 }}
                     aria-expanded={isOpen}
+                    aria-haspopup="dialog"
                     className={`w-11 h-11 rounded-full flex items-center justify-center relative cursor-pointer transition-colors duration-150 ${
                         isOpen
                             ? 'bg-primary text-on-primary shadow-sm'
@@ -128,11 +147,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     title="اعلان‌ها"
                 >
                     {unreadCount > 0 && (
-                        <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
+                        <span className="absolute top-2 right-2 flex h-2.5 w-2.5" aria-hidden="true">
                             <span className="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-2 ring-[var(--surface-elevated)]" />
                         </span>
                     )}
-                    <Bell size={17} className="shrink-0" />
+                    <Bell size={17} className="shrink-0" aria-hidden="true" />
                 </motion.button>
 
                 {typeof document !== 'undefined' &&
@@ -145,11 +164,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                     exit={{ opacity: 0 }}
                                     transition={{ duration: 0.2 }}
                                     onClick={() => setIsOpen(false)}
-                                    className="fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/45"
+                                    className="fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/45 overscroll-contain"
                                     dir="rtl"
                                 >
                                     <motion.div
                                         ref={portalRef}
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-labelledby="notification-morph-heading"
+                                        tabIndex={-1}
                                         initial={
                                             prefersReducedMotion
                                                 ? false
@@ -183,7 +206,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                         onClick={(e) => e.stopPropagation()}
                                         className={`fixed ${
                                             morphAnchor ? '' : 'top-[max(0.625rem,env(safe-area-inset-top,0px))] md:top-3 left-3'
-                                        } w-[min(calc(100vw-1.5rem),360px)] rounded-[26px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden`}
+                                        } w-[min(calc(100vw-1.5rem),360px)] rounded-[26px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden outline-none`}
                                     >
                                         <motion.div
                                             initial={prefersReducedMotion ? false : { opacity: 0 }}
@@ -194,9 +217,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                             <div className="pt-1 ps-3.5 pe-1 pb-2.5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-surface-container-low/90">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-8 h-8 rounded-full bg-primary/12 text-primary flex items-center justify-center">
-                                                        <Bell size={15} />
+                                                        <Bell size={15} aria-hidden="true" />
                                                     </div>
-                                                    <h3 className="font-extrabold text-sm text-on-surface">اعلان‌ها</h3>
+                                                    <h3 id="notification-morph-heading" className="font-extrabold text-sm text-on-surface">اعلان‌ها</h3>
                                                     {unreadCount > 0 && (
                                                         <span className="bg-primary/10 text-primary text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">
                                                             {formatToPersianDigits(unreadCount)} جدید
@@ -213,7 +236,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                     aria-label="بستن اعلان‌ها"
                                                     className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs hover:brightness-110 transition cursor-pointer shrink-0"
                                                 >
-                                                    <span className="text-lg font-bold leading-none">×</span>
+                                                    <span aria-hidden="true" className="text-lg font-bold leading-none">×</span>
                                                 </motion.button>
                                             </div>
 
@@ -221,7 +244,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                 {notifications.length === 0 ? (
                                                     <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
                                                         <div className="w-11 h-11 squircle-sm bg-surface-container flex items-center justify-center mb-1">
-                                                            <Bell size={19} className="text-[var(--text-tertiary)]" />
+                                                            <Bell size={19} className="text-[var(--text-tertiary)]" aria-hidden="true" />
                                                         </div>
                                                         <p className="text-xs font-bold text-[var(--text-secondary)]">هیچ اعلان جدیدی ندارید!</p>
                                                         <button
@@ -229,7 +252,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                             onClick={handleUpdate}
                                                             className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-bold py-2 px-3 squircle-sm hover:bg-primary/10 transition cursor-pointer"
                                                         >
-                                                            <RefreshCw size={13} />
+                                                            <RefreshCw size={13} aria-hidden="true" />
                                                             بروزرسانی و تازه‌سازی کش برنامه
                                                         </button>
                                                     </div>
@@ -239,7 +262,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                             <div key={n.id} className="p-3 bg-surface-container-low squircle-md border border-[var(--border-subtle)]">
                                                                 <div className="flex gap-3">
                                                                     <div className={`w-10 h-10 squircle-sm flex items-center justify-center shrink-0 ${n.color}`}>
-                                                                        <n.icon size={18} />
+                                                                        <n.icon size={18} aria-hidden="true" />
                                                                     </div>
                                                                     <div className="flex-1 min-w-0">
                                                                         <h4 className="text-xs font-extrabold text-on-surface mb-1 leading-relaxed">{n.title}</h4>
@@ -251,7 +274,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                                                 onClick={handleUpdate}
                                                                                 className="w-full min-h-[42px] bg-primary text-on-primary squircle-sm py-2 text-xs font-bold hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
                                                                             >
-                                                                                <RefreshCw size={14} />
+                                                                                <RefreshCw size={14} aria-hidden="true" />
                                                                                 دریافت و نصب فایل‌های جدید
                                                                             </button>
                                                                         )}
@@ -287,6 +310,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
                 transition={SPRING_SNAPPY}
                 aria-expanded={isOpen}
+                aria-controls="notification-popover-panel"
                 className={`${
                     morphMode && isOpen
                         ? 'h-11 px-3.5 rounded-full gap-2'
@@ -300,11 +324,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 title="اعلان‌ها"
             >
                 {unreadCount > 0 && (
-                    <span className="absolute top-2 right-2 md:top-1.5 md:right-1.5 flex h-2.5 w-2.5">
+                    <span className="absolute top-2 right-2 md:top-1.5 md:right-1.5 flex h-2.5 w-2.5" aria-hidden="true">
                         <span className="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-2 ring-[var(--surface-elevated)]" />
                     </span>
                 )}
-                <Bell size={18} className="shrink-0" />
+                <Bell size={18} className="shrink-0" aria-hidden="true" />
                 {morphMode && isOpen && (
                     <motion.span
                         initial={prefersReducedMotion ? false : { opacity: 0, width: 0 }}
@@ -321,6 +345,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
+                        id="notification-popover-panel"
+                        role="region"
+                        aria-labelledby="notification-popover-heading"
                         variants={popoverVariants}
                         initial="hidden"
                         animate="visible"
@@ -329,7 +356,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         className="absolute top-[calc(100%+0.75rem)] left-0 right-auto w-[min(calc(100vw-1.5rem),21.5rem)] z-[var(--z-popover)] md:top-[calc(100%+0.85rem)] md:left-0 md:w-80 liquid-glass-nav glass-pill-shadow squircle-lg border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden"
                     >
                         <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-white/45 dark:bg-white/5">
-                            <h3 className="font-extrabold text-sm text-on-surface dark:text-white">اعلان‌ها</h3>
+                            <h3 id="notification-popover-heading" className="font-extrabold text-sm text-on-surface dark:text-white">اعلان‌ها</h3>
                             {unreadCount > 0 && (
                                 <span className="bg-primary/12 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums">
                                     {formatToPersianDigits(unreadCount)} اعلان جدید

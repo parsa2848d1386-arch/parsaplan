@@ -178,11 +178,18 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
     );
 
     const actionSheetRef = useRef<HTMLDivElement>(null);
+    const overlapSheetRef = useRef<HTMLDivElement>(null);
 
     useOverlayHistory(Boolean(actionSheetTask), () => setActionSheetTaskId(null), 'timeline-block-sheet');
     useFocusTrap(actionSheetRef, {
         isActive: Boolean(actionSheetTask),
         onEscape: () => setActionSheetTaskId(null),
+    });
+
+    useOverlayHistory(Boolean(overlapSheetTasks), () => setOverlapSheetTasks(null), 'timeline-overlap-sheet');
+    useFocusTrap(overlapSheetRef, {
+        isActive: Boolean(overlapSheetTasks),
+        onEscape: () => setOverlapSheetTasks(null),
     });
 
     const shiftTaskStartTime = (task: SubjectTask, deltaMins: number) => {
@@ -983,7 +990,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="timeline-action-sheet-title"
-                        className="fixed inset-0 z-[50] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                        className="fixed inset-0 z-[50] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
                         dir="rtl"
                     >
                         <div
@@ -1018,7 +1025,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                     aria-label="بستن منوی بلوک"
                                     className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface-container text-[var(--text-secondary)] cursor-pointer shrink-0"
                                 >
-                                    <X size={18} />
+                                    <X size={18} aria-hidden="true" />
                                 </button>
                             </div>
 
@@ -1157,15 +1164,18 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                 typeof document !== 'undefined' &&
                 createPortal(
                     <div
-                        className="fixed inset-0 z-[100] bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+                        dir="rtl"
+                        className="fixed inset-0 z-[100] bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
                         onClick={() => setOverlapSheetTasks(null)}
                     >
                         <div
+                            ref={overlapSheetRef}
                             role="dialog"
                             aria-modal="true"
                             aria-label="تسک‌های هم‌زمان"
+                            tabIndex={-1}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-full sm:max-w-md bg-[var(--surface-elevated)] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] p-5 shadow-2xl space-y-3 pb-safe max-h-[80dvh] overflow-y-auto"
+                            className="w-full sm:max-w-md bg-[var(--surface-elevated)] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] p-5 shadow-2xl space-y-3 pb-safe max-h-[80dvh] overflow-y-auto outline-none"
                         >
                             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                                 <div className="flex items-center gap-2">
@@ -1180,7 +1190,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                     aria-label="بستن لیست هم‌پوشانی"
                                     className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-surface-container text-[var(--text-secondary)] cursor-pointer"
                                 >
-                                    <X size={18} />
+                                    <X size={18} aria-hidden="true" />
                                 </button>
                             </div>
                             <div className="space-y-2">

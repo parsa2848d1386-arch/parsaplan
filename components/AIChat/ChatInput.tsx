@@ -74,6 +74,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({ input, setInput, onSend, i
     const [isLaunching, setIsLaunching] = useState(false);
 
     useEffect(() => {
+        if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content')) {
+            return;
+        }
         if (textareaRef.current) {
             textareaRef.current.style.height = 'auto';
             textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
@@ -258,7 +261,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ input, setInput, onSend, i
                             onKeyDown={handleKeyDown}
                             placeholder={isReadingFiles ? 'در حال آماده‌سازی فایل...' : 'پیام خود را بنویسید...'}
                             aria-label="متن پیام برای دستیار هوشمند"
-                            className="flex-1 bg-transparent border-none focus:ring-0 py-2.5 min-h-[44px] max-h-[140px] resize-none text-base sm:text-sm custom-scrollbar text-on-surface placeholder:text-[var(--text-tertiary)] leading-relaxed font-medium outline-none"
+                            className="flex-1 min-w-0 field-sizing-content bg-transparent border-none focus:ring-0 py-2.5 min-h-[44px] max-h-[140px] resize-none text-base sm:text-sm custom-scrollbar text-on-surface placeholder:text-[var(--text-tertiary)] leading-relaxed font-medium outline-none"
                             rows={1}
                             dir="rtl"
                             disabled={isTyping}

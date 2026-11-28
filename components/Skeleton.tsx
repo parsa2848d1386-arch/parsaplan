@@ -504,7 +504,7 @@ export const AppShellSkeleton: React.FC = () => {
             aria-live="polite"
             aria-label="در حال آماده‌سازی پارساپلان"
             dir="rtl"
-            className="min-h-screen flex bg-[var(--surface-canvas)] text-[var(--text-primary)]"
+            className="min-h-[100dvh] flex bg-[var(--surface-canvas)] text-[var(--text-primary)]"
         >
             {/* Desktop Sidebar Placeholder */}
             <div className="hidden md:flex flex-col w-72 shrink-0 border-s border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-5 gap-4">

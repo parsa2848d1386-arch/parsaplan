@@ -62,7 +62,7 @@ export const AnnualStudyHeatmap: React.FC = () => {
             </div>
 
             {/* 52 columns x 7 rows */}
-            <div className="overflow-x-auto pb-2 custom-scrollbar">
+            <div tabIndex={0} role="region" aria-label="نمودار حرارتی سالانه مطالعه" className="overflow-x-auto pb-2 custom-scrollbar focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-lg">
                 <div className="inline-flex gap-1 min-w-max" dir="ltr">
                     {weeks.map((week, wIdx) => (
                         <div key={wIdx} className="flex flex-col gap-1">
@@ -72,8 +72,11 @@ export const AnnualStudyHeatmap: React.FC = () => {
                                     type="button"
                                     onMouseEnter={() => setHoveredInfo({ date: day.date, minutes: day.totalMinutes })}
                                     onMouseLeave={() => setHoveredInfo(null)}
+                                    onFocus={() => setHoveredInfo({ date: day.date, minutes: day.totalMinutes })}
+                                    onBlur={() => setHoveredInfo(null)}
+                                    aria-label={`${getFullShamsiDate(day.date)}: ${formatToPersianDigits(day.totalMinutes)} دقیقه مطالعه`}
                                     title={`${getFullShamsiDate(day.date)}: ${day.totalMinutes} دقیقه مطالعه`}
-                                    className={`w-3 h-3 rounded-[3px] border transition-transform hover:scale-125 ${LEVEL_CLASSES[day.intensityLevel]}`}
+                                    className={`w-3 h-3 rounded-[3px] border transition-transform hover:scale-125 focus-visible:scale-125 ${LEVEL_CLASSES[day.intensityLevel]}`}
                                 />
                             ))}
                         </div>

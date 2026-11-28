@@ -379,7 +379,13 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                 showToast?.(firstErr, 'error');
             }
             window.requestAnimationFrame(() => {
-                topicInputRef.current?.focus();
+                if (validation.errors.topic && topicInputRef.current) {
+                    topicInputRef.current.focus();
+                } else if (validation.errors.durationMinutes) {
+                    document.getElementById('task-duration-input')?.focus();
+                } else {
+                    topicInputRef.current?.focus();
+                }
             });
             return;
         }
@@ -505,6 +511,13 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
             <div
                 role="tablist"
                 aria-label="بخش‌های مدیریت تسک"
+                onKeyDown={(e) => {
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        haptics.selection();
+                        setTab((prev) => (prev === 'info' ? 'report' : 'info'));
+                    }
+                }}
                 className="w-full grid grid-cols-2 bg-surface-container p-1 squircle-sm gap-1 relative"
             >
                 <button
@@ -701,6 +714,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                                 <button
                                                     key={mins}
                                                     type="button"
+                                                    aria-pressed={active}
                                                     onClick={() => {
                                                         haptics.selection();
                                                         setErrors((prev) => ({ ...prev, durationMinutes: undefined }));

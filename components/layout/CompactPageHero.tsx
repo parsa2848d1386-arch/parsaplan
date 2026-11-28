@@ -85,6 +85,36 @@ export function HeroSegmentedTabs<T extends string>({
             <div
                 role="tablist"
                 aria-label={ariaLabel}
+                onKeyDown={(e) => {
+                    if (items.length === 0) return;
+                    const currentIdx = items.findIndex((item) => item.id === value);
+                    const isRtl = typeof window !== 'undefined' && window.getComputedStyle(e.currentTarget).direction === 'rtl';
+                    let nextIdx = -1;
+                    if (e.key === 'ArrowRight') {
+                        nextIdx = isRtl
+                            ? (currentIdx - 1 + items.length) % items.length
+                            : (currentIdx + 1) % items.length;
+                    } else if (e.key === 'ArrowLeft') {
+                        nextIdx = isRtl
+                            ? (currentIdx + 1) % items.length
+                            : (currentIdx - 1 + items.length) % items.length;
+                    } else if (e.key === 'Home') {
+                        nextIdx = 0;
+                    } else if (e.key === 'End') {
+                        nextIdx = items.length - 1;
+                    }
+                    if (nextIdx >= 0 && items[nextIdx]) {
+                        e.preventDefault();
+                        haptics.selection();
+                        onChange(items[nextIdx].id);
+                        const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                        const targetBtn = buttons[nextIdx];
+                        targetBtn?.focus();
+                        if (targetBtn && typeof targetBtn.scrollIntoView === 'function') {
+                            targetBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                        }
+                    }
+                }}
                 className={`flex items-center gap-1 p-1 squircle-sm overflow-x-auto no-scrollbar ${
                     isHero
                         ? 'bg-white/16 border border-white/20 backdrop-blur-sm'

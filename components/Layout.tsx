@@ -26,6 +26,7 @@ import { formatToPersianDigits } from '../utils';
 import { useBioperformance } from '../hooks/useBioperformance';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useOverlayHistory } from '../hooks/useOverlayHistory';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { haptics } from '../utils/haptics';
 import { SPRING_SHEET, SPRING_SNAPPY } from '../utils/motionPresets';
 import { prefetchRoute, prefetchCoreRoutesOnIdle } from '../utils/routePrefetch';
@@ -65,6 +66,7 @@ const Layout = () => {
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
     const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
     const profileCapsuleRef = useRef<HTMLDivElement>(null);
+    const profileDialogRef = useRef<HTMLDivElement>(null);
     const bottomNavIdleTimerRef = useRef<number | null>(null);
     const lastScrollTopRef = useRef(0);
 
@@ -95,15 +97,20 @@ const Layout = () => {
         };
     }, [isMobile, scheduleBottomNavCompact]);
 
+    useFocusTrap(profileDialogRef, {
+        isActive: isProfileChipExpanded,
+        onEscape: () => setIsProfileChipExpanded(false),
+    });
+
+    useOverlayHistory(isProfileChipExpanded, () => setIsProfileChipExpanded(false), 'profile-bubble');
+
     useEffect(() => {
         if (!isProfileChipExpanded) return;
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setIsProfileChipExpanded(false);
-            }
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
         };
-        document.addEventListener('keydown', handleEscape);
-        return () => document.removeEventListener('keydown', handleEscape);
     }, [isProfileChipExpanded]);
 
     // Preload core route bundles during browser idle so tab switches have zero JS-fetch lag
@@ -303,11 +310,14 @@ const Layout = () => {
                                 aria-label="منوی اصلی"
                                 className="flex flex-col gap-0.5 overflow-visible"
                             >
-                                {mainNavItems.map((item) => (
+                                {mainNavItems.map((item) => {
+                                    const tipId = `sidebar-tip-${item.to === '/' ? 'home' : item.to.slice(1)}`;
+                                    return (
                                     <NavLink
                                         key={item.to}
                                         to={item.to}
                                         end={item.to === '/'}
+                                        aria-describedby={sidebarCollapsed ? tipId : undefined}
                                         onClick={() => haptics.selection()}
                                         onMouseEnter={() => prefetchRoute(item.to)}
                                         onFocus={() => prefetchRoute(item.to)}
@@ -348,6 +358,7 @@ const Layout = () => {
                                                 {/* Desktop Collapsed Hover Glass Tooltip */}
                                                 {sidebarCollapsed && (
                                                     <span
+                                                        id={tipId}
                                                         role="tooltip"
                                                         className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-bold text-on-surface dark:text-white whitespace-nowrap z-50 shadow-lg"
                                                     >
@@ -357,7 +368,8 @@ const Layout = () => {
                                             </>
                                         )}
                                     </NavLink>
-                                ))}
+                                    );
+                                })}
                             </nav>
                         </LayoutGroup>
                     </div>
@@ -372,6 +384,7 @@ const Layout = () => {
                         whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
                         transition={SPRING_SNAPPY}
                         aria-label={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
+                        aria-describedby={sidebarCollapsed ? 'sidebar-tip-ai' : undefined}
                         title={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
                         className={`pointer-events-auto group relative shrink-0 h-[50px] rounded-full border flex items-center cursor-pointer transition-[width,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             sidebarCollapsed ? 'w-[50px] justify-center' : 'w-full pe-3'
@@ -395,10 +408,11 @@ const Layout = () => {
                             </span>
                         )}
                         {!isAiPanelOpen && settings?.hasUnreadAiMessage && (
-                            <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+                            <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" aria-hidden="true" />
                         )}
                         {sidebarCollapsed && (
                             <span
+                                id="sidebar-tip-ai"
                                 role="tooltip"
                                 className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-bold text-on-surface dark:text-white whitespace-nowrap z-50 shadow-lg"
                             >
@@ -463,7 +477,7 @@ const Layout = () => {
                                     aria-label="بازگشت"
                                     className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface dark:text-white hover:bg-surface-container/80 transition cursor-pointer shrink-0"
                                 >
-                                    <ChevronRight size={19} />
+                                    <ChevronRight size={19} aria-hidden="true" />
                                 </motion.button>
                             )}
 
@@ -497,10 +511,15 @@ const Layout = () => {
                                             exit={{ opacity: 0 }}
                                             transition={{ duration: 0.18 }}
                                             onClick={() => setIsProfileChipExpanded(false)}
-                                            className="fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/45"
+                                            className="fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/45 overscroll-contain"
                                             dir="rtl"
                                         >
                                             <motion.div
+                                                ref={profileDialogRef}
+                                                role="dialog"
+                                                aria-modal="true"
+                                                aria-label="منوی حساب کاربری"
+                                                tabIndex={-1}
                                                 initial={
                                                     prefersReducedMotion
                                                         ? false
@@ -528,7 +547,7 @@ const Layout = () => {
                                                 }}
                                                 style={{ transformOrigin: 'calc(100% - 26px) 26px', willChange: 'transform, opacity' }}
                                                 onClick={(e) => e.stopPropagation()}
-                                                className="fixed top-[max(0.625rem,env(safe-area-inset-top,0px))] md:top-3 right-3 w-[min(calc(100vw-1.5rem),296px)] rounded-[24px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden pt-1 ps-1 pe-3 pb-3 space-y-2.5"
+                                                className="fixed top-[max(0.625rem,env(safe-area-inset-top,0px))] md:top-3 right-3 w-[min(calc(100vw-1.5rem),296px)] rounded-[24px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden pt-1 ps-1 pe-3 pb-3 space-y-2.5 outline-none"
                                             >
                                                 {/* Account Header — Close X sits first on top-right directly aligned over the closed Profile circle */}
                                                 <div className="flex items-center gap-2.5">
@@ -542,7 +561,7 @@ const Layout = () => {
                                                         aria-label="بستن منوی حساب"
                                                         className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs hover:brightness-110 transition cursor-pointer shrink-0"
                                                     >
-                                                        <X size={17} />
+                                                        <X size={17} aria-hidden="true" />
                                                     </motion.button>
                                                     <BlobatarBot
                                                         seed={botSeed}
@@ -573,19 +592,29 @@ const Layout = () => {
                                                             {formatToPersianDigits(xp ?? 0)} XP
                                                         </span>
                                                     </div>
-                                                    <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                                                        <div
-                                                            className="h-full rounded-full bg-gradient-to-l from-primary to-violet-500 transition-all duration-300"
-                                                            style={{
-                                                                width: `${Math.min(
-                                                                    100,
-                                                                    Math.round(
-                                                                        ((currentLevelXp ?? 0) / Math.max(1, xpForNextLevel ?? 100)) * 100
-                                                                    )
-                                                                )}%`,
-                                                            }}
-                                                        />
-                                                    </div>
+                                                    {(() => {
+                                                        const xpPct = Math.min(
+                                                            100,
+                                                            Math.round(
+                                                                ((currentLevelXp ?? 0) / Math.max(1, xpForNextLevel ?? 100)) * 100
+                                                            )
+                                                        );
+                                                        return (
+                                                            <div
+                                                                role="progressbar"
+                                                                aria-label="پیشرفت سطح"
+                                                                aria-valuenow={xpPct}
+                                                                aria-valuemin={0}
+                                                                aria-valuemax={100}
+                                                                className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
+                                                            >
+                                                                <div
+                                                                    className="h-full rounded-full bg-gradient-to-l from-primary to-violet-500 transition-all duration-300"
+                                                                    style={{ width: `${xpPct}%` }}
+                                                                />
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </div>
 
                                                 {/* Bubble Actions: Settings + Login/Logout */}
@@ -600,10 +629,10 @@ const Layout = () => {
                                                         className="w-full min-h-[40px] px-3 rounded-2xl bg-white/55 dark:bg-white/10 hover:bg-white/75 dark:hover:bg-white/15 text-on-surface dark:text-white text-xs font-bold flex items-center justify-between transition cursor-pointer"
                                                     >
                                                         <span className="flex items-center gap-2">
-                                                            <Settings size={15} className="text-primary" />
+                                                            <Settings size={15} className="text-primary" aria-hidden="true" />
                                                             تنظیمات
                                                         </span>
-                                                        <ChevronLeft size={14} className="opacity-60" />
+                                                        <ChevronLeft size={14} className="opacity-60" aria-hidden="true" />
                                                     </NavLink>
 
                                                     {user ? (
@@ -616,7 +645,7 @@ const Layout = () => {
                                                             }}
                                                             className="w-full min-h-[40px] px-3 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-xs font-bold flex items-center gap-2 transition cursor-pointer"
                                                         >
-                                                            <LogOut size={15} />
+                                                            <LogOut size={15} aria-hidden="true" />
                                                             <span>خروج از حساب کاربری</span>
                                                         </button>
                                                     ) : (
@@ -629,7 +658,7 @@ const Layout = () => {
                                                             }}
                                                             className="w-full min-h-[40px] px-3 rounded-2xl bg-primary text-on-primary text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer hover:brightness-110"
                                                         >
-                                                            <LogIn size={15} />
+                                                            <LogIn size={15} aria-hidden="true" />
                                                             <span>ورود / همگام‌سازی ابری</span>
                                                         </button>
                                                     )}
@@ -675,7 +704,7 @@ const Layout = () => {
                                         : 'text-on-surface-variant dark:text-slate-300 hover:bg-surface-container/70 dark:hover:bg-white/10 hover:text-on-surface dark:hover:text-white'
                                 }`}
                             >
-                                <Search size={17} className="shrink-0" />
+                                <Search size={17} className="shrink-0" aria-hidden="true" />
                             </motion.button>
 
                             <NotificationBell
@@ -848,8 +877,24 @@ const Layout = () => {
                         <>
                             {/* Resizer */}
                             <div
-                                className="hidden md:flex w-1.5 bg-transparent hover:bg-primary/20 cursor-col-resize z-40 transition-colors items-center justify-center group"
+                                role="separator"
+                                aria-orientation="vertical"
+                                aria-label="تغییر عرض پنل دستیار هوشمند"
+                                aria-valuenow={aiPanelWidth}
+                                aria-valuemin={280}
+                                aria-valuemax={620}
+                                tabIndex={0}
                                 onMouseDown={startResizing}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'ArrowLeft') {
+                                        e.preventDefault();
+                                        setAiPanelWidth((w) => Math.max(280, w - 20));
+                                    } else if (e.key === 'ArrowRight') {
+                                        e.preventDefault();
+                                        setAiPanelWidth((w) => Math.min(620, w + 20));
+                                    }
+                                }}
+                                className="hidden md:flex w-1.5 bg-transparent hover:bg-primary/20 focus-visible:bg-primary/30 cursor-col-resize z-40 transition-colors items-center justify-center group outline-none"
                             >
                                 <div className="h-10 w-0.5 bg-[var(--border-strong)] group-hover:bg-primary rounded-full" />
                             </div>

@@ -19,14 +19,17 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     };
 
     const spinner = (
-        <div className="flex flex-col items-center justify-center gap-4">
+        <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col items-center justify-center gap-4">
             <div
-                className={`${sizeClasses[size]} border-indigo-200 dark:border-indigo-900 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin`}
+                aria-hidden="true"
+                className={`${sizeClasses[size]} border-indigo-200 dark:border-indigo-900 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin motion-reduce:animate-none`}
             />
-            {message && (
+            {message ? (
                 <p className="text-sm font-medium text-[var(--text-secondary)]">
                     {message}
                 </p>
+            ) : (
+                <span className="visually-hidden">در حال بارگذاری...</span>
             )}
         </div>
     );

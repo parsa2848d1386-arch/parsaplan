@@ -114,13 +114,14 @@ const PrintableSchedule = () => {
 
                         {/* Tasks Table */}
                         <table className="w-full border-collapse text-sm">
+                            <caption className="visually-hidden">جدول برنامه چاپی مطالعه روزانه</caption>
                             <thead>
                                 <tr>
-                                    <th className="border-2 border-gray-800 bg-gray-100 p-3 text-right w-12">#</th>
-                                    <th className="border-2 border-gray-800 bg-gray-100 p-3 text-right w-28">حوزه</th>
-                                    <th className="border-2 border-gray-800 bg-gray-100 p-3 text-right">عنوان و جزئیات</th>
-                                    <th className="border-2 border-gray-800 bg-gray-100 p-3 text-center w-24">زمان / توضیح</th>
-                                    <th className="border-2 border-gray-800 bg-gray-100 p-3 text-center w-16">✓</th>
+                                    <th scope="col" className="border-2 border-gray-800 bg-gray-100 p-3 text-right w-12">#</th>
+                                    <th scope="col" className="border-2 border-gray-800 bg-gray-100 p-3 text-right w-28">حوزه</th>
+                                    <th scope="col" className="border-2 border-gray-800 bg-gray-100 p-3 text-right">عنوان و جزئیات</th>
+                                    <th scope="col" className="border-2 border-gray-800 bg-gray-100 p-3 text-center w-24">زمان / توضیح</th>
+                                    <th scope="col" className="border-2 border-gray-800 bg-gray-100 p-3 text-center w-16">✓</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -5,6 +5,8 @@ import { Play, Pause, Square, Maximize2, Sparkles, Cloud, CloudOff, Users, Lock,
 import { useOptionalFocus, useOptionalFocusTick } from '../context/FocusContext';
 import { useStore, useStoreSyncStatus } from '../context/StoreContext';
 import { useUI } from '../context/UIContext';
+import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { formatClockTime, formatToPersianDigits } from '../utils';
 import { haptics } from '../utils/haptics';
 
@@ -26,6 +28,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
     const [xpDelta, setXpDelta] = useState<number>(0);
     const prevXpRef = useRef<number>(xp);
     const xpTimerRef = useRef<number | null>(null);
+    const islandDialogRef = useRef<HTMLDivElement>(null);
 
     const latestCompactToast = toasts.length > 0 ? toasts[toasts.length - 1] : null;
     const showToastInIsland = Boolean(
@@ -48,19 +51,27 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
         };
     }, []);
 
+    useFocusTrap(islandDialogRef, {
+        isActive: isExpanded,
+        onEscape: () => setIsExpanded(false),
+    });
+
+    useOverlayHistory(isExpanded, () => setIsExpanded(false), 'dynamic-island');
+
     useEffect(() => {
         if (!isExpanded) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setIsExpanded(false);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
         };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
     }, [isExpanded]);
 
     const status = focus?.status ?? 'idle';
     const isTimerLive = status === 'running' || status === 'paused';
     const hasSyncAlert = !isOnline || isSyncing || syncQueueCount > 0 || cloudStatus === 'error';
     const activeRoomCode = focus?.activeRoomCode ?? null;
+    const isExpandable = isTimerLive || Boolean(activeRoomCode) || hasSyncAlert;
     const isVisible = showToastInIsland || xpDelta > 0 || isTimerLive || hasSyncAlert || Boolean(activeRoomCode);
 
     if (!isVisible) return null;
@@ -75,7 +86,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                 type="button"
                 onClick={() => {
                     haptics.selection();
-                    if (isTimerLive || activeRoomCode || hasSyncAlert) {
+                    if (isExpandable) {
                         setIsExpanded((prev) => !prev);
                     }
                 }}
@@ -85,7 +96,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 17, mass: 0.8 }}
                 aria-label="جزیره هوشمند وضعیت"
-                aria-expanded={isExpanded}
+                aria-expanded={isExpandable ? isExpanded : undefined}
+                aria-haspopup={isExpandable ? 'dialog' : undefined}
                 className={`pointer-events-auto h-[40px] px-3 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all ${
                     desktopMode
                         ? 'max-w-[280px] h-[44px] px-4'
@@ -119,7 +131,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                         <span
                             aria-hidden="true"
                             className={`w-2 h-2 rounded-full shrink-0 ${
-                                status === 'running' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                                status === 'running' ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none' : 'bg-amber-400'
                             }`}
                         />
                         <span className="text-xs font-mono font-extrabold tabular-nums text-on-surface dark:text-white" dir="ltr">
@@ -166,10 +178,15 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.18 }}
                                 onClick={() => setIsExpanded(false)}
-                                className="fixed inset-0 z-[60] bg-slate-950/25 dark:bg-black/45"
+                                className="fixed inset-0 z-[60] bg-slate-950/25 dark:bg-black/45 overscroll-contain"
                                 dir="rtl"
                             >
                                 <motion.div
+                                    ref={islandDialogRef}
+                                    role="dialog"
+                                    aria-modal="true"
+                                    aria-label="جزیره هوشمند وضعیت"
+                                    tabIndex={-1}
                                     initial={
                                         prefersReducedMotion
                                             ? false
@@ -200,19 +217,20 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                         willChange: 'transform, opacity',
                                     }}
                                     onClick={(e) => e.stopPropagation()}
-                                    className={
+                                    className={`${
                                         desktopMode
                                             ? 'fixed top-[4.25rem] inset-x-0 mx-auto w-[min(calc(100vw-2rem),360px)] rounded-[26px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden p-4 space-y-3'
                                             : 'fixed top-[max(3.65rem,calc(env(safe-area-inset-top,0px)+3.15rem))] inset-x-4 max-w-[340px] mx-auto rounded-[26px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden p-4 space-y-3'
-                                    }
+                                    } outline-none`}
                                 >
                                     {isTimerLive ? (
                                         <>
                                             <div className="flex items-center justify-between gap-2">
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <span
+                                                        aria-hidden="true"
                                                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                                                            status === 'running' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                                                            status === 'running' ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none' : 'bg-amber-400'
                                                         }`}
                                                     />
                                                     <span className="text-xs font-extrabold text-on-surface dark:text-white truncate">
@@ -234,7 +252,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                                         }}
                                                         className="flex-1 min-h-[42px] rounded-2xl bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition"
                                                     >
-                                                        <Play size={14} fill="currentColor" />
+                                                        <Play size={14} fill="currentColor" aria-hidden="true" />
                                                         ادامه
                                                     </button>
                                                 ) : (
@@ -246,7 +264,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                                         }}
                                                         className="flex-1 min-h-[42px] rounded-2xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition"
                                                     >
-                                                        <Pause size={14} fill="currentColor" />
+                                                        <Pause size={14} fill="currentColor" aria-hidden="true" />
                                                         توقف
                                                     </button>
                                                 )}
@@ -260,7 +278,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                                     }}
                                                     className="flex-1 min-h-[42px] rounded-2xl bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition"
                                                 >
-                                                    <Square size={13} fill="currentColor" />
+                                                    <Square size={13} fill="currentColor" aria-hidden="true" />
                                                     ثبت و پایان
                                                 </button>
 
@@ -275,7 +293,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                                     aria-label="نمای کامل تایمر"
                                                     className="w-11 h-[42px] rounded-2xl bg-white/15 text-on-surface dark:text-white flex items-center justify-center cursor-pointer active:scale-95 transition"
                                                 >
-                                                    <Maximize2 size={15} />
+                                                    <Maximize2 size={15} aria-hidden="true" />
                                                 </button>
                                             </div>
                                         </>

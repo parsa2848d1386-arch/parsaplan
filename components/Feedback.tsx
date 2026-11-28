@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../context/StoreContext';
 import { X, CheckCircle2, AlertTriangle, Info, AlertOctagon, Trash2, Sparkles, RotateCcw } from 'lucide-react';
@@ -83,6 +83,8 @@ export const ConfirmModal = () => {
     const { confirmState, closeConfirm } = useStore();
     const dialogRef = React.useRef<HTMLDialogElement>(null);
 
+    const pointerDownOutsideRef = useRef(false);
+
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
@@ -105,6 +107,19 @@ export const ConfirmModal = () => {
         }
     }, [confirmState.isOpen]);
 
+    const isOutsideDialogBounds = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
+        const rect = dialog.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+            return e.target === dialog;
+        }
+        return (
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom
+        );
+    };
+
     return (
         <dialog
             ref={dialogRef}
@@ -114,10 +129,19 @@ export const ConfirmModal = () => {
                 e.preventDefault();
                 closeConfirm();
             }}
-            onClick={(e) => {
-                if (e.target === dialogRef.current) {
+            onPointerDown={(e) => {
+                const dialog = dialogRef.current;
+                if (!dialog || ('closedBy' in HTMLDialogElement.prototype)) return;
+                pointerDownOutsideRef.current = isOutsideDialogBounds(e, dialog);
+            }}
+            onPointerUp={(e) => {
+                const dialog = dialogRef.current;
+                if (!dialog || ('closedBy' in HTMLDialogElement.prototype)) return;
+                const endedOutside = isOutsideDialogBounds(e, dialog);
+                if (pointerDownOutsideRef.current && endedOutside) {
                     closeConfirm();
                 }
+                pointerDownOutsideRef.current = false;
             }}
             className="m-auto p-0 bg-transparent border-0 max-w-xs w-[calc(100%-2rem)] overflow-visible shadow-none"
         >

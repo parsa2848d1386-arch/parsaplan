@@ -1,11 +1,11 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { useStore } from '../../context/StoreContext';
 import { useUI } from '../../context/UIContext';
 import { getLogicalDateKey } from '../../utils/streakEngine';
 import { getFullShamsiDate, formatToPersianDigits } from '../../utils';
 import { MoodType } from '../../types';
 import { MoonStar, X, Flame, CheckCircle2, Clock, ArrowRightLeft, Sparkles, Zap, Smile, Coffee, BatteryLow } from 'lucide-react';
+import { ModalSheet } from '../ui/ModalSheet';
 
 const MOODS: { id: MoodType; Icon: React.ElementType; label: string; color: string }[] = [
     { id: 'excellent', Icon: Sparkles, label: 'عالی', color: 'text-amber-500' },
@@ -41,15 +41,6 @@ export const EveningReflectionModal: React.FC = () => {
         }
     }, [isEveningModalOpen, todayLogical, getDailyNote]);
 
-    useEffect(() => {
-        if (!isEveningModalOpen) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setEveningModalOpen(false);
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isEveningModalOpen, setEveningModalOpen]);
-
     const stats = useMemo(() => {
         const dayTasks = tasks.filter((t) => t.date === todayLogical);
         const completed = dayTasks.filter((t) => t.isCompleted);
@@ -66,8 +57,6 @@ export const EveningReflectionModal: React.FC = () => {
         };
     }, [tasks, sessions, todayLogical, cutoffHour]);
 
-    if (!isEveningModalOpen) return null;
-
     const currentMood = moods[todayLogical];
 
     const handleSaveAndClose = () => {
@@ -78,27 +67,25 @@ export const EveningReflectionModal: React.FC = () => {
         setEveningModalOpen(false);
     };
 
-    return createPortal(
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/72 dark:bg-black/80 backdrop-blur-[8px] p-4"
-            onClick={() => setEveningModalOpen(false)}
-            dir="rtl"
+    return (
+        <ModalSheet
+            isOpen={isEveningModalOpen}
+            onClose={() => setEveningModalOpen(false)}
+            title="بازبینی شبانه و جمع‌بندی روز"
+            showHeader={false}
+            ariaLabelledBy="evening-reflection-title"
+            maxWidthClass="max-w-2xl"
+            historyKey="evening-reflection"
         >
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="بازبینی شبانه و جمع‌بندی روز"
-                onClick={(e) => e.stopPropagation()}
-                className="bg-[var(--surface-elevated)] squircle-lg max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-[var(--border-subtle)] shadow-2xl"
-            >
+            <div dir="rtl" className="flex flex-col max-h-[85dvh] sm:max-h-[82dvh]">
                 {/* Calm Native Header (Banner Blindness fix) */}
-                <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between">
+                <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
                         <div className="w-11 h-11 squircle-sm bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <MoonStar size={22} />
+                            <MoonStar size={22} aria-hidden="true" />
                         </div>
                         <div>
-                            <h2 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
+                            <h2 id="evening-reflection-title" className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
                                 بازبینی شبانه و جمع‌بندی روز
                             </h2>
                             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{getFullShamsiDate(todayLogical)}</p>
@@ -110,7 +97,7 @@ export const EveningReflectionModal: React.FC = () => {
                         aria-label="بستن"
                         className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
                     >
-                        <X size={20} />
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -146,7 +133,7 @@ export const EveningReflectionModal: React.FC = () => {
                     {/* Mood Check-in */}
                     <div className="bg-gray-50 dark:bg-gray-800/70 rounded-2xl p-4 border border-gray-100 dark:border-gray-700">
                         <p className="text-xs font-black text-gray-700 dark:text-gray-200 mb-3">حس‌وحال پایان روز شما چطور بود؟</p>
-                        <div className="grid grid-cols-5 gap-2">
+                        <div role="group" aria-label="حس‌وحال پایان روز" className="grid grid-cols-5 gap-2">
                             {MOODS.map((m) => {
                                 const MoodIcon = m.Icon;
                                 const active = currentMood === m.id;
@@ -154,6 +141,7 @@ export const EveningReflectionModal: React.FC = () => {
                                     <button
                                         key={m.id}
                                         type="button"
+                                        aria-pressed={active}
                                         onClick={() => setMood(todayLogical, m.id)}
                                         className={`py-2.5 min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-1 transition border cursor-pointer ${
                                             active
@@ -171,10 +159,11 @@ export const EveningReflectionModal: React.FC = () => {
 
                     {/* Daily Note / Retrospective */}
                     <div>
-                        <label className="block text-xs font-black text-gray-700 dark:text-gray-200 mb-2">
+                        <label htmlFor="evening-retrospective-note" className="block text-xs font-black text-gray-700 dark:text-gray-200 mb-2">
                             یادداشت کوتاه بازبینی (نکات مثبت، حواس‌پرتی‌ها، تصمیم برای فردا)
                         </label>
                         <textarea
+                            id="evening-retrospective-note"
                             rows={3}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
@@ -225,7 +214,6 @@ export const EveningReflectionModal: React.FC = () => {
                     </button>
                 </div>
             </div>
-        </div>,
-        document.body
+        </ModalSheet>
     );
 };

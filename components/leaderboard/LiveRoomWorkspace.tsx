@@ -268,7 +268,7 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                             className="min-w-[42px] min-h-[42px] rounded-xl bg-surface-container-low border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-on-surface flex items-center justify-center transition cursor-pointer"
                             aria-label="بروزرسانی اتاق‌ها"
                         >
-                            <RefreshCw size={16} className={isLoadingRooms ? 'animate-spin' : ''} />
+                            <RefreshCw size={16} className={isLoadingRooms ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden="true" />
                         </button>
                         <button
                             type="button"
@@ -297,11 +297,13 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                         </div>
 
                         <div className="relative w-full sm:w-60">
-                            <Search size={15} className="absolute start-3 top-3 text-[var(--text-tertiary)] pointer-events-none" />
+                            <Search size={15} className="absolute start-3 top-3 text-[var(--text-tertiary)] pointer-events-none" aria-hidden="true" />
                             <input
                                 type="text"
+                                inputMode="search"
                                 value={roomSearch}
                                 onChange={(e) => onRoomSearchChange(e.target.value)}
+                                aria-label="جستجوی نام یا کد اتاق"
                                 placeholder="جستجوی نام یا کد اتاق..."
                                 className="w-full min-h-[40px] ps-9 pe-3 py-1.5 rounded-xl bg-surface-container-low text-on-surface text-xs border border-[var(--border-subtle)] outline-none focus:border-primary"
                             />
@@ -309,11 +311,12 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                     </div>
 
                     {/* Category Chips */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <div role="group" aria-label="فیلتر دسته‌بندی اتاق‌ها" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         {['همه', ...ROOM_CATEGORIES].map((cat) => (
                             <button
                                 key={cat}
                                 type="button"
+                                aria-pressed={selectedCategory === cat}
                                 onClick={() => onSelectCategory(cat)}
                                 className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                                     selectedCategory === cat
@@ -411,17 +414,23 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                                 زنده · {formatToPersianDigits(sortedPeers.length)} عضو
                             </span>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => onCopyRoomCode(activeRoomCode)}
-                            className="text-xs font-mono font-bold text-primary hover:underline inline-flex items-center gap-1 mt-0.5 cursor-pointer"
-                        >
-                            <span dir="ltr">#{activeRoomCode}</span>
-                            {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                            <span className="font-sans font-medium text-[var(--text-secondary)]">
-                                {copiedCode ? 'کپی شد' : 'کپی کد دعوت'}
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <button
+                                type="button"
+                                onClick={() => onCopyRoomCode(activeRoomCode)}
+                                aria-label={`کپی کد دعوت اتاق ${activeRoomCode}`}
+                                className="text-xs font-mono font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                <span dir="ltr">#{activeRoomCode}</span>
+                                {copiedCode ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                                <span className="font-sans font-medium text-[var(--text-secondary)]">
+                                    {copiedCode ? 'کپی شد' : 'کپی کد دعوت'}
+                                </span>
+                            </button>
+                            <span role="status" className="visually-hidden">
+                                {copiedCode ? 'کد دعوت کپی شد' : ''}
                             </span>
-                        </button>
+                        </div>
                     </div>
                 </div>
 

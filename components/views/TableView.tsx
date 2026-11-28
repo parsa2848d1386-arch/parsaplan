@@ -276,21 +276,27 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                 </div>
             ) : (
                 /* Desktop Table (>= 768px) */
-                <div className="overflow-x-auto custom-scrollbar">
+                <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label="جدول تسک‌های برنامه‌ریزی‌شده"
+                    className="overflow-x-auto custom-scrollbar focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-2xl"
+                >
                     <table className="w-full text-start border-collapse min-w-[820px]">
+                        <caption className="visually-hidden">جدول تسک‌های برنامه‌ریزی‌شده، زمان مطالعه و وضعیت تست</caption>
                         <thead>
                             <tr className="bg-surface-container-low text-[11px] font-black text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
-                                <th className="p-3 w-10 text-center">✓</th>
-                                <th className="p-3">درس</th>
-                                <th className="p-3">مبحث (کلیک برای ویرایش)</th>
-                                <th className="p-3">تاریخ</th>
-                                <th className="p-3">ساعت</th>
-                                <th className="p-3">هدف</th>
-                                <th className="p-3">مطالعه واقعی</th>
-                                <th className="p-3">وضعیت</th>
-                                <th className="p-3">اولویت</th>
-                                <th className="p-3">درصد تست (فرمول)</th>
-                                <th className="p-3 text-center">عملیات</th>
+                                <th scope="col" className="p-3 w-10 text-center">✓</th>
+                                <th scope="col" className="p-3">درس</th>
+                                <th scope="col" className="p-3">مبحث (کلیک برای ویرایش)</th>
+                                <th scope="col" className="p-3">تاریخ</th>
+                                <th scope="col" className="p-3">ساعت</th>
+                                <th scope="col" className="p-3">هدف</th>
+                                <th scope="col" className="p-3">مطالعه واقعی</th>
+                                <th scope="col" className="p-3">وضعیت</th>
+                                <th scope="col" className="p-3">اولویت</th>
+                                <th scope="col" className="p-3">درصد تست (فرمول)</th>
+                                <th scope="col" className="p-3 text-center">عملیات</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -338,7 +344,10 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                                                         value={draftVal}
                                                         onChange={(e) => setDraftVal(e.target.value)}
                                                         onBlur={() => commitEdit(task)}
-                                                        onKeyDown={(e) => e.key === 'Enter' && commitEdit(task)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                                                            if (e.key === 'Enter') commitEdit(task);
+                                                        }}
                                                         className="w-full bg-[var(--surface-elevated)] border border-primary rounded-lg px-2 py-1 text-xs outline-none text-on-surface"
                                                     />
                                                 ) : (
@@ -382,7 +391,10 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                                                         value={draftVal}
                                                         onChange={(e) => setDraftVal(e.target.value)}
                                                         onBlur={() => commitEdit(task)}
-                                                        onKeyDown={(e) => e.key === 'Enter' && commitEdit(task)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                                                            if (e.key === 'Enter') commitEdit(task);
+                                                        }}
                                                         className="w-16 bg-[var(--surface-elevated)] border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface"
                                                     />
                                                 ) : (
@@ -402,7 +414,10 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                                                         value={draftVal}
                                                         onChange={(e) => setDraftVal(e.target.value)}
                                                         onBlur={() => commitEdit(task)}
-                                                        onKeyDown={(e) => e.key === 'Enter' && commitEdit(task)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                                                            if (e.key === 'Enter') commitEdit(task);
+                                                        }}
                                                         className="w-16 bg-[var(--surface-elevated)] border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface"
                                                     />
                                                 ) : (

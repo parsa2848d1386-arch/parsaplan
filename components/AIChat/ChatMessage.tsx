@@ -65,14 +65,30 @@ export const ChatMessage: React.FC<MessageProps> = ({
 }) => {
     const isUser = message.sender === 'user';
     const prefersReducedMotion = useReducedMotion();
-    const [copied, setCopied] = useState(false);
+    const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+    const copyTimerRef = React.useRef<number | null>(null);
     const [speaking, setSpeaking] = useState(false);
     const [showTasks, setShowTasks] = useState(true);
+    const copied = copyState === 'copied';
 
-    const handleCopy = () => {
-        navigator.clipboard?.writeText(message.text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+    React.useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+        };
+    }, []);
+
+    const handleCopy = async () => {
+        if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+        try {
+            if (!navigator.clipboard?.writeText) {
+                throw new Error('Clipboard unavailable');
+            }
+            await navigator.clipboard.writeText(message.text);
+            setCopyState('copied');
+        } catch {
+            setCopyState('failed');
+        }
+        copyTimerRef.current = window.setTimeout(() => setCopyState('idle'), 2000);
     };
 
     const handleSpeak = () => {
@@ -183,8 +199,11 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                             return !inline ? (
                                                 <div className="relative my-2.5">
                                                     <pre
+                                                        tabIndex={0}
+                                                        role="region"
+                                                        aria-label="بلوک کد"
                                                         dir="ltr"
-                                                        className="bg-slate-900 text-slate-100 p-3 rounded-xl overflow-x-auto text-xs font-mono text-left"
+                                                        className="bg-slate-900 text-slate-100 p-3 rounded-xl overflow-x-auto text-xs font-mono text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                                                     >
                                                         <code>{children}</code>
                                                     </pre>
@@ -234,45 +253,49 @@ export const ChatMessage: React.FC<MessageProps> = ({
 
                     {/* Actions (High-Contrast Outside Bubble + Touch-Sized + Secondary Action Confirmation) */}
                     {isUser ? (
-                        <div className={`flex items-center gap-1.5 mt-1 transition-opacity duration-200 px-0.5 select-none ${copied ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'}`}>
+                        <div className={`flex items-center gap-1.5 mt-1 transition-opacity duration-200 px-0.5 select-none ${copyState !== 'idle' ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'}`}>
                             <button
                                 type="button"
                                 onClick={handleCopy}
+                                data-copied={copied ? '' : undefined}
+                                data-failed={copyState === 'failed' ? '' : undefined}
                                 className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:text-primary hover:bg-surface-container rounded-xl transition cursor-pointer"
                                 title="کپی پیام"
                                 aria-label="کپی پیام"
                             >
-                                {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                                {copied ? <Check size={14} className="text-emerald-500" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                             </button>
-                            <AnimatePresence>
-                                {copied && (
-                                    <motion.span
-                                        initial={prefersReducedMotion ? false : { opacity: 0, y: 4, scale: 0.92 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: -2, scale: 0.95 }}
-                                        transition={TRANSITION_FAST}
-                                        className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg"
-                                    >
-                                        در کلیپ‌بورد کپی شد
-                                    </motion.span>
-                                )}
-                            </AnimatePresence>
+                            <span
+                                role="status"
+                                className={`text-[11px] font-bold px-2 py-0.5 rounded-lg transition-opacity duration-150 ${
+                                    copyState === 'copied'
+                                        ? 'opacity-100 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
+                                        : copyState === 'failed'
+                                          ? 'opacity-100 text-rose-600 dark:text-rose-400 bg-rose-500/10'
+                                          : 'opacity-0 pointer-events-none'
+                                }`}
+                            >
+                                {copyState === 'copied' ? 'در کلیپ‌بورد کپی شد' : copyState === 'failed' ? 'کپی ناموفق بود' : ''}
+                            </span>
                         </div>
                     ) : (
                         !message.isError && (
-                            <div className={`flex items-center gap-1.5 mt-1 transition-opacity duration-200 px-0.5 select-none ${copied ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'}`}>
+                            <div className={`flex items-center gap-1.5 mt-1 transition-opacity duration-200 px-0.5 select-none ${copyState !== 'idle' ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'}`}>
                                 <button
                                     type="button"
                                     onClick={handleCopy}
+                                    data-copied={copied ? '' : undefined}
+                                    data-failed={copyState === 'failed' ? '' : undefined}
                                     className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:text-primary hover:bg-surface-container rounded-xl transition cursor-pointer"
                                     title="کپی پیام"
                                     aria-label="کپی پیام"
                                 >
-                                    {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                                    {copied ? <Check size={14} className="text-emerald-500" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleSpeak}
+                                    aria-pressed={speaking}
                                     className={`w-9 h-9 flex items-center justify-center rounded-xl transition cursor-pointer ${
                                         speaking
                                             ? 'text-primary bg-primary/10'
@@ -281,7 +304,7 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                     title="خواندن صوتی"
                                     aria-label="خواندن صوتی"
                                 >
-                                    <Volume2 size={14} />
+                                    <Volume2 size={14} aria-hidden="true" />
                                 </button>
                                 {onRegenerate && (
                                     <button
@@ -291,22 +314,21 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                         title="بازتولید پاسخ"
                                         aria-label="بازتولید پاسخ"
                                     >
-                                        <RotateCcw size={14} />
+                                        <RotateCcw size={14} aria-hidden="true" />
                                     </button>
                                 )}
-                                <AnimatePresence>
-                                    {copied && (
-                                        <motion.span
-                                            initial={prefersReducedMotion ? false : { opacity: 0, y: 4, scale: 0.92 }}
-                                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: -2, scale: 0.95 }}
-                                            transition={TRANSITION_FAST}
-                                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg"
-                                        >
-                                            در کلیپ‌بورد کپی شد
-                                        </motion.span>
-                                    )}
-                                </AnimatePresence>
+                                <span
+                                    role="status"
+                                    className={`text-[11px] font-bold px-2 py-0.5 rounded-lg transition-opacity duration-150 ${
+                                        copyState === 'copied'
+                                            ? 'opacity-100 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
+                                            : copyState === 'failed'
+                                              ? 'opacity-100 text-rose-600 dark:text-rose-400 bg-rose-500/10'
+                                              : 'opacity-0 pointer-events-none'
+                                    }`}
+                                >
+                                    {copyState === 'copied' ? 'در کلیپ‌بورد کپی شد' : copyState === 'failed' ? 'کپی ناموفق بود' : ''}
+                                </span>
                             </div>
                         )
                     )}

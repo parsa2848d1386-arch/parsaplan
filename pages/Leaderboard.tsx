@@ -568,7 +568,7 @@ export const Leaderboard = () => {
     }, [publicRooms, selectedCategory, deferredRoomSearch]);
 
     const sortedPeers = useMemo(
-        () => [...roomPeers].sort((a, b) => (b.dailyStudySeconds || 0) - (a.dailyStudySeconds || 0)),
+        () => roomPeers.toSorted((a, b) => (b.dailyStudySeconds || 0) - (a.dailyStudySeconds || 0)),
         [roomPeers]
     );
 

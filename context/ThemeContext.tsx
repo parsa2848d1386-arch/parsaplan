@@ -111,7 +111,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setThemePaletteState(value);
     }, []);
 
-    // Apply dark mode class, native color-scheme, and status bar tint
+    // Apply dark mode class, native color-scheme, <meta name="color-scheme">, and status bar tint
     useEffect(() => {
         const root = document.documentElement;
         if (darkMode) {
@@ -120,7 +120,30 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             root.classList.remove('dark');
         }
         root.style.colorScheme = darkMode ? 'dark' : 'light';
-    }, [darkMode]);
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+        if (meta) {
+            meta.content = themePreference === 'system' ? 'light dark' : (darkMode ? 'dark' : 'light');
+        }
+    }, [darkMode, themePreference]);
+
+    // Sync color-scheme overrides across browser tabs
+    useEffect(() => {
+        const handleStorage = (event: StorageEvent) => {
+            if (event.key === 'parsaplan_theme_preference') {
+                if (event.newValue === 'light' || event.newValue === 'dark' || event.newValue === 'system') {
+                    setThemePreferenceState(event.newValue);
+                } else if (event.newValue === null) {
+                    setThemePreferenceState('system');
+                }
+            } else if (event.key === 'parsaplan_dark_mode' && !localStorage.getItem('parsaplan_theme_preference')) {
+                if (event.newValue === 'true') setThemePreferenceState('dark');
+                else if (event.newValue === 'false') setThemePreferenceState('light');
+                else if (event.newValue === null) setThemePreferenceState('system');
+            }
+        };
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
+    }, []);
 
     // Apply theme palette class to html tag
     useEffect(() => {

@@ -104,10 +104,10 @@ const ActivityHeatmap = () => {
         return `${prefix}: عالی`;
     };
 
-    const handleMouseEnter = (e: React.MouseEvent, shamsi: string, hours: number, label: string, mood?: string) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const element = e.currentTarget as HTMLElement;
-        const parent = element.offsetParent as HTMLElement;
+    const handleShowTooltip = (e: React.SyntheticEvent<HTMLElement>, shamsi: string, hours: number, label: string, mood?: string) => {
+        const element = e.currentTarget;
+        const rect = element.getBoundingClientRect();
+        const parent = element.offsetParent as HTMLElement | null;
         if (parent) {
             const parentRect = parent.getBoundingClientRect();
             setTooltipPos({
@@ -118,7 +118,7 @@ const ActivityHeatmap = () => {
         setHoveredDay({ shamsi, hours, label, mood });
     };
 
-    const handleMouseLeave = () => {
+    const handleHideTooltip = () => {
         setHoveredDay(null);
     };
 
@@ -139,10 +139,12 @@ const ActivityHeatmap = () => {
                         <button
                             key={idx}
                             type="button"
-                            onMouseEnter={(e) => handleMouseEnter(e, shamsi, hours, label, mood)}
-                            onMouseLeave={handleMouseLeave}
+                            onMouseEnter={(e) => handleShowTooltip(e, shamsi, hours, label, mood)}
+                            onMouseLeave={handleHideTooltip}
+                            onFocus={(e) => handleShowTooltip(e, shamsi, hours, label, mood)}
+                            onBlur={handleHideTooltip}
                             aria-label={`${shamsi}: ${hours.toFixed(1)} ساعت`}
-                            className={`w-4 h-4 rounded-sm ${getColor(hours)} ${moodRing} transition-all hover:scale-125 hover:z-10 cursor-pointer`}
+                            className={`w-4 h-4 rounded-sm ${getColor(hours)} ${moodRing} transition-all hover:scale-125 focus-visible:scale-125 hover:z-10 cursor-pointer`}
                         />
                     );
                 })}

@@ -58,8 +58,6 @@ import { BlobatarBot } from '../components/ui/BlobatarBot';
 type SettingsTabId = 'plan' | 'appearance' | 'account' | 'data';
 
 const HelpSection = () => {
-    const [openIndex, setOpenIndex] = useState<number | null>(null);
-
     const faqs = [
         { q: 'چگونه برنامه خود را شروع کنم؟', a: 'به‌سادگی در داشبورد یا تایم‌لاین ۲۴ ساعته کارهای امروزتان را اضافه کنید یا از دستیار هوشمند بخواهید برنامه چندروزه برایتان بچیند. در تب «ریتم و هدف» هم می‌توانید تایمر و ساعات هدف روزانه را تنظیم کنید.', icon: Zap },
         { q: 'سیستم امتیازدهی و سطح (Level) چگونه کار می‌کند؟', a: 'با انجام هر تسک در داشبورد یا تایم‌لاین و تکمیل جلسات تایمر فوکوس، XP کسب می‌کنید و در لیگ با دیگران مقایسه می‌شوید.', icon: Trophy },
@@ -72,38 +70,36 @@ const HelpSection = () => {
     ];
 
     return (
-        <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)]">
+        <section aria-labelledby="settings-faq-heading" className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)]">
             <div className="flex items-center gap-2.5 mb-3.5 text-primary">
                 <HelpCircle size={19} aria-hidden="true" />
-                <h2 className="font-bold text-sm sm:text-base text-on-surface">راهنمای کامل و سوالات متداول</h2>
+                <h2 id="settings-faq-heading" className="font-bold text-sm sm:text-base text-on-surface">راهنمای کامل و سوالات متداول</h2>
             </div>
             <div className="space-y-2">
                 {faqs.map((item, index) => (
-                    <div key={index} className="border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
-                        <button
-                            type="button"
-                            onClick={() => setOpenIndex(openIndex === index ? null : index)}
-                            className="w-full min-h-[44px] flex justify-between items-center p-3 text-start bg-surface-container-low hover:bg-surface-container transition cursor-pointer"
-                        >
-                            <div className="flex items-center gap-2 min-w-0">
+                    <details
+                        key={index}
+                        name="settings-faq"
+                        className="group border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
+                    >
+                        <summary className="w-full min-h-[44px] flex justify-between items-center p-3 text-start bg-surface-container-low hover:bg-surface-container transition cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                            <span className="flex items-center gap-2 min-w-0">
                                 <item.icon size={15} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
                                 <span className="text-xs font-bold text-on-surface leading-5">{item.q}</span>
-                            </div>
-                            {openIndex === index ? (
-                                <ChevronUp size={16} className="text-[var(--text-secondary)] shrink-0" />
-                            ) : (
-                                <ChevronDown size={16} className="text-[var(--text-secondary)] shrink-0" />
-                            )}
-                        </button>
-                        {openIndex === index && (
-                            <div className="p-3 bg-[var(--surface-elevated)] text-xs text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border-subtle)]">
-                                {item.a}
-                            </div>
-                        )}
-                    </div>
+                            </span>
+                            <ChevronDown
+                                size={16}
+                                aria-hidden="true"
+                                className="text-[var(--text-secondary)] shrink-0 transition-transform duration-200 group-open:rotate-180"
+                            />
+                        </summary>
+                        <div className="p-3 bg-[var(--surface-elevated)] text-xs text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border-subtle)]">
+                            {item.a}
+                        </div>
+                    </details>
                 ))}
             </div>
-        </div>
+        </section>
     );
 };
 
@@ -134,8 +130,6 @@ const InlineAuthForm = () => {
         defaultValues: { username: '', password: '' },
     });
 
-    const firstError = errors.username?.message || errors.password?.message || null;
-
     const onValid = async (data: InlineAuthInputs) => {
         if (isLogin) await login(data.username, data.password);
         else await registerAccount(data.username, data.password, data.username);
@@ -156,6 +150,10 @@ const InlineAuthForm = () => {
                         type="text"
                         autoComplete="username"
                         inputMode="email"
+                        enterKeyHint="next"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
                         placeholder="name@example.com یا نام کاربری"
                         aria-invalid={Boolean(errors.username)}
                         aria-describedby={errors.username ? 'settings-inline-username-err' : undefined}
@@ -164,7 +162,7 @@ const InlineAuthForm = () => {
                         dir="ltr"
                     />
                     {errors.username && (
-                        <p id="settings-inline-username-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+                        <p id="settings-inline-username-err" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-semibold">
                             {errors.username.message}
                         </p>
                     )}
@@ -177,6 +175,8 @@ const InlineAuthForm = () => {
                         id="settings-inline-password"
                         type="password"
                         autoComplete={isLogin ? 'current-password' : 'new-password'}
+                        enterKeyHint="done"
+                        spellCheck={false}
                         placeholder="••••••••"
                         aria-invalid={Boolean(errors.password)}
                         aria-describedby={errors.password ? 'settings-inline-password-err' : undefined}
@@ -185,16 +185,11 @@ const InlineAuthForm = () => {
                         dir="ltr"
                     />
                     {errors.password && (
-                        <p id="settings-inline-password-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+                        <p id="settings-inline-password-err" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-semibold">
                             {errors.password.message}
                         </p>
                     )}
                 </div>
-                {firstError && (
-                    <p role="alert" className="sr-only">
-                        {firstError}
-                    </p>
-                )}
                 <button
                     type="submit"
                     disabled={isSubmitting}
@@ -507,7 +502,13 @@ const FirebaseSettings = () => {
                             </button>
                         </div>
                         {showRulesBox && (
-                            <pre dir="ltr" className="mt-2 p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto max-h-44">
+                            <pre
+                                tabIndex={0}
+                                role="region"
+                                aria-label="کد قوانین امنیتی Firestore"
+                                dir="ltr"
+                                className="mt-2 p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto max-h-44 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                            >
                                 {FIRESTORE_RULES_GUIDE}
                             </pre>
                         )}
@@ -543,6 +544,8 @@ const FirebaseSettings = () => {
 
             <div>
                 <textarea
+                    aria-label="کد پیکربندی Firebase"
+                    spellCheck={false}
                     placeholder="کد کانفیگ Firebase را اینجا پیست کنید..."
                     value={pasteArea}
                     onChange={(e) => setPasteArea(e.target.value)}
@@ -561,18 +564,22 @@ const FirebaseSettings = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {(Object.keys(form) as Array<keyof FirebaseConfig>).map((key) => (
-                    <div key={key}>
-                        <label className="text-[11px] text-[var(--text-secondary)] mb-1 block uppercase">{key}</label>
-                        <input
-                            type="text"
-                            value={form[key] || ''}
-                            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                            className="w-full min-h-[42px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-primary transition text-left text-on-surface"
-                            dir="ltr"
-                        />
-                    </div>
-                ))}
+                {(Object.keys(form) as Array<keyof FirebaseConfig>).map((key) => {
+                    const inputId = `firebase-config-${key}`;
+                    return (
+                        <div key={key}>
+                            <label htmlFor={inputId} className="text-[11px] text-[var(--text-secondary)] mb-1 block uppercase">{key}</label>
+                            <input
+                                id={inputId}
+                                type="text"
+                                value={form[key] || ''}
+                                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                                className="w-full min-h-[42px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-primary transition text-left text-on-surface"
+                                dir="ltr"
+                            />
+                        </div>
+                    );
+                })}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
@@ -860,10 +867,11 @@ const Settings = () => {
                                 <div className="space-y-3 pt-2">
                                     <div className="grid sm:grid-cols-2 gap-3">
                                         <div className="bg-surface-container-low p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                                            <label className="text-xs font-bold text-on-surface mb-1.5 block tabular-nums">
+                                            <label htmlFor="pomodoro-work-range" className="text-xs font-bold text-on-surface mb-1.5 block tabular-nums">
                                                 مدت تمرکز ({formatToPersianDigits(settings?.pomodoroWorkMinutes ?? 25)} دقیقه)
                                             </label>
                                             <input
+                                                id="pomodoro-work-range"
                                                 type="range"
                                                 min={15}
                                                 max={120}
@@ -874,10 +882,11 @@ const Settings = () => {
                                             />
                                         </div>
                                         <div className="bg-surface-container-low p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                                            <label className="text-xs font-bold text-on-surface mb-1.5 block tabular-nums">
+                                            <label htmlFor="pomodoro-break-range" className="text-xs font-bold text-on-surface mb-1.5 block tabular-nums">
                                                 مدت استراحت ({formatToPersianDigits(settings?.pomodoroBreakMinutes ?? 5)} دقیقه)
                                             </label>
                                             <input
+                                                id="pomodoro-break-range"
                                                 type="range"
                                                 min={5}
                                                 max={30}
@@ -975,10 +984,11 @@ const Settings = () => {
 
                         <div className="grid md:grid-cols-2 gap-4">
                             <div>
-                                <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
+                                <label htmlFor="settings-target-exam-title" className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
                                     عنوان رویداد یا هدف
                                 </label>
                                 <input
+                                    id="settings-target-exam-title"
                                     type="text"
                                     value={settings?.targetExamTitle ?? ''}
                                     onChange={(e) => updateSettings({ targetExamTitle: e.target.value })}
@@ -987,9 +997,9 @@ const Settings = () => {
                                 />
                             </div>
                             <div>
-                                <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
+                                <span id="settings-target-exam-date-label" className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
                                     تاریخ رویداد (شمسی)
-                                </label>
+                                </span>
                                 <ShamsiDatePicker
                                     date={settings?.targetExamDate || startDate}
                                     onChange={(val) => updateSettings({ targetExamDate: val })}
@@ -1016,7 +1026,16 @@ const Settings = () => {
                             <div className="flex bg-surface-container p-1 rounded-xl gap-1" role="group" aria-label="انتخاب حالت نمایش">
                                 {(
                                     [
-                                        { id: 'system', label: 'سیستم' },
+                                        {
+                                            id: 'system',
+                                            label: `سیستم (${
+                                                typeof window !== 'undefined' &&
+                                                typeof window.matchMedia === 'function' &&
+                                                window.matchMedia('(prefers-color-scheme: dark)').matches
+                                                    ? 'اکنون تیره'
+                                                    : 'اکنون روشن'
+                                            })`,
+                                        },
                                         { id: 'light', label: 'روشن' },
                                         { id: 'dark', label: 'تیره' },
                                     ] as const
@@ -1044,7 +1063,7 @@ const Settings = () => {
                                 <Palette size={16} className="text-primary" aria-hidden="true" />
                                 پالت رنگی برنامه
                             </span>
-                            <div className="grid grid-cols-3 gap-2">
+                            <div role="group" aria-label="انتخاب پالت رنگی" className="grid grid-cols-3 gap-2">
                                 {(
                                     [
                                         { id: 'indigo', name: 'نیلی نئونی', color: 'from-indigo-500 to-indigo-700' },
@@ -1055,6 +1074,7 @@ const Settings = () => {
                                     <button
                                         key={theme.id}
                                         type="button"
+                                        aria-pressed={themePalette === theme.id}
                                         onClick={() => setThemePalette(theme.id)}
                                         className={`p-3 squircle-sm border text-center transition flex flex-col items-center gap-1.5 cursor-pointer ${
                                             themePalette === theme.id
@@ -1062,8 +1082,8 @@ const Settings = () => {
                                                 : 'bg-transparent border-[var(--border-subtle)] hover:bg-[var(--surface-elevated)]/60'
                                         }`}
                                     >
-                                        <div className={`w-6 h-6 rounded-full bg-gradient-to-tr ${theme.color} flex items-center justify-center`}>
-                                            {themePalette === theme.id && <Check size={13} className="text-white" />}
+                                        <div className={`w-6 h-6 rounded-full bg-gradient-to-tr ${theme.color} flex items-center justify-center`} aria-hidden="true">
+                                            {themePalette === theme.id && <Check size={13} className="text-white" aria-hidden="true" />}
                                         </div>
                                         <span className="text-xs font-bold text-on-surface">{theme.name}</span>
                                     </button>
@@ -1075,9 +1095,10 @@ const Settings = () => {
                             <span className="text-xs font-bold text-on-surface flex items-center gap-2">
                                 <LayoutList size={16} className="text-primary" aria-hidden="true" /> تراکم کارت‌ها
                             </span>
-                            <div className="flex bg-surface-container p-1 rounded-xl gap-1">
+                            <div role="group" aria-label="انتخاب تراکم کارت‌ها" className="flex bg-surface-container p-1 rounded-xl gap-1">
                                 <button
                                     type="button"
+                                    aria-pressed={viewMode === 'normal'}
                                     onClick={() => setViewMode('normal')}
                                     className={`px-3 min-h-[38px] text-xs font-bold rounded-lg transition cursor-pointer ${
                                         viewMode === 'normal'
@@ -1089,6 +1110,7 @@ const Settings = () => {
                                 </button>
                                 <button
                                     type="button"
+                                    aria-pressed={viewMode === 'compact'}
                                     onClick={() => setViewMode('compact')}
                                     className={`px-3 min-h-[38px] text-xs font-bold rounded-lg transition cursor-pointer ${
                                         viewMode === 'compact'
@@ -1221,6 +1243,8 @@ const Settings = () => {
                                 ref={nameInputRef}
                                 defaultValue={userName}
                                 type="text"
+                                autoComplete="name"
+                                aria-label="نام نمایشی"
                                 placeholder="نام نمایشی..."
                                 className="flex-1 min-h-[44px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-sm outline-none focus:border-primary text-on-surface"
                             />
@@ -1235,12 +1259,13 @@ const Settings = () => {
                         </div>
 
                         <div>
-                            <label className="text-xs font-bold text-[var(--text-secondary)] block mb-1.5">
+                            <label htmlFor="settings-stream-select" className="text-xs font-bold text-[var(--text-secondary)] block mb-1.5">
                                 سبک کاری و دسته‌بندی پیش‌فرض
                             </label>
                             <div className="relative">
-                                <GraduationCap size={18} className="absolute start-3.5 top-3 text-[var(--text-secondary)] pointer-events-none" />
+                                <GraduationCap size={18} aria-hidden="true" className="absolute start-3.5 top-3 text-[var(--text-secondary)] pointer-events-none" />
                                 <select
+                                    id="settings-stream-select"
                                     value={settings?.stream || 'life'}
                                     onChange={(e) => updateSettings({ stream: e.target.value as StreamType })}
                                     className="w-full min-h-[44px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl ps-11 pe-4 py-2 text-sm outline-none focus:border-primary appearance-none cursor-pointer text-on-surface"

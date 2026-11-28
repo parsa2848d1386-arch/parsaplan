@@ -189,18 +189,20 @@ export const BlockNoteEditor: React.FC<BlockNoteEditorProps> = ({
                                     type="button"
                                     onClick={() => onCreateFlashcard(block.content, block.children?.[0]?.content || 'مرور نکته بلوکی')}
                                     title="تبدیل به فلش‌کارت لایتنر"
+                                    aria-label="تبدیل به فلش‌کارت لایتنر"
                                     className="p-1 rounded hover:bg-orange-50 dark:hover:bg-orange-950/30 text-[var(--text-tertiary)] hover:text-orange-500 transition"
                                 >
-                                    <BrainCircuit size={12} />
+                                    <BrainCircuit size={12} aria-hidden="true" />
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={() => deleteBlock(block.id)}
                                 title="حذف بلوک"
+                                aria-label="حذف بلوک"
                                 className="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[var(--text-tertiary)] hover:text-rose-500 transition"
                             >
-                                <Trash2 size={12} />
+                                <Trash2 size={12} aria-hidden="true" />
                             </button>
                         </div>
 
@@ -257,9 +259,11 @@ export const BlockNoteEditor: React.FC<BlockNoteEditorProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => updateBlock(block.id, { checked: !block.checked })}
+                                        aria-label={block.checked ? 'برداشتن تیک مورد' : 'علامت‌گذاری به عنوان انجام‌شده'}
+                                        aria-pressed={Boolean(block.checked)}
                                         className={`shrink-0 transition ${block.checked ? 'text-emerald-500' : 'text-[var(--text-tertiary)] hover:text-indigo-500'}`}
                                     >
-                                        {block.checked ? <CheckSquare size={16} /> : <Square size={16} />}
+                                        {block.checked ? <CheckSquare size={16} aria-hidden="true" /> : <Square size={16} aria-hidden="true" />}
                                     </button>
                                     <input
                                         type="text"
@@ -346,9 +350,11 @@ export const BlockNoteEditor: React.FC<BlockNoteEditorProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => updateBlock(block.id, { collapsed: !block.collapsed })}
+                                            aria-label={block.collapsed ? 'باز کردن بخش' : 'بستن بخش'}
+                                            aria-expanded={!block.collapsed}
                                             className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500"
                                         >
-                                            {block.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                                            {block.collapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                                         </button>
                                         <input
                                             type="text"

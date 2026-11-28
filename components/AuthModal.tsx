@@ -78,7 +78,7 @@ const StudentIllustration = ({ mode }: { mode: 'login' | 'register' }) => (
 const LoadingSpinnerInline = () => (
     <span
         aria-hidden="true"
-        className="inline-block w-4 h-4 rounded-full border-2 border-white/35 border-t-white animate-spin"
+        className="inline-block w-4 h-4 rounded-full border-2 border-white/35 border-t-white animate-spin motion-reduce:animate-none"
     />
 );
 
@@ -92,6 +92,10 @@ const FloatingInput = ({
     dir = 'ltr',
     autoComplete,
     inputMode,
+    enterKeyHint,
+    spellCheck,
+    autoCapitalize,
+    autoCorrect,
     rightIcon,
     leftSlot,
     autoFocusField = false,
@@ -105,6 +109,10 @@ const FloatingInput = ({
     dir?: 'ltr' | 'rtl';
     autoComplete?: string;
     inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+    enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
+    spellCheck?: boolean;
+    autoCapitalize?: string;
+    autoCorrect?: string;
     rightIcon?: React.ReactNode;
     leftSlot?: React.ReactNode;
     autoFocusField?: boolean;
@@ -131,6 +139,10 @@ const FloatingInput = ({
                     dir={dir}
                     autoComplete={autoComplete}
                     inputMode={inputMode}
+                    enterKeyHint={enterKeyHint}
+                    spellCheck={spellCheck}
+                    autoCapitalize={autoCapitalize}
+                    autoCorrect={autoCorrect}
                     data-autofocus={autoFocusField ? 'true' : undefined}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
@@ -392,6 +404,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                     <div
                         role="tablist"
                         aria-label="حالت احراز هویت"
+                        onKeyDown={(e) => {
+                            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                                e.preventDefault();
+                                switchMode(isLogin ? 'register' : 'login');
+                            }
+                        }}
                         className="bg-white/15 rounded-2xl p-1 flex gap-1"
                     >
                         <button
@@ -475,6 +493,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             placeholder="name@example.com یا parsa2025"
                             autoComplete="username"
                             inputMode="email"
+                            enterKeyHint="done"
+                            spellCheck={false}
+                            autoCapitalize="none"
+                            autoCorrect="off"
                             autoFocusField
                             error={resetErr.identifier?.message}
                             register={regReset('identifier')}
@@ -509,6 +531,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             placeholder="name@example.com یا parsa2025"
                             autoComplete="username"
                             inputMode="email"
+                            enterKeyHint="next"
+                            spellCheck={false}
+                            autoCapitalize="none"
+                            autoCorrect="off"
                             autoFocusField
                             error={loginErr.username?.message}
                             register={regLogin('username')}
@@ -520,6 +546,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             type={showPass ? 'text' : 'password'}
                             placeholder="••••••••"
                             autoComplete="current-password"
+                            enterKeyHint="done"
+                            spellCheck={false}
                             error={loginErr.password?.message}
                             register={regLogin('password')}
                             rightIcon={<KeyRound size={15} />}
@@ -528,9 +556,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                                     type="button"
                                     onClick={() => setShowPass(!showPass)}
                                     aria-label={showPass ? 'مخفی کردن رمز' : 'نمایش رمز'}
+                                    aria-pressed={showPass}
                                     className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface transition cursor-pointer"
                                 >
-                                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    {showPass ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                                 </button>
                             }
                         />
@@ -565,6 +594,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             placeholder="نام شما"
                             dir="rtl"
                             autoComplete="name"
+                            enterKeyHint="next"
                             autoFocusField
                             error={regErr.displayName?.message}
                             register={regRegister('displayName')}
@@ -576,6 +606,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             placeholder="name@example.com یا parsa2025"
                             autoComplete="username"
                             inputMode="email"
+                            enterKeyHint="next"
+                            spellCheck={false}
+                            autoCapitalize="none"
+                            autoCorrect="off"
                             error={regErr.username?.message}
                             register={regRegister('username')}
                             rightIcon={<Mail size={15} />}
@@ -586,6 +620,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             type={showPass ? 'text' : 'password'}
                             placeholder="••••••••"
                             autoComplete="new-password"
+                            enterKeyHint="done"
+                            spellCheck={false}
                             error={regErr.password?.message}
                             register={regRegister('password')}
                             rightIcon={<KeyRound size={15} />}
@@ -594,9 +630,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                                     type="button"
                                     onClick={() => setShowPass(!showPass)}
                                     aria-label={showPass ? 'مخفی کردن رمز' : 'نمایش رمز'}
+                                    aria-pressed={showPass}
                                     className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface transition cursor-pointer"
                                 >
-                                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    {showPass ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                                 </button>
                             }
                         />

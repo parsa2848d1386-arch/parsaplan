@@ -766,17 +766,21 @@ const FocusTimer: React.FC = () => {
 
                     {/* Target Task / Subject Selector */}
                     <div className="w-full max-w-xs relative">
-                        <div
+                        <button
+                            type="button"
+                            disabled={isRunning}
+                            aria-expanded={isTaskSelectorOpen && !isRunning}
+                            aria-haspopup="listbox"
                             onClick={() => !isRunning && setIsTaskSelectorOpen(!isTaskSelectorOpen)}
-                            className={`w-full p-3 rounded-2xl border flex items-center justify-between transition cursor-pointer ${
+                            className={`w-full p-3 rounded-2xl border flex items-center justify-between transition text-start ${
                                 isRunning
                                     ? 'bg-white/5 border-white/5 cursor-not-allowed opacity-85'
-                                    : 'bg-white/5 border-white/10 hover:border-indigo-500/50'
+                                    : 'bg-white/5 border-white/10 hover:border-indigo-500/50 cursor-pointer'
                             }`}
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="w-7 h-7 rounded-lg bg-indigo-500/15 flex items-center justify-center shrink-0 text-indigo-400">
-                                    <Clock size={14} />
+                                    <Clock size={14} aria-hidden="true" />
                                 </div>
                                 <div className="flex flex-col text-start truncate">
                                     <span className="text-[11px] text-gray-400 font-bold">مقصد ثبت خودکار زمان:</span>
@@ -785,30 +789,33 @@ const FocusTimer: React.FC = () => {
                                     </span>
                                 </div>
                             </div>
-                            {!isRunning && <ChevronDown size={14} className="text-gray-400 shrink-0" />}
-                        </div>
+                            {!isRunning && <ChevronDown size={14} className="text-gray-400 shrink-0" aria-hidden="true" />}
+                        </button>
 
                         {isTaskSelectorOpen && !isRunning && (
-                            <div className="absolute top-[110%] left-0 right-0 max-h-60 overflow-y-auto bg-slate-900/95 border border-white/10 rounded-2xl p-2 z-30 shadow-2xl custom-scrollbar">
+                            <div role="listbox" aria-label="انتخاب تسک یا درس هدف" className="absolute top-[110%] left-0 right-0 max-h-60 overflow-y-auto bg-slate-900/95 border border-white/10 rounded-2xl p-2 z-30 shadow-2xl custom-scrollbar">
                                 <div className="text-[11px] text-gray-500 px-2 py-1 font-bold">تسک‌های امروز:</div>
                                 {todayTasks.length === 0 ? (
                                     <div className="text-[11px] text-gray-500 text-center py-2">تسکی برای امروز ثبت نشده</div>
                                 ) : (
                                     todayTasks.map((t) => (
-                                        <div
+                                        <button
+                                            type="button"
+                                            role="option"
+                                            aria-selected={t.id === pinnedTaskId}
                                             key={t.id}
                                             onClick={() => {
                                                 setPinnedTaskId(t.id);
                                                 setSelectedSubject(t.subject);
                                                 setIsTaskSelectorOpen(false);
                                             }}
-                                            className={`p-2 rounded-xl hover:bg-indigo-500/15 text-xs font-bold cursor-pointer flex items-center gap-2 ${
+                                            className={`w-full text-start p-2 rounded-xl hover:bg-indigo-500/15 text-xs font-bold cursor-pointer flex items-center gap-2 ${
                                                 t.id === pinnedTaskId ? 'text-indigo-400 bg-indigo-500/10' : 'text-gray-300'
                                             }`}
                                         >
-                                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" aria-hidden="true" />
                                             <span className="truncate">{t.subject}: {t.topic}</span>
-                                        </div>
+                                        </button>
                                     ))
                                 )}
                                 <div className="border-t border-white/10 my-1.5" />

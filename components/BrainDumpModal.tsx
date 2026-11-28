@@ -315,7 +315,7 @@ ${rawText}`;
                         className="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface border border-[var(--border-subtle)] text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
                     >
                         {isAiLoading ? (
-                            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                            <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
                         ) : (
                             <Wand2 size={16} className="text-primary" aria-hidden="true" />
                         )}

@@ -39,13 +39,14 @@ export interface ModalSheetProps {
 
 const SWIPE_DISMISS_OFFSET = 96;
 const SWIPE_DISMISS_VELOCITY = 500;
+let activeInertSheetCount = 0;
 
 /**
  * Apple HIG Adaptive ModalSheet (iOS 26/27 + WCAG 2.2 AA)
  * - Mobile (< sm): Concentric bottom sheet (`rounded-t-[28px]`), grab handle, interruptible swipe-down-to-dismiss, `pb-safe`.
  * - Desktop (>= sm): Centered concentric dialog (`rounded-[28px]`) with Fluid spring motion & Origin Awareness.
  * - Accessibility: `role="dialog"`, `aria-modal="true"`, keyboard Focus Trap, focus restoration,
- *   Escape dismissal, and Baymard browser Back-button integration.
+ *   background `inert` isolation, Escape dismissal, and Baymard browser Back-button integration.
  */
 export const ModalSheet: React.FC<ModalSheetProps> = ({
     isOpen,
@@ -83,13 +84,36 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
 
     useOverlayHistory(isOpen && !dismissDisabled, onClose, historyKey || 'modal-sheet');
 
-    // Prevent background body scroll while sheet is open
+    // Prevent background body scroll and mark background root inert while modal sheet is open
     useEffect(() => {
         if (!isOpen) return;
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+
+        const appRoot = document.getElementById('root');
+        let markedInert = false;
+        if (appRoot && !appRoot.contains(dialogRef.current)) {
+            activeInertSheetCount += 1;
+            markedInert = true;
+            if ('inert' in HTMLElement.prototype) {
+                appRoot.inert = true;
+            } else {
+                appRoot.setAttribute('inert', '');
+            }
+        }
+
         return () => {
             document.body.style.overflow = prevOverflow;
+            if (markedInert) {
+                activeInertSheetCount = Math.max(0, activeInertSheetCount - 1);
+                if (activeInertSheetCount === 0 && appRoot) {
+                    if ('inert' in HTMLElement.prototype) {
+                        appRoot.inert = false;
+                    } else {
+                        appRoot.removeAttribute('inert');
+                    }
+                }
+            }
         };
     }, [isOpen]);
 

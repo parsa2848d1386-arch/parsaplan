@@ -238,6 +238,25 @@ export const CommandPalette: React.FC = () => {
         setSelectedIdx(0);
     }, [query, scope, isCommandPaletteOpen]);
 
+    useEffect(() => {
+        if (!isCommandPaletteOpen) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [isCommandPaletteOpen]);
+
+    useEffect(() => {
+        if (!isCommandPaletteOpen) return;
+        const activeId = actions[selectedIdx]?.id;
+        if (!activeId) return;
+        const opt = document.getElementById(`command-opt-${activeId}`);
+        if (opt && typeof opt.scrollIntoView === 'function') {
+            opt.scrollIntoView({ block: 'nearest' });
+        }
+    }, [selectedIdx, isCommandPaletteOpen, actions]);
+
     const prefersReducedMotion = useReducedMotion();
     const isMobile = useMediaQuery('(max-width: 767px)');
     const [desktopAnchor, setDesktopAnchor] = useState<{ top: number; left: number }>({ top: 12, left: 12 });
@@ -290,7 +309,7 @@ export const CommandPalette: React.FC = () => {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2, ease: 'easeInOut' }}
-                    className={`fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/50 ${
+                    className={`fixed inset-0 z-[60] bg-slate-950/30 dark:bg-black/50 overscroll-contain ${
                         isMobile ? 'flex items-start justify-center pt-[max(0.625rem,env(safe-area-inset-top,0px))] px-3' : ''
                     }`}
                     onClick={closePalette}
@@ -335,7 +354,15 @@ export const CommandPalette: React.FC = () => {
                         autoFocus
                         type="text"
                         inputMode="search"
-                        role="searchbox"
+                        enterKeyHint="go"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        role="combobox"
+                        aria-expanded={true}
+                        aria-autocomplete="list"
+                        aria-controls="command-palette-listbox"
+                        aria-activedescendant={actions[selectedIdx] ? `command-opt-${actions[selectedIdx].id}` : undefined}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={handleInputKeyDown}
@@ -360,7 +387,7 @@ export const CommandPalette: React.FC = () => {
                         title="بستن جستجو (Esc)"
                         className="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary shadow-xs hover:brightness-110 active:scale-90 transition cursor-pointer shrink-0"
                     >
-                        <X size={17} />
+                        <X size={17} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -421,7 +448,7 @@ export const CommandPalette: React.FC = () => {
                                         aria-label={`حذف ${term} از جستجوهای اخیر`}
                                         className="px-1.5 py-1.5 text-[var(--text-muted)] hover:text-rose-500 transition"
                                     >
-                                        <X size={12} />
+                                        <X size={12} aria-hidden="true" />
                                     </button>
                                 </div>
                             ))}
@@ -430,7 +457,12 @@ export const CommandPalette: React.FC = () => {
                 )}
 
                 {/* Results List */}
-                <div className="max-h-[55vh] sm:max-h-96 overflow-y-auto p-2 space-y-1">
+                <div
+                    id="command-palette-listbox"
+                    role="listbox"
+                    aria-label="نتایج جستجو و دستورات"
+                    className="max-h-[55vh] sm:max-h-96 overflow-y-auto p-2 space-y-1 custom-scrollbar"
+                >
                     {actions.length === 0 ? (
                         <div className="text-center py-9 px-4 space-y-3">
                             <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -468,7 +500,10 @@ export const CommandPalette: React.FC = () => {
                             return (
                                 <button
                                     key={act.id}
+                                    id={`command-opt-${act.id}`}
                                     type="button"
+                                    role="option"
+                                    aria-selected={isSelected}
                                     onClick={act.run}
                                     onMouseEnter={() => setSelectedIdx(idx)}
                                     className={`w-full flex items-center justify-between px-3 min-h-[44px] py-2 rounded-2xl text-start text-xs transition ${
