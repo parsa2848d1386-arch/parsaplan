@@ -7,6 +7,7 @@ import { WeekCalendarStrip, type WeekDayItem } from '../../components/dashboard/
 import Welcome from '../../pages/Welcome';
 import { resolveModel, handleGeminiChat } from '../../api/_shared/geminiHandler';
 import type { ApiRequestLike, ApiResponseLike } from '../../api/_shared/geminiHandler';
+import { buildGeminiHeaders, parseGeminiResponse } from '../../utils/aiClient';
 
 const mockNavigate = vi.fn();
 const mockUpdateSettings = vi.fn();
@@ -179,5 +180,17 @@ describe('Phase 2 Enhancements — SlideToComplete, Mobile Calendar, Welcome Car
         } finally {
             if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
         }
+    });
+
+    it('parseGeminiResponse handles non-JSON server error bodies gracefully and sanitizes API key headers', async () => {
+        localStorage.setItem('parsaplan_local_gemini_key', ' "AIzaSyTestKey123" ');
+        const headers = buildGeminiHeaders();
+        expect(headers['x-gemini-api-key']).toBe('AIzaSyTestKey123');
+
+        const text500 = new Response('A server error has occurred', { status: 500 });
+        await expect(parseGeminiResponse(text500)).rejects.toThrow(/کد 500/);
+
+        const jsonOk = new Response(JSON.stringify({ text: 'سلام!' }), { status: 200 });
+        await expect(parseGeminiResponse(jsonOk)).resolves.toEqual({ text: 'سلام!' });
     });
 });

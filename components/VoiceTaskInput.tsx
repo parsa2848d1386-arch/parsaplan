@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { addDays, toIsoString } from '../utils';
 import { aiVoiceTaskItemSchema } from '../utils/schemas';
+import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
 
 export const VoiceTaskInput: React.FC = () => {
     const [isListening, setIsListening] = useState(false);
@@ -80,13 +81,10 @@ export const VoiceTaskInput: React.FC = () => {
 
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: buildGeminiHeaders(),
                 body: JSON.stringify({ prompt, model: modelName }),
             });
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data?.error || 'Server error');
-            }
+            const data = await parseGeminiResponse(res);
 
             const responseText = data.text || '';
 

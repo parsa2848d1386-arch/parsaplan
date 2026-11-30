@@ -5,6 +5,7 @@ import { parseBrainDumpText } from '../utils/brainDumpParser';
 import { addDays, toIsoString, getDiffDays } from '../utils';
 import { clearSessionDraft, loadSessionDraft, saveSessionDraft } from '../utils/formHelpers';
 import { aiBrainDumpItemSchema } from '../utils/schemas';
+import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
 import { haptics } from '../utils/haptics';
 import {
     SubjectTask,
@@ -130,11 +131,10 @@ ${rawText}`;
 
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt, model: settings.geminiModel || 'gemini-4-hydrogen' }),
+                headers: buildGeminiHeaders(),
+                body: JSON.stringify({ prompt, model: settings.geminiModel || 'gemini-3.8-flash' }),
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data?.error || 'AI request failed');
+            const data = await parseGeminiResponse(res);
 
             const txt = data.text || '';
             const match = txt.match(/\[[\s\S]*\]/);

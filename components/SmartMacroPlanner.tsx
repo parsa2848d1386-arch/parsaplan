@@ -5,6 +5,7 @@ import { Target, BrainCircuit, Activity, BookOpen, Star, Sparkles, Moon } from '
 import { MacroPlannerSkeleton } from './Skeleton';
 import { getErrorMessage } from '../utils/formHelpers';
 import { macroPlannerReportSchema, type MacroPlannerReport } from '../utils/schemas';
+import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
 import { formatToPersianDigits } from '../utils';
 
 const tryParseJson = (str: string): unknown => {
@@ -99,15 +100,14 @@ export default function SmartMacroPlanner() {
         try {
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: buildGeminiHeaders(),
                 body: JSON.stringify({
                     prompt,
-                    model: settings?.geminiModel || 'gemini-4-hydrogen',
+                    model: settings?.geminiModel || 'gemini-3.8-flash',
                     responseMimeType: 'application/json',
                 }),
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data?.error || 'AI request failed');
+            const data = await parseGeminiResponse(res);
             const response = data.text || '';
 
             const rawParsed = tryParseJson(response.replace(/```json/g, '').replace(/```/g, ''));

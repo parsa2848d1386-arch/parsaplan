@@ -6,6 +6,7 @@ import { SubjectTask, TaskPriority, StudyType, StoredChatMessage } from '../type
 import { addDays, getDiffDays, getFullShamsiDate, toIsoString } from '../utils';
 import { getErrorMessage } from '../utils/formHelpers';
 import { StorageManager } from '../utils/StorageManager';
+import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
 import { aiTaskActionSchema } from '../utils/schemas';
 import AITaskReviewWindow, { ParsedTask } from '../components/AITaskReviewWindow';
 import { ChatSidebar, ChatSession } from '../components/AIChat/ChatSidebar';
@@ -320,10 +321,7 @@ ${calendarWindow}
             const effectiveApiKey = (geminiApiKey || StorageManager.loadLocalGeminiKey() || '').trim();
             const response = await fetch('/api/gemini/chat', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(effectiveApiKey ? { 'x-gemini-api-key': effectiveApiKey } : {}),
-                },
+                headers: buildGeminiHeaders(effectiveApiKey),
                 body: JSON.stringify({
                     message: textToSend,
                     history,
@@ -334,15 +332,7 @@ ${calendarWindow}
                 signal: abortControllerRef.current.signal,
             });
 
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(
-                    data?.error ||
-                        (response.status === 429
-                            ? 'سقف درخواست‌های هوش مصنوعی موقتاً پر شده است.'
-                            : 'AI request failed')
-                );
-            }
+            const data = await parseGeminiResponse(response);
 
             const text: string = data.text || '';
 

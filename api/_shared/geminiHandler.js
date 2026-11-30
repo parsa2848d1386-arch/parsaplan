@@ -1,16 +1,19 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { GoogleGenAI, type Part } from '@google/genai';
-import { geminiChatRequestSchema, geminiGenerateRequestSchema } from '../../utils/schemas.ts';
+import { GoogleGenAI } from '@google/genai';
+import { z } from 'zod';
 
 export const ALLOWED_MODELS = new Set([
     'gemini-3.8-flash',
     'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+    'gemini-3.1-flash-lite',
     'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
 ]);
 
 export const DEFAULT_FREE_MODEL = 'gemini-3.8-flash';
 export const FALLBACK_FREE_MODEL = 'gemini-3.5-flash-lite';
+const AI_STUDIO_PRIMARY = 'gemini-4-hydrogen';
+const AI_STUDIO_LITE = 'gemini-3.1-flash-lite';
 const LIVE_FREE_FALLBACK_PRIMARY = 'gemini-2.5-flash';
 const LIVE_FREE_FALLBACK_SECONDARY = 'gemini-2.5-flash-lite';
 
@@ -30,33 +33,45 @@ const MAX_ATTACHMENTS = 4;
 const MAX_TOTAL_ATTACHMENT_BYTES = 6 * 1024 * 1024;
 const MAX_TEXT_ATTACHMENT_CHARS = 60_000;
 
-interface IncomingAttachment {
-    name?: string;
-    mimeType?: string;
-    base64Data?: string;
-    textContent?: string;
-}
+const geminiGenerateRequestSchema = z.object({
+    prompt: z
+        .string({ error: 'متن درخواست الزامی است.' })
+        .trim()
+        .min(1, { error: 'متن درخواست الزامی است.' })
+        .max(40_000, { error: 'طول متن ارسالی بیش از حد مجاز است.' }),
+    model: z.string().max(80).optional(),
+    systemInstruction: z.string().max(16_000).optional(),
+    responseMimeType: z.string().max(80).optional(),
+});
 
-export interface ApiRequestLike extends IncomingMessage {
-    body?: unknown;
-    ip?: string;
-}
+const geminiAttachmentSchema = z.object({
+    name: z.string().max(120).optional(),
+    mimeType: z.string().max(120).optional(),
+    base64Data: z.string().optional(),
+    textContent: z.string().optional(),
+});
 
-export interface ApiResponseLike extends ServerResponse {
-    status: (code: number) => ApiResponseLike;
-    json: (payload: unknown) => void;
-}
+const geminiChatRequestSchema = z.object({
+    message: z
+        .string()
+        .max(30_000, { error: 'طول پیام ارسالی بیش از حد مجاز است.' })
+        .optional()
+        .default(''),
+    history: z.array(z.unknown()).max(60).optional(),
+    systemInstruction: z.string().max(16_000).optional(),
+    model: z.string().max(80).optional(),
+    attachments: z.array(geminiAttachmentSchema).max(4, { error: 'حداکثر ۴ فایل در هر پیام مجاز است.' }).optional(),
+});
 
-const rateLimitBuckets = new Map<string, number[]>();
+const rateLimitBuckets = new Map();
 const MINUTE_WINDOW_MS = 60 * 1000;
 const HOUR_WINDOW_MS = 60 * 60 * 1000;
 const MAX_REQ_PER_MINUTE = 15;
 const MAX_REQ_PER_HOUR = 120;
 
-export function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
-    const maybeExpress = res as Partial<ApiResponseLike>;
-    if (typeof maybeExpress.status === 'function' && typeof maybeExpress.json === 'function') {
-        maybeExpress.status(statusCode).json(payload);
+export function sendJson(res, statusCode, payload) {
+    if (res && typeof res.status === 'function' && typeof res.json === 'function') {
+        res.status(statusCode).json(payload);
         return;
     }
     res.statusCode = statusCode;
@@ -64,43 +79,49 @@ export function sendJson(res: ServerResponse, statusCode: number, payload: unkno
     res.end(JSON.stringify(payload));
 }
 
-export async function readRequestBody(req: ApiRequestLike): Promise<Record<string, unknown>> {
-    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
-        return req.body as Record<string, unknown>;
+export async function readRequestBody(req) {
+    if (req?.body && typeof req.body === 'object' && !Array.isArray(req.body) && !Buffer.isBuffer(req.body)) {
+        return req.body;
     }
-    if (typeof req.body === 'string' && req.body.trim()) {
+    if (Buffer.isBuffer(req?.body)) {
+        const rawBuf = req.body.toString('utf8').trim();
+        if (!rawBuf) return {};
         try {
-            return JSON.parse(req.body) as Record<string, unknown>;
+            return JSON.parse(rawBuf);
         } catch {
             return {};
         }
     }
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) {
-        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    if (typeof req?.body === 'string' && req.body.trim()) {
+        try {
+            return JSON.parse(req.body);
+        } catch {
+            return {};
+        }
+    }
+    const chunks = [];
+    if (req && Symbol.asyncIterator in req) {
+        for await (const chunk of req) {
+            chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+        }
     }
     const raw = Buffer.concat(chunks).toString('utf8').trim();
     if (!raw) return {};
     try {
-        return JSON.parse(raw) as Record<string, unknown>;
+        return JSON.parse(raw);
     } catch {
         return {};
     }
 }
 
-export function checkAiRateLimit(req: ApiRequestLike): {
-    allowed: boolean;
-    code?: string;
-    retryAfterSec?: number;
-    message?: string;
-} {
-    const forwarded = req.headers['x-forwarded-for'];
+export function checkAiRateLimit(req) {
+    const forwarded = req?.headers?.['x-forwarded-for'];
     const ipRaw = Array.isArray(forwarded)
         ? forwarded[0]
         : typeof forwarded === 'string'
           ? forwarded.split(',')[0]
-          : req.ip || req.socket?.remoteAddress || 'unknown';
-    const key = ipRaw.trim() || 'unknown';
+          : req?.ip || req?.socket?.remoteAddress || 'unknown';
+    const key = (ipRaw || 'unknown').trim() || 'unknown';
     const now = Date.now();
 
     const timestamps = (rateLimitBuckets.get(key) || []).filter((ts) => now - ts < HOUR_WINDOW_MS);
@@ -144,59 +165,84 @@ export function checkAiRateLimit(req: ApiRequestLike): {
     return { allowed: true };
 }
 
-export function resolveModel(requested?: string): string {
+export function resolveModel(requested) {
     if (requested && ALLOWED_MODELS.has(requested)) {
         return requested;
     }
-    if (
-        requested === 'gemini-1.5-flash' ||
-        requested === 'gemini-2.0-flash-lite' ||
-        requested === 'gemini-3.1-flash-lite'
-    ) {
+    if (requested === 'gemini-1.5-flash' || requested === 'gemini-2.0-flash-lite') {
         return FALLBACK_FREE_MODEL;
     }
     return DEFAULT_FREE_MODEL;
 }
 
-export function getAiClient(req?: ApiRequestLike): GoogleGenAI {
+function sanitizeApiKey(raw) {
+    if (typeof raw !== 'string') return '';
+    const cleaned = raw.trim().replace(/^["']+|["']+$/g, '');
+    if (!cleaned || cleaned === 'undefined' || cleaned === 'null') return '';
+    return cleaned;
+}
+
+export function getAiClient(req) {
     const headerKeyRaw = req?.headers?.['x-gemini-api-key'];
-    const headerKey = (Array.isArray(headerKeyRaw) ? headerKeyRaw[0] : headerKeyRaw || '').trim();
-    const apiKey = headerKey || process.env.GEMINI_API_KEY?.trim();
+    const headerKey = sanitizeApiKey(Array.isArray(headerKeyRaw) ? headerKeyRaw[0] : headerKeyRaw || '');
+    const envKey = sanitizeApiKey(process.env.GEMINI_API_KEY || '');
+    const apiKey = headerKey || envKey;
     if (!apiKey) {
         throw new Error('MISSING_GEMINI_API_KEY');
     }
-    return new GoogleGenAI({ apiKey });
+    return new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+            headers: {
+                'User-Agent': 'aistudio-build',
+            },
+        },
+    });
 }
 
-function isModelUnavailableError(err: unknown): boolean {
+function isModelUnavailableError(err) {
     const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
     const status =
-        typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: number }).status === 'number'
-            ? (err as { status: number }).status
-            : 0;
+        typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number' ? err.status : 0;
     return (
         status === 404 ||
         msg.includes('not found') ||
         msg.includes('not supported') ||
+        msg.includes('does not exist') ||
         msg.includes('invalid model') ||
-        msg.includes('unknown model')
+        msg.includes('unknown model') ||
+        (status === 400 && msg.includes('model'))
     );
 }
 
-async function withFreeTierFallback<T>(
-    requestedModel: string,
-    executor: (modelName: string) => Promise<T>
-): Promise<T> {
-    const candidates = Array.from(
-        new Set([
-            requestedModel,
-            DEFAULT_FREE_MODEL,
-            FALLBACK_FREE_MODEL,
-            LIVE_FREE_FALLBACK_PRIMARY,
-            LIVE_FREE_FALLBACK_SECONDARY,
-        ])
-    );
-    let lastError: unknown;
+async function withFreeTierFallback(requestedModel, executor) {
+    const isLite =
+        requestedModel === FALLBACK_FREE_MODEL ||
+        requestedModel === AI_STUDIO_LITE ||
+        requestedModel === LIVE_FREE_FALLBACK_SECONDARY;
+
+    const ordered = isLite
+        ? [
+              requestedModel,
+              AI_STUDIO_LITE,
+              LIVE_FREE_FALLBACK_SECONDARY,
+              AI_STUDIO_PRIMARY,
+              LIVE_FREE_FALLBACK_PRIMARY,
+              FALLBACK_FREE_MODEL,
+              DEFAULT_FREE_MODEL,
+          ]
+        : [
+              requestedModel,
+              AI_STUDIO_PRIMARY,
+              LIVE_FREE_FALLBACK_PRIMARY,
+              FALLBACK_FREE_MODEL,
+              AI_STUDIO_LITE,
+              LIVE_FREE_FALLBACK_SECONDARY,
+              DEFAULT_FREE_MODEL,
+          ];
+
+    const candidates = Array.from(new Set(ordered));
+    let lastError;
     for (let i = 0; i < candidates.length; i++) {
         try {
             return await executor(candidates[i]);
@@ -210,25 +256,59 @@ async function withFreeTierFallback<T>(
     throw lastError;
 }
 
-export function handleGeminiError(res: ServerResponse, err: unknown): void {
-    const message = err instanceof Error ? err.message : String(err || 'Gemini API error');
-    if (message === 'MISSING_GEMINI_API_KEY') {
+export function handleGeminiError(res, err) {
+    const rawMessage = err instanceof Error ? err.message : String(err || 'Gemini API error');
+    const lower = rawMessage.toLowerCase();
+
+    if (rawMessage === 'MISSING_GEMINI_API_KEY') {
         sendJson(res, 503, {
-            error: 'کلید سرور هوش مصنوعی تنظیم نشده است. مدیر سایت باید متغیر محیطی GEMINI_API_KEY را در تنظیمات Vercel وارد کند.',
+            error: 'کلید سرور هوش مصنوعی تنظیم نشده است. لطفاً کلید اختصاصی جمینای خود را در بخش «تنظیمات ← تنظیمات پیشرفته» وارد کنید یا متغیر GEMINI_API_KEY را روی سرور تنظیم نمایید.',
             code: 'MISSING_GEMINI_API_KEY',
         });
         return;
     }
+
     const status =
-        typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: number }).status === 'number'
-            ? (err as { status: number }).status
-            : 500;
-    sendJson(res, status >= 400 && status < 600 ? status : 500, { error: message });
+        typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number' ? err.status : 500;
+
+    if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('invalid api key')) {
+        sendJson(res, 400, {
+            error: 'کلید API جمینای نامعتبر است. لطفاً در بخش «تنظیمات ← تنظیمات پیشرفته» کلید معتبر Google AI Studio را وارد و ذخیره کنید.',
+            code: 'INVALID_API_KEY',
+        });
+        return;
+    }
+
+    if (status === 403 || lower.includes('permission_denied')) {
+        sendJson(res, 403, {
+            error: 'دسترسی این کلید API به سرویس جمینای مجاز نیست. لطفاً وضعیت کلید خود را در Google AI Studio بررسی کنید.',
+            code: 'PERMISSION_DENIED',
+        });
+        return;
+    }
+
+    if (status === 429 || lower.includes('resource_exhausted') || lower.includes('quota')) {
+        sendJson(res, 429, {
+            error: 'سقف استفاده رایگان (Quota) یا محدودیت تعداد درخواست جمینای پر شده است. لطفاً کمی بعد دوباره تلاش کنید.',
+            code: 'QUOTA_EXCEEDED',
+        });
+        return;
+    }
+
+    if (lower.includes('location is not supported') || lower.includes('failed_precondition')) {
+        sendJson(res, 400, {
+            error: 'دسترسی به API جمینای از موقعیت جغرافیایی یا آی‌پی فعلی سرور محدود شده است.',
+            code: 'LOCATION_NOT_SUPPORTED',
+        });
+        return;
+    }
+
+    sendJson(res, status >= 400 && status < 600 ? status : 500, {
+        error: rawMessage || 'خطای غیرمنتظره در ارتباط با سرویس هوش مصنوعی رخ داد.',
+    });
 }
 
-export function parseAttachmentsToParts(rawAttachments: unknown):
-    | { ok: true; parts: Part[] }
-    | { ok: false; error: string } {
+export function parseAttachmentsToParts(rawAttachments) {
     if (!Array.isArray(rawAttachments) || rawAttachments.length === 0) {
         return { ok: true, parts: [] };
     }
@@ -237,10 +317,10 @@ export function parseAttachmentsToParts(rawAttachments: unknown):
         return { ok: false, error: `حداکثر ${MAX_ATTACHMENTS} فایل در هر پیام مجاز است.` };
     }
 
-    const parts: Part[] = [];
+    const parts = [];
     let totalDecodedBytes = 0;
 
-    for (const item of rawAttachments as IncomingAttachment[]) {
+    for (const item of rawAttachments) {
         if (!item || typeof item !== 'object') {
             return { ok: false, error: 'فرمت یکی از فایل‌های پیوست نامعتبر است.' };
         }
@@ -285,8 +365,8 @@ export function parseAttachmentsToParts(rawAttachments: unknown):
     return { ok: true, parts };
 }
 
-export async function handleGeminiGenerate(req: ApiRequestLike, res: ServerResponse): Promise<void> {
-    if (req.method && req.method !== 'POST') {
+export async function handleGeminiGenerate(req, res) {
+    if (req?.method && req.method !== 'POST') {
         sendJson(res, 405, { error: 'Method Not Allowed' });
         return;
     }
@@ -310,7 +390,7 @@ export async function handleGeminiGenerate(req: ApiRequestLike, res: ServerRespo
         }
         const { prompt, model, systemInstruction, responseMimeType } = parsedBody.data;
         const ai = getAiClient(req);
-        const config: Record<string, unknown> = {};
+        const config = {};
         if (systemInstruction && systemInstruction.trim()) {
             config.systemInstruction = systemInstruction;
         }
@@ -333,8 +413,8 @@ export async function handleGeminiGenerate(req: ApiRequestLike, res: ServerRespo
     }
 }
 
-export async function handleGeminiChat(req: ApiRequestLike, res: ServerResponse): Promise<void> {
-    if (req.method && req.method !== 'POST') {
+export async function handleGeminiChat(req, res) {
+    if (req?.method && req.method !== 'POST') {
         sendJson(res, 405, { error: 'Method Not Allowed' });
         return;
     }
@@ -374,12 +454,12 @@ export async function handleGeminiChat(req: ApiRequestLike, res: ServerResponse)
         const formattedHistory = Array.isArray(history)
             ? history
                   .filter(
-                      (item): item is { role: 'user' | 'model'; text: string } =>
+                      (item) =>
                           Boolean(item) &&
                           typeof item === 'object' &&
-                          ((item as { role?: unknown }).role === 'user' || (item as { role?: unknown }).role === 'model') &&
-                          typeof (item as { text?: unknown }).text === 'string' &&
-                          (item as { text: string }).text.trim().length > 0
+                          (item.role === 'user' || item.role === 'model') &&
+                          typeof item.text === 'string' &&
+                          item.text.trim().length > 0
                   )
                   .slice(-20)
                   .map((item) => ({
@@ -388,7 +468,7 @@ export async function handleGeminiChat(req: ApiRequestLike, res: ServerResponse)
                   }))
             : [];
 
-        const messageParts: Part[] = [...parsedAttachments.parts];
+        const messageParts = [...parsedAttachments.parts];
         if (messageText) {
             messageParts.push({ text: messageText });
         } else {

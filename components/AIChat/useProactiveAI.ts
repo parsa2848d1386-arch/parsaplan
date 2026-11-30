@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { get, set } from 'idb-keyval';
 import { toIsoString } from '../../utils';
+import { buildGeminiHeaders, parseGeminiResponse } from '../../utils/aiClient';
 import type { ChatSession } from './ChatSidebar';
 
 export const useProactiveAI = () => {
@@ -60,13 +61,11 @@ export const useProactiveAI = () => {
             try {
                 const res = await fetch('/api/gemini/generate', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: buildGeminiHeaders(),
                     body: JSON.stringify({ prompt: sysPrompt, model: activeModel }),
                 });
 
-                if (!res.ok) return;
-
-                const data = await res.json();
+                const data = await parseGeminiResponse(res);
                 const responseText = (data?.text || '').trim();
 
                 if (responseText !== 'IGNORE' && responseText.length > 5) {
