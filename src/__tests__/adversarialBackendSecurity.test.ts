@@ -56,6 +56,7 @@ import {
     authenticateApiRequest,
     beginDistributedIdempotency,
     beginIdempotency,
+    checkDistributedRateLimit,
     completeDistributedIdempotency,
     completeIdempotency,
     consumeDailyAiBudget,
@@ -906,14 +907,40 @@ describe('Adversarial Production Backend Security Suite (P0–P3)', () => {
         });
     });
 
-    // 15. Distributed Upstash Redis Daily AI Budget & Atomic Idempotency
+    // 15. Distributed Upstash Redis Rate Limiter, Daily AI Budget & Atomic Idempotency
     describe('15. Distributed Upstash Redis Budget & Atomic Idempotency', () => {
-        it('executes atomic Redis Lua script for distributed daily AI budget and falls back cleanly on Redis outage', async () => {
+        it('executes Upstash REST root POST ["EVAL", ...] for distributed rate limiting with quote-stripped env vars', async () => {
+            process.env.UPSTASH_REDIS_REST_URL = '"https://redis.test.upstash.io/"';
+            process.env.UPSTASH_REDIS_REST_TOKEN = '"test-token"';
+
+            const calls: Array<{ url: string; cmd: unknown[] }> = [];
+            vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: unknown, init?: RequestInit) => {
+                const url = String(input);
+                const cmd = JSON.parse(String(init?.body || '[]')) as unknown[];
+                calls.push({ url, cmd });
+                return new Response(JSON.stringify({ result: [1, Number(cmd[4]), 59] }), { status: 200 });
+            });
+
+            const res = await checkDistributedRateLimit({
+                namespace: 'gemini',
+                identityKey: 'uid:u_rate',
+                limitPerMinute: 12,
+                limitPerHour: 100,
+                failClosed: true,
+            });
+            expect(res.allowed).toBe(true);
+            expect(calls).toHaveLength(2);
+            expect(calls[0].url).toBe('https://redis.test.upstash.io');
+            expect(calls[0].cmd[0]).toBe('EVAL');
+            expect(calls[0].cmd[2]).toBe('1');
+        });
+
+        it('executes atomic Redis Lua script via root POST ["EVAL", ...] for distributed daily AI budget and falls back cleanly on Redis outage', async () => {
             process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test.upstash.io';
             process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
 
             const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-                new Response(JSON.stringify({ result: [1, 5000, 12000] }), { status: 200 })
+                new Response(JSON.stringify({ result: [1, 0, 115000] }), { status: 200 })
             );
 
             const allowed = await consumeDistributedDailyAiBudget({
@@ -924,9 +951,13 @@ describe('Adversarial Production Backend Security Suite (P0–P3)', () => {
             expect(allowed.allowed).toBe(true);
             expect(allowed.backend).toBe('upstash');
             expect(fetchSpy).toHaveBeenCalledTimes(1);
+            expect(fetchSpy.mock.calls[0][0]).toBe('https://redis.test.upstash.io');
+            const sentCmd = JSON.parse(String((fetchSpy.mock.calls[0][1] as RequestInit)?.body || '[]')) as string[];
+            expect(sentCmd[0]).toBe('EVAL');
+            expect(sentCmd[2]).toBe('2');
 
             fetchSpy.mockResolvedValueOnce(
-                new Response(JSON.stringify({ result: [0, 120000, 125000] }), { status: 200 })
+                new Response(JSON.stringify({ result: [0, 1, 120000] }), { status: 200 })
             );
             const blocked = await consumeDistributedDailyAiBudget({
                 identityKey: 'uid:dist_user',

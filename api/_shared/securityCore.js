@@ -545,52 +545,79 @@ function getUtcDayKey() {
     return new Date().toISOString().slice(0, 10);
 }
 
-async function runUpstashWindowIncr(key, windowSec, limit, weight = 1) {
-    const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-    if (!url || !token) return null;
+function sanitizeEnvValue(raw) {
+    if (typeof raw !== 'string') return '';
+    return raw.trim().replace(/^["']+|["']+$/g, '').trim();
+}
 
+function getUpstashConfig() {
+    const url = sanitizeEnvValue(process.env.UPSTASH_REDIS_REST_URL || '');
+    const token = sanitizeEnvValue(process.env.UPSTASH_REDIS_REST_TOKEN || '');
+    if (!url || !token) return null;
+    return { url: url.replace(/\/+$/, ''), token };
+}
+
+async function runUpstashCommand(commandArray, timeoutMs = 3000) {
+    const cfg = getUpstashConfig();
+    if (!cfg) return null;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        // Atomic Lua script using REDIS TIME for clock-skew-free sliding window
-        const lua = `
-            local key = KEYS[1]
-            local limit = tonumber(ARGV[1])
-            local window = tonumber(ARGV[2])
-            local weight = tonumber(ARGV[3])
-            local now = redis.call('TIME')[1]
-            local bucket = math.floor(now / window)
-            local fullKey = key .. ':' .. bucket
-            local current = redis.call('INCRBY', fullKey, weight)
-            if current == weight then
-                redis.call('EXPIRE', fullKey, window + 2)
-            end
-            local ttl = redis.call('TTL', fullKey)
-            return {current, limit, ttl}
-        `;
-        const resp = await fetch(`${url.replace(/\/+$/, '')}/eval`, {
+        const resp = await fetch(cfg.url, {
             method: 'POST',
             signal: controller.signal,
             headers: {
-                Authorization: `Bearer ${token}`,
+                Authorization: `Bearer ${cfg.token}`,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify([lua, 1, key, limit, windowSec, weight]),
+            body: JSON.stringify(commandArray),
         });
         if (!resp.ok) throw new Error(`UPSTASH_HTTP_${resp.status}`);
         const json = await resp.json();
-        if (!Array.isArray(json?.result)) throw new Error('UPSTASH_MALFORMED');
-        const [current, maxLimit, ttl] = json.result.map(Number);
-        return {
-            allowed: current <= maxLimit,
-            remaining: Math.max(0, maxLimit - current),
-            limit: maxLimit,
-            resetSec: Math.max(1, ttl || windowSec),
-        };
+        if (json?.error) throw new Error(`UPSTASH_CMD_ERROR_${String(json.error).slice(0, 80)}`);
+        return json?.result;
     } finally {
         clearTimeout(timer);
     }
+}
+
+async function runUpstashWindowIncr(key, windowSec, limit, weight = 1) {
+    if (!getUpstashConfig()) return null;
+
+    // Pre-compute bucket key so KEYS[1] is the exact key accessed (required by Redis Cluster / Upstash Lua)
+    const bucket = Math.floor(Date.now() / (windowSec * 1000));
+    const fullKey = `${key}:${bucket}`;
+
+    const lua = `
+        local fullKey = KEYS[1]
+        local limit = tonumber(ARGV[1])
+        local window = tonumber(ARGV[2])
+        local weight = tonumber(ARGV[3])
+        local current = redis.call('INCRBY', fullKey, weight)
+        if current == weight then
+            redis.call('EXPIRE', fullKey, window + 2)
+        end
+        local ttl = redis.call('TTL', fullKey)
+        return {current, limit, ttl}
+    `;
+
+    const result = await runUpstashCommand([
+        'EVAL',
+        lua,
+        '1',
+        fullKey,
+        String(limit),
+        String(windowSec),
+        String(weight),
+    ]);
+    if (!Array.isArray(result) || result.length < 3) throw new Error('UPSTASH_MALFORMED');
+    const [current, maxLimit, ttl] = result.map(Number);
+    return {
+        allowed: current <= maxLimit,
+        remaining: Math.max(0, maxLimit - current),
+        limit: maxLimit,
+        resetSec: Math.max(1, ttl > 0 ? ttl : windowSec),
+    };
 }
 
 function checkLocalSlidingWindow(key, windowMs, limit, weight = 1) {
@@ -633,9 +660,7 @@ export async function checkDistributedRateLimit({
     failClosed = false,
 }) {
     const safeKey = `rl:${namespace}:${identityKey}`;
-    const hasUpstash = Boolean(
-        process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
-    );
+    const hasUpstash = Boolean(getUpstashConfig());
 
     if (hasUpstash) {
         try {
@@ -769,47 +794,17 @@ export function consumeDailyAiBudget({ identityKey, estimatedTokens, userDailyCa
     return { allowed: true, remainingUserTokens: userDailyCap - (userUsed + estimatedTokens) };
 }
 
-function getUpstashConfig() {
-    const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-    if (!url || !token) return null;
-    return { url: url.replace(/\/+$/, ''), token };
-}
-
-async function runUpstashCommand(commandArray, timeoutMs = 1500) {
-    const cfg = getUpstashConfig();
-    if (!cfg) return null;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const resp = await fetch(cfg.url, {
-            method: 'POST',
-            signal: controller.signal,
-            headers: {
-                Authorization: `Bearer ${cfg.token}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(commandArray),
-        });
-        if (!resp.ok) throw new Error(`UPSTASH_HTTP_${resp.status}`);
-        const json = await resp.json();
-        return json?.result;
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
 export async function consumeDistributedDailyAiBudget({
     identityKey,
     estimatedTokens,
     userDailyCap = 120_000,
     globalDailyCap = 2_500_000,
 }) {
-    const cfg = getUpstashConfig();
-    if (cfg) {
+    if (getUpstashConfig()) {
         const day = getUtcDayKey();
-        const userKey = `ai_budget:u:${day}:${identityKey}`;
-        const globalKey = `ai_budget:g:${day}`;
+        // Shared {day} hash-tag guarantees both keys map to the same Redis hash slot
+        const userKey = `ai_budget:{${day}}:u:${identityKey}`;
+        const globalKey = `ai_budget:{${day}}:g`;
         const lua = `
             local uKey = KEYS[1]
             local gKey = KEYS[2]
@@ -827,42 +822,35 @@ export async function consumeDistributedDailyAiBudget({
             return {1, 0, uCap - nextU}
         `;
         try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 1500);
-            try {
-                const resp = await fetch(`${cfg.url}/eval`, {
-                    method: 'POST',
-                    signal: controller.signal,
-                    headers: {
-                        Authorization: `Bearer ${cfg.token}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify([lua, 2, userKey, globalKey, estimatedTokens, userDailyCap, globalDailyCap]),
-                });
-                if (!resp.ok) throw new Error(`UPSTASH_HTTP_${resp.status}`);
-                const json = await resp.json();
-                if (Array.isArray(json?.result) && json.result.length >= 3) {
-                    const [okFlag, reasonFlag, remaining] = json.result.map(Number);
-                    if (okFlag === 1) {
-                        return { allowed: true, remainingUserTokens: Math.max(0, remaining), backend: 'upstash' };
-                    }
-                    if (reasonFlag === 2) {
-                        return {
-                            allowed: false,
-                            code: 'GLOBAL_DAILY_BUDGET_EXCEEDED',
-                            message: 'سقف مصرف روزانه سرویس هوش مصنوعی موقتاً تکمیل شده است.',
-                            backend: 'upstash',
-                        };
-                    }
+            const result = await runUpstashCommand([
+                'EVAL',
+                lua,
+                '2',
+                userKey,
+                globalKey,
+                String(estimatedTokens),
+                String(userDailyCap),
+                String(globalDailyCap),
+            ]);
+            if (Array.isArray(result) && result.length >= 3) {
+                const [okFlag, reasonFlag, remaining] = result.map(Number);
+                if (okFlag === 1) {
+                    return { allowed: true, remainingUserTokens: Math.max(0, remaining), backend: 'upstash' };
+                }
+                if (reasonFlag === 2) {
                     return {
                         allowed: false,
-                        code: 'USER_DAILY_BUDGET_EXCEEDED',
-                        message: 'سقف مصرف روزانه هوش مصنوعی حساب شما تکمیل شده است. فردا دوباره تلاش کنید.',
+                        code: 'GLOBAL_DAILY_BUDGET_EXCEEDED',
+                        message: 'سقف مصرف روزانه سرویس هوش مصنوعی موقتاً تکمیل شده است.',
                         backend: 'upstash',
                     };
                 }
-            } finally {
-                clearTimeout(timer);
+                return {
+                    allowed: false,
+                    code: 'USER_DAILY_BUDGET_EXCEEDED',
+                    message: 'سقف مصرف روزانه هوش مصنوعی حساب شما تکمیل شده است. فردا دوباره تلاش کنید.',
+                    backend: 'upstash',
+                };
             }
         } catch (err) {
             logStructured('warn', 'daily_budget_upstash_fallback', {
