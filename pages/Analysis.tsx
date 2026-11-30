@@ -239,7 +239,7 @@ export const Analysis = () => {
             <CompactPageHero
                 title="تحلیل و پیشرفت"
                 subtitleBadge={
-                    <span className="text-[11px] sm:text-xs bg-white/18 text-white px-2.5 py-0.5 rounded-full font-bold border border-white/20 tabular-nums">
+                    <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-normal tabular-nums">
                         ۷ روز اخیر · بازده {formatToPersianDigits(efficiencyIndex)}٪
                     </span>
                 }
@@ -287,57 +287,57 @@ export const Analysis = () => {
                 {activeTab === 'performance' && (
                     <div className="flex flex-col gap-4 sm:gap-5">
                         {/* Compact 3-KPI Strip */}
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                            <div className="bg-[var(--surface-elevated)] p-3 sm:p-4 squircle-md border border-[var(--border-subtle)] flex flex-col gap-0.5 shadow-xs">
-                                <span className="text-[11px] sm:text-xs text-[var(--text-secondary)] font-semibold">
+                        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <span className="text-xs text-[var(--text-secondary)] font-medium">
                                     میانگین تمرکز
                                 </span>
-                                <span className="text-base sm:text-xl font-black text-on-surface tabular-nums">
+                                <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                                     {avgHoursFormatted}{' '}
-                                    <span className="text-[11px] font-medium text-[var(--text-tertiary)]">س/روز</span>
+                                    <span className="text-xs font-normal text-[var(--text-tertiary)]">س/روز</span>
                                 </span>
-                                <span className="text-[11px] text-secondary font-bold tabular-nums">
+                                <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
                                     {formatToPersianDigits(weeklyDistribution.activeDays)} روز فعال
                                 </span>
                             </div>
 
-                            <div className="bg-[var(--surface-elevated)] p-3 sm:p-4 squircle-md border border-[var(--border-subtle)] flex flex-col gap-0.5 shadow-xs">
-                                <span className="text-[11px] sm:text-xs text-[var(--text-secondary)] font-semibold">
-                                    زمان طلایی
+                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <span className="text-xs text-[var(--text-secondary)] font-medium">
+                                    ساعت اوج تمرکز
                                 </span>
-                                <span className="text-base sm:text-xl font-black text-primary tabular-nums">
+                                <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                                     {goldenHourWindow}
                                 </span>
-                                <span className="text-[11px] text-[var(--text-secondary)] truncate">
-                                    {sessions.length > 0 ? 'اوج ثبت جلسات' : 'در انتظار ثبت'}
+                                <span className="text-xs text-[var(--text-tertiary)] truncate">
+                                    {sessions.length > 0 ? 'بیشترین ثبت جلسه' : 'در انتظار ثبت'}
                                 </span>
                             </div>
 
-                            <div className="bg-[var(--surface-elevated)] p-3 sm:p-4 squircle-md border border-[var(--border-subtle)] flex flex-col gap-0.5 shadow-xs">
-                                <span className="text-[11px] sm:text-xs text-[var(--text-secondary)] font-semibold">
+                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <span className="text-xs text-[var(--text-secondary)] font-medium">
                                     شاخص بازده
                                 </span>
-                                <span className="text-base sm:text-xl font-black text-secondary tabular-nums">
+                                <span className="text-lg sm:text-xl font-semibold text-[var(--md-secondary)] tabular-nums">
                                     {formatToPersianDigits(efficiencyIndex)}٪
                                 </span>
-                                <span className="text-[11px] text-secondary font-bold">
-                                    {efficiencyIndex >= 80 ? 'عالی' : efficiencyIndex >= 50 ? 'متعادل' : 'در شروع مسیر'}
+                                <span className="text-xs text-[var(--text-tertiary)]">
+                                    {efficiencyIndex >= 80 ? 'عالی' : efficiencyIndex >= 50 ? 'متعادل' : 'شروع مسیر'}
                                 </span>
                             </div>
                         </div>
 
                         {/* Weekly Bar Chart + Compact Quests */}
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-                            <div className="lg:col-span-7 bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs flex flex-col gap-4 border border-[var(--border-subtle)]">
+                            <div className="lg:col-span-7 bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 flex flex-col gap-4 border border-[var(--border-subtle)]">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                        <Activity size={20} className="text-secondary shrink-0" aria-hidden="true" />
-                                        <h2 className="text-sm sm:text-base text-on-surface font-bold">
-                                            توزیع زمانی هفته (شنبه تا جمعه)
+                                        <Activity size={17} strokeWidth={1.5} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                                        <h2 className="text-sm sm:text-base text-[var(--text-primary)] font-semibold">
+                                            توزیع زمانی هفته
                                         </h2>
                                     </div>
-                                    <span className="text-xs text-tertiary bg-tertiary-fixed/40 px-2.5 py-0.5 rounded-full font-bold tabular-nums">
-                                        مجموع: {formatToPersianDigits(weeklyDistribution.totalHours)} ساعت
+                                    <span className="text-xs text-[var(--text-secondary)] font-medium tabular-nums">
+                                        مجموع {formatToPersianDigits(weeklyDistribution.totalHours)} ساعت
                                     </span>
                                 </div>
 
@@ -345,18 +345,19 @@ export const Analysis = () => {
                                     {weeklyDistribution.totalHours > 0 ? (
                                         <>
                                             {weeklyDistribution.maxDay.full} با{' '}
-                                            <strong className="text-on-surface font-bold tabular-nums">
+                                            <strong className="text-[var(--text-primary)] font-semibold tabular-nums">
                                                 {formatToPersianDigits(weeklyDistribution.maxDay.hours)} ساعت
                                             </strong>{' '}
-                                            پرتمرکزترین روز هفته شما بوده است.
+                                            بیشترین زمان تمرکز این هفته بوده است.
                                         </>
                                     ) : (
-                                        'هنوز ساعت مطالعه‌ای در این هفته ثبت نشده است. با اولین تایمر فوکوس یا تکمیل تسک، نمودار فعال می‌شود.'
+                                        'هنوز ساعت مطالعه‌ای در این هفته ثبت نشده است. با ثبت اولین جلسه تمرکز یا تکمیل تسک، نمودار فعال می‌شود.'
                                     )}
                                 </p>
 
-                                <div className="w-full bg-surface-container-low rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 border border-[var(--border-subtle)]">
-                                    <div className="h-40 w-full flex items-end justify-between gap-2 px-1 pt-5">
+                                {/* Clean Graphite Bar Chart: neutral bars + single accent highlight on peak day */}
+                                <div className="w-full bg-[var(--bg-surface-2)]/60 rounded-xl p-4 flex flex-col gap-3 border border-[var(--border-subtle)]">
+                                    <div className="h-40 w-full flex items-end justify-between gap-2 px-1 pt-4 border-b border-[var(--border-subtle)] pb-2">
                                         {weeklyDistribution.days.map((d) => {
                                             const isPeak =
                                                 weeklyDistribution.totalHours > 0 &&
@@ -368,34 +369,29 @@ export const Analysis = () => {
                                             return (
                                                 <div
                                                     key={d.iso}
-                                                    className="flex-1 flex flex-col items-center gap-1 h-full justify-end relative group"
+                                                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end relative group"
                                                 >
-                                                    {isPeak && (
-                                                        <div className="absolute -top-3 bg-secondary text-on-secondary text-[11px] px-1.5 py-0.5 rounded-md shadow-xs font-bold">
-                                                            رکورد
-                                                        </div>
-                                                    )}
                                                     <span
-                                                        className={`text-[11px] font-bold tabular-nums ${
-                                                            isPeak ? 'text-secondary' : 'text-[var(--text-secondary)]'
+                                                        className={`text-[11px] font-medium tabular-nums ${
+                                                            isPeak ? 'text-primary font-semibold' : 'text-[var(--text-tertiary)]'
                                                         }`}
                                                     >
                                                         {formatToPersianDigits(d.hours)}
                                                     </span>
                                                     <div
-                                                        className={`w-full max-w-[26px] rounded-t-lg transition-all ${
+                                                        className={`w-full max-w-[26px] rounded-t-md transition-colors ${
                                                             isPeak
-                                                                ? 'bg-secondary shadow-xs'
+                                                                ? 'bg-primary'
                                                                 : d.hours > 0
-                                                                  ? 'bg-primary/50 group-hover:bg-primary'
-                                                                  : 'bg-outline-variant/30'
+                                                                  ? 'bg-[var(--text-primary)]/20 group-hover:bg-[var(--text-primary)]/35'
+                                                                  : 'bg-[var(--border-subtle)]'
                                                         }`}
                                                         style={{ height: `${heightPct}%` }}
                                                         title={`${d.full}: ${d.hours} ساعت`}
                                                     />
                                                     <span
-                                                        className={`text-[11px] font-bold ${
-                                                            isPeak ? 'text-secondary' : 'text-[var(--text-secondary)]'
+                                                        className={`text-xs ${
+                                                            isPeak ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'
                                                         }`}
                                                     >
                                                         {d.short}
@@ -404,38 +400,33 @@ export const Analysis = () => {
                                             );
                                         })}
                                     </div>
-                                    <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] tabular-nums">
+                                    <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] tabular-nums">
                                         <span>
-                                            کمترین: {weeklyDistribution.minDay.full} (
-                                            {formatToPersianDigits(weeklyDistribution.minDay.hours)} س)
+                                            کمترین: {weeklyDistribution.minDay.full} ({formatToPersianDigits(weeklyDistribution.minDay.hours)} س)
                                         </span>
-                                        <span className="text-secondary font-bold">
-                                            بیشترین: {weeklyDistribution.maxDay.full} (
-                                            {formatToPersianDigits(weeklyDistribution.maxDay.hours)} س)
+                                        <span className="text-[var(--text-primary)] font-medium">
+                                            بیشترین: {weeklyDistribution.maxDay.full} ({formatToPersianDigits(weeklyDistribution.maxDay.hours)} س)
                                         </span>
                                     </div>
                                 </div>
 
-                                <div className="bg-surface-container-low rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 border border-[var(--border-subtle)] text-xs text-on-surface">
-                                    <Sparkles size={17} className="text-primary shrink-0" aria-hidden="true" />
-                                    <p className="leading-relaxed tabular-nums">
-                                        {totalTests > 0
-                                            ? `میانگین تراز آزمون‌ها ${formatToPersianDigits(accuracy)}٪ و پیشرفت کلی تسک‌ها ${formatToPersianDigits(overallProgress)}٪ است.`
-                                            : `پیشرفت کل تسک‌های برنامه‌ریزی‌شده تاکنون ${formatToPersianDigits(overallProgress)}٪ بوده است.`}
-                                    </p>
-                                </div>
+                                <p className="text-xs text-[var(--text-secondary)] leading-relaxed border-s-2 border-primary ps-3 tabular-nums">
+                                    {totalTests > 0
+                                        ? `میانگین تراز آزمون‌ها ${formatToPersianDigits(accuracy)}٪ و پیشرفت کلی تسک‌ها ${formatToPersianDigits(overallProgress)}٪ است.`
+                                        : `پیشرفت کل تسک‌های برنامه‌ریزی‌شده تاکنون ${formatToPersianDigits(overallProgress)}٪ بوده است.`}
+                                </p>
                             </div>
 
-                            {/* Compact Daily Quests (Without Duplicate SprintTimerPod) */}
-                            <div className="lg:col-span-5 bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs flex flex-col gap-3.5 border border-[var(--border-subtle)]">
+                            {/* Compact Daily Quests */}
+                            <div className="lg:col-span-5 bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 flex flex-col gap-3.5 border border-[var(--border-subtle)]">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                        <Target size={19} className="text-secondary" aria-hidden="true" />
-                                        <h3 className="text-sm sm:text-base text-on-surface font-bold">
+                                        <Target size={17} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                                        <h3 className="text-sm sm:text-base text-[var(--text-primary)] font-semibold">
                                             ماموریت‌های امروز
                                         </h3>
                                     </div>
-                                    <span className="text-xs bg-secondary-container text-on-secondary-container px-2.5 py-0.5 rounded-full font-bold tabular-nums">
+                                    <span className="text-xs text-[var(--text-secondary)] font-medium tabular-nums">
                                         {formatToPersianDigits(completedQuestsCount)} از ۳
                                     </span>
                                 </div>
@@ -446,39 +437,39 @@ export const Analysis = () => {
                                             done: quest1Done,
                                             title: '۳ ساعت تمرکز ثبت‌شده امروز',
                                             sub: `${formatToPersianDigits(todayStudyMins)} از ۱۸۰ دقیقه`,
-                                            xp: '+۱۰۰ XP',
+                                            xp: '+100 XP',
                                         },
                                         {
                                             done: hasMoodToday,
                                             title: 'ثبت مود و سطح انرژی امروز',
                                             sub: hasMoodToday ? 'ثبت شده' : 'از داشبورد وضعیت را ثبت کنید',
-                                            xp: '+۳۰ XP',
+                                            xp: '+30 XP',
                                         },
                                         {
                                             done: quest3Done,
                                             title: 'ثبت ۳ بلاک زمانی در تایم‌لاین',
                                             sub: `${formatToPersianDigits(Math.min(3, todayScheduledTasksCount))} از ۳ بلاک`,
-                                            xp: '+۵۰ XP',
+                                            xp: '+50 XP',
                                         },
                                     ].map((q, idx) => (
                                         <div
                                             key={idx}
-                                            className="bg-surface-container-low p-3 rounded-xl flex items-center justify-between gap-2 border border-[var(--border-subtle)]"
+                                            className="bg-[var(--bg-surface-2)]/70 p-3 rounded-xl flex items-center justify-between gap-2 border border-[var(--border-subtle)]"
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0">
                                                 <div
-                                                    className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                                                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
                                                         q.done
-                                                            ? 'bg-secondary text-on-secondary'
-                                                            : 'bg-surface-container-highest text-transparent'
+                                                            ? 'bg-[var(--md-secondary)] text-[var(--md-on-secondary)]'
+                                                            : 'border border-[var(--border-strong)] text-transparent'
                                                     }`}
                                                 >
-                                                    <Check size={14} />
+                                                    <Check size={13} strokeWidth={2} />
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
                                                     <span
-                                                        className={`text-xs font-bold text-on-surface truncate ${
-                                                            q.done ? 'line-through opacity-70' : ''
+                                                        className={`text-xs font-medium text-[var(--text-primary)] truncate ${
+                                                            q.done ? 'line-through opacity-60' : ''
                                                         }`}
                                                     >
                                                         {q.title}
@@ -488,9 +479,9 @@ export const Analysis = () => {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <span className="bg-primary-fixed text-on-primary-fixed text-[11px] px-2 py-0.5 rounded-md font-bold shrink-0 tabular-nums">
-                                                <bdi>{q.xp}</bdi>
-                                            </span>
+                                            <bdi dir="ltr" className="text-xs text-[var(--text-secondary)] font-medium shrink-0 tabular-nums">
+                                                {q.xp}
+                                            </bdi>
                                         </div>
                                     ))}
                                 </div>
@@ -499,20 +490,20 @@ export const Analysis = () => {
 
                         {/* Performance Details (MUST precede Study Balance) & Study Balance */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-                            <div className="bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs border border-[var(--border-subtle)] flex flex-col gap-3.5">
+                            <div className="bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)] flex flex-col gap-3.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                        <TrendingUp size={19} className="text-secondary" aria-hidden="true" />
-                                        <h3 className="text-sm sm:text-base text-on-surface font-bold">جزئیات عملکرد</h3>
+                                        <TrendingUp size={17} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                                        <h3 className="text-sm sm:text-base text-[var(--text-primary)] font-semibold">جزئیات عملکرد</h3>
                                     </div>
-                                    <span className="text-xs bg-secondary-container/50 text-secondary px-2.5 py-0.5 rounded-full font-bold">
+                                    <span className="text-xs text-[var(--text-tertiary)]">
                                         تراز کلی
                                     </span>
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     {performanceSubjects.length === 0 ? (
                                         <p className="text-xs text-[var(--text-secondary)] py-4 text-center">
-                                            هنوز حوزه یا درسی با تسک فعال ثبت نشده است.
+                                            هنوز حوزه یا درسی با تسک فعال ثبت نشده است
                                         </p>
                                     ) : (
                                         performanceSubjects.map((sub) => {
@@ -523,17 +514,17 @@ export const Analysis = () => {
                                             return (
                                                 <div
                                                     key={sub.name}
-                                                    className="flex flex-col gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-[var(--border-subtle)]"
+                                                    className="flex flex-col gap-1.5 p-3 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--border-subtle)]"
                                                 >
-                                                    <div className="flex items-center justify-between text-xs font-bold text-on-surface">
+                                                    <div className="flex items-center justify-between text-xs font-medium text-[var(--text-primary)]">
                                                         <span className="truncate">{sub.name}</span>
-                                                        <span className="text-secondary tabular-nums">
+                                                        <span className="text-[var(--text-secondary)] tabular-nums">
                                                             {formatToPersianDigits(pct)}٪
                                                         </span>
                                                     </div>
-                                                    <div className="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+                                                    <div className="w-full h-1.5 rounded-full bg-[var(--border-subtle)] overflow-hidden">
                                                         <div
-                                                            className="h-full bg-secondary rounded-full transition-all duration-500"
+                                                            className="h-full bg-primary rounded-full transition-[width] duration-300"
                                                             style={{ width: `${pct}%` }}
                                                         />
                                                     </div>
@@ -544,34 +535,34 @@ export const Analysis = () => {
                                 </div>
                             </div>
 
-                            <div className="bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs border border-[var(--border-subtle)] flex flex-col gap-3.5">
+                            <div className="bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)] flex flex-col gap-3.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                        <Activity size={19} className="text-primary" aria-hidden="true" />
-                                        <h3 className="text-sm sm:text-base text-on-surface font-bold">تعادل مطالعاتی</h3>
+                                        <Activity size={17} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                                        <h3 className="text-sm sm:text-base text-[var(--text-primary)] font-semibold">تعادل مطالعاتی</h3>
                                     </div>
-                                    <span className="text-xs bg-primary-fixed text-on-primary-fixed px-2.5 py-0.5 rounded-full font-bold">
+                                    <span className="text-xs text-[var(--text-tertiary)]">
                                         تنوع هفتگی
                                     </span>
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <div className="p-3 rounded-xl bg-surface-container-low border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                                        <span className="text-[var(--text-secondary)] font-medium">پوشش حوزه‌های فعال:</span>
-                                        <span className="font-bold text-primary tabular-nums">
+                                    <div className="p-3 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                                        <span className="text-[var(--text-secondary)]">پوشش حوزه‌های فعال</span>
+                                        <span className="font-semibold text-[var(--text-primary)] tabular-nums">
                                             {formatToPersianDigits(balanceMetrics.activeCount)} از{' '}
                                             {formatToPersianDigits(balanceMetrics.totalSubCount)} حوزه
                                         </span>
                                     </div>
-                                    <div className="p-3 rounded-xl bg-surface-container-low border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                                        <span className="text-[var(--text-secondary)] font-medium">شاخص انحراف از هدف:</span>
-                                        <span className="font-bold text-secondary tabular-nums">
-                                            {formatToPersianDigits(balanceMetrics.deviationPct)}٪ (
-                                            {balanceMetrics.deviationPct <= 20 ? 'تعادل مناسب' : 'نیاز به بالانس'})
+                                    <div className="p-3 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                                        <span className="text-[var(--text-secondary)]">شاخص انحراف از هدف</span>
+                                        <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                                            {formatToPersianDigits(balanceMetrics.deviationPct)}٪ ·{' '}
+                                            {balanceMetrics.deviationPct <= 20 ? 'متعادل' : 'نیاز به تنظیم'}
                                         </span>
                                     </div>
-                                    <div className="p-3 rounded-xl bg-surface-container-low border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                                        <span className="text-[var(--text-secondary)] font-medium">سهم عمومی به تخصصی:</span>
-                                        <span className="font-bold text-on-surface tabular-nums">
+                                    <div className="p-3 rounded-xl bg-[var(--bg-surface-2)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                                        <span className="text-[var(--text-secondary)]">سهم عمومی به تخصصی</span>
+                                        <span className="font-semibold text-[var(--text-primary)] tabular-nums">
                                             {formatToPersianDigits(balanceMetrics.genPct)}٪ به{' '}
                                             {formatToPersianDigits(balanceMetrics.specPct)}٪
                                         </span>
@@ -581,7 +572,7 @@ export const Analysis = () => {
                         </div>
 
                         {/* Integrated Monthly + Annual Consistency Heatmap */}
-                        <div className="bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs border border-[var(--border-subtle)]">
+                        <div className="bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)]">
                             <ActivityHeatmap />
                         </div>
                     </div>
@@ -590,13 +581,13 @@ export const Analysis = () => {
                 {activeTab === 'advisor' && (
                     <div className="flex flex-col gap-4 sm:gap-5">
                         {showExamBlockProminently ? (
-                            <div className="bg-[var(--surface-elevated)] squircle-lg p-4 sm:p-6 shadow-xs border border-[var(--border-subtle)] flex flex-col gap-4">
+                            <div className="bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)] flex flex-col gap-4">
                                 <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-sm sm:text-base text-on-surface font-bold flex items-center gap-2">
-                                        <Activity size={20} className="text-primary" aria-hidden="true" />
+                                    <h2 className="text-sm sm:text-base text-[var(--text-primary)] font-semibold flex items-center gap-2">
+                                        <Activity size={17} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
                                         <span>روند درصد و تراز در آزمون‌ها</span>
                                     </h2>
-                                    <span className="text-xs bg-primary-fixed text-on-primary-fixed px-3 py-0.5 rounded-full font-bold tabular-nums">
+                                    <span className="text-xs text-[var(--text-secondary)] tabular-nums">
                                         {formatToPersianDigits(examTrendData.length)} آزمون
                                     </span>
                                 </div>

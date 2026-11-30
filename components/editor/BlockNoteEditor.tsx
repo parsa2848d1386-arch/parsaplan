@@ -217,7 +217,7 @@ export const BlockNoteEditor: React.FC<BlockNoteEditorProps> = ({
                                     onChange={(e) => handleContentChange(block, e.target.value)}
                                     onKeyDown={(e) => handleKeyDown(e, block, idx)}
                                     placeholder="تیتر اصلی..."
-                                    className="w-full bg-transparent text-lg font-black text-gray-800 dark:text-white outline-none py-1 placeholder:text-[var(--text-tertiary)]"
+                                    className="w-full bg-transparent text-lg font-semibold text-on-surface outline-none py-1 placeholder:text-[var(--text-tertiary)]"
                                 />
                             )}
 
@@ -228,7 +228,7 @@ export const BlockNoteEditor: React.FC<BlockNoteEditorProps> = ({
                                     onChange={(e) => handleContentChange(block, e.target.value)}
                                     onKeyDown={(e) => handleKeyDown(e, block, idx)}
                                     placeholder="تیتر دوم..."
-                                    className="w-full bg-transparent text-base font-extrabold text-gray-800 dark:text-gray-100 outline-none py-1 placeholder:text-[var(--text-tertiary)]"
+                                    className="w-full bg-transparent text-base font-semibold text-on-surface outline-none py-1 placeholder:text-[var(--text-tertiary)]"
                                 />
                             )}
 

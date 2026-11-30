@@ -127,7 +127,7 @@ export const ArcFlightOverlay: React.FC = () => {
                         onAnimationComplete={() =>
                             setFlights((prev) => prev.filter((item) => item.id !== f.id))
                         }
-                        className="fixed top-0 left-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black shadow-lg will-change-transform"
+                        className="fixed top-0 left-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold shadow-md will-change-transform"
                     >
                         <Sparkles size={11} />
                         <span dir="ltr">{f.label}</span>
@@ -320,15 +320,15 @@ export const AnimatedSwitch: React.FC<{
                 haptics.selection();
                 onChange();
             }}
-            className={`w-full flex justify-between items-center gap-3 p-2.5 min-h-[44px] bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer ${className}`}
+            className={`w-full flex justify-between items-center gap-3 p-2.5 min-h-[44px] bg-[var(--bg-surface-2)] rounded-xl hover:bg-[var(--bg-surface-3)] transition-colors cursor-pointer ${className}`}
         >
-            <span className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-start">
+            <span className="text-xs font-medium text-on-surface flex items-center gap-2 text-start">
                 {label}
             </span>
             <div
                 dir="ltr"
                 className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 relative shrink-0 ${
-                    checked ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-600'
+                    checked ? 'bg-primary' : 'bg-[var(--border-strong)]'
                 }`}
             >
                 <motion.div

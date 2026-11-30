@@ -42,6 +42,7 @@ interface PaletteAction {
 }
 
 const RECENT_SEARCHES_KEY = 'parsaplan_recent_searches_v1';
+const RECENT_ACTIONS_KEY = 'parsaplan_recent_actions_v1';
 
 const loadRecentSearches = (): string[] => {
     try {
@@ -49,6 +50,17 @@ const loadRecentSearches = (): string[] => {
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed.filter((s) => typeof s === 'string').slice(0, 6) : [];
+    } catch {
+        return [];
+    }
+};
+
+const loadRecentActionIds = (): string[] => {
+    try {
+        const raw = localStorage.getItem(RECENT_ACTIONS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((s) => typeof s === 'string').slice(0, 4) : [];
     } catch {
         return [];
     }
@@ -71,6 +83,7 @@ export const CommandPalette: React.FC = () => {
     const [scope, setScope] = useState<SearchScope>('all');
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches);
+    const [recentActionIds, setRecentActionIds] = useState<string[]>(loadRecentActionIds);
 
     const closePalette = useCallback(() => {
         setIsCommandPaletteOpen(false);
@@ -93,6 +106,27 @@ export const CommandPalette: React.FC = () => {
             // ignore quota errors
         }
     }, []);
+
+    const recordRecentAction = useCallback((actionId: string) => {
+        setRecentActionIds((prev) => {
+            const next = [actionId, ...prev.filter((id) => id !== actionId)].slice(0, 4);
+            try {
+                localStorage.setItem(RECENT_ACTIONS_KEY, JSON.stringify(next));
+            } catch {
+                // ignore quota errors
+            }
+            return next;
+        });
+    }, []);
+
+    const handleClearRecentActions = () => {
+        setRecentActionIds([]);
+        try {
+            localStorage.removeItem(RECENT_ACTIONS_KEY);
+        } catch {
+            // ignore quota errors
+        }
+    };
 
     const recordCurrentQuery = useCallback(
         (rawQuery: string) => {
@@ -163,28 +197,29 @@ export const CommandPalette: React.FC = () => {
         navigate,
     ]);
 
-    const actions: PaletteAction[] = useMemo(() => {
-        const closeAnd = (fn: () => void) => () => {
+    const { actions, recentActions } = useMemo(() => {
+        const closeAnd = (id: string, fn: () => void) => () => {
             if (query.trim().length >= 2) {
                 recordCurrentQuery(query);
             }
+            recordRecentAction(id);
             setIsCommandPaletteOpen(false);
             fn();
         };
 
         const baseActions: PaletteAction[] = [
-            { id: 'act-focus', label: 'باز کردن کرنومتر و اتاق مطالعه', group: 'ابزار سریع', shortcut: 'T', icon: Timer, run: closeAnd(() => setIsTimerOpen(true)) },
-            { id: 'act-morning', label: 'آیین برنامه‌ریزی صبحگاهی (MIT)', group: 'ابزار سریع', shortcut: 'M', icon: Sunrise, run: closeAnd(() => setMorningModalOpen(true)) },
-            { id: 'act-evening', label: 'جمع‌بندی شبانه و انتقال معلق‌ها', group: 'ابزار سریع', shortcut: 'E', icon: MoonStar, run: closeAnd(() => setEveningModalOpen(true)) },
-            { id: 'act-theme', label: 'تغییر حالت شب / روز', group: 'ابزار سریع', icon: Moon, run: closeAnd(() => toggleDarkMode()) },
+            { id: 'act-focus', label: 'باز کردن کرنومتر و اتاق مطالعه', group: 'ابزار سریع', shortcut: 'T', icon: Timer, run: closeAnd('act-focus', () => setIsTimerOpen(true)) },
+            { id: 'act-morning', label: 'آیین برنامه‌ریزی صبحگاهی (MIT)', group: 'ابزار سریع', shortcut: 'M', icon: Sunrise, run: closeAnd('act-morning', () => setMorningModalOpen(true)) },
+            { id: 'act-evening', label: 'جمع‌بندی شبانه و انتقال معلق‌ها', group: 'ابزار سریع', shortcut: 'E', icon: MoonStar, run: closeAnd('act-evening', () => setEveningModalOpen(true)) },
+            { id: 'act-theme', label: 'تغییر حالت شب / روز', group: 'ابزار سریع', icon: Moon, run: closeAnd('act-theme', () => toggleDarkMode()) },
 
-            { id: 'nav-home', label: 'داشبورد اصلی', group: 'صفحات', icon: LayoutDashboard, run: closeAnd(() => navigate('/')) },
-            { id: 'nav-planner', label: 'تایم‌لاین ۲۴ ساعته و گرید ۱۰ دقیقه‌ای', group: 'صفحات', shortcut: 'P', icon: CalendarClock, run: closeAnd(() => navigate('/planner')) },
-            { id: 'nav-subjects', label: 'حوزه‌ها و نماهای چندگانه (جدول / کانبان / آیزنهاور)', group: 'صفحات', icon: BookOpen, run: closeAnd(() => navigate('/subjects')) },
-            { id: 'nav-analysis', label: 'تحلیل عملکرد و هیت‌مپ سالانه', group: 'صفحات', icon: BarChart2, run: closeAnd(() => navigate('/analysis')) },
-            { id: 'nav-lb', label: 'لیگ رقابت و اتاق‌های مطالعه YPT', group: 'صفحات', icon: Trophy, run: closeAnd(() => navigate('/leaderboard')) },
-            { id: 'nav-ai', label: 'مشاور هوشمند Gemini AI', group: 'صفحات', icon: Bot, run: closeAnd(() => navigate('/ai-chat')) },
-            { id: 'nav-settings', label: 'تنظیمات و پروفایل', group: 'صفحات', icon: Settings, run: closeAnd(() => navigate('/settings')) },
+            { id: 'nav-home', label: 'داشبورد اصلی', group: 'صفحات', icon: LayoutDashboard, run: closeAnd('nav-home', () => navigate('/')) },
+            { id: 'nav-planner', label: 'تایم‌لاین ۲۴ ساعته و گرید ۱۰ دقیقه‌ای', group: 'صفحات', shortcut: 'P', icon: CalendarClock, run: closeAnd('nav-planner', () => navigate('/planner')) },
+            { id: 'nav-subjects', label: 'حوزه‌ها و نماهای چندگانه (جدول / کانبان / آیزنهاور)', group: 'صفحات', icon: BookOpen, run: closeAnd('nav-subjects', () => navigate('/subjects')) },
+            { id: 'nav-analysis', label: 'تحلیل عملکرد و هیت‌مپ سالانه', group: 'صفحات', icon: BarChart2, run: closeAnd('nav-analysis', () => navigate('/analysis')) },
+            { id: 'nav-lb', label: 'لیگ رقابت و اتاق‌های مطالعه YPT', group: 'صفحات', icon: Trophy, run: closeAnd('nav-lb', () => navigate('/leaderboard')) },
+            { id: 'nav-ai', label: 'مشاور هوشمند Gemini AI', group: 'صفحات', icon: Bot, run: closeAnd('nav-ai', () => navigate('/ai-chat')) },
+            { id: 'nav-settings', label: 'تنظیمات و پروفایل', group: 'صفحات', icon: Settings, run: closeAnd('nav-settings', () => navigate('/settings')) },
         ];
 
         const q = deferredQuery.trim().toLowerCase();
@@ -210,20 +245,33 @@ export const CommandPalette: React.FC = () => {
             label: `شروع تمرکز: ${t.subject} — ${t.topic}`,
             group: 'تسک‌ها' as const,
             icon: t.isCompleted ? CheckSquare : Play,
-            run: closeAnd(() => {
+            run: closeAnd(`task-focus-${t.id}`, () => {
                 if (!t.isCompleted) startFocusForTask(t);
                 else toggleTask(t.id);
             }),
         }));
 
+        const actionById = new Map<string, PaletteAction>([
+            ...baseActions.map((a) => [a.id, a] as const),
+            ...matchingTasks.map((a) => [a.id, a] as const),
+        ]);
+        const resolvedRecent = isDefaultCuratedView
+            ? recentActionIds.map((id) => actionById.get(id)).filter((a): a is PaletteAction => Boolean(a))
+            : [];
+
         const combined = [...filteredBase, ...matchingTasks];
-        return scope === 'all' ? combined : combined.filter((item) => item.group === scope);
+        return {
+            actions: scope === 'all' ? combined : combined.filter((item) => item.group === scope),
+            recentActions: resolvedRecent,
+        };
     }, [
         deferredQuery,
         scope,
         tasks,
+        recentActionIds,
         navigate,
         recordCurrentQuery,
+        recordRecentAction,
         setIsCommandPaletteOpen,
         setIsTimerOpen,
         setBrainDumpOpen,
@@ -412,6 +460,41 @@ export const CommandPalette: React.FC = () => {
                         );
                     })}
                 </div>
+
+                {/* Recently Used Commands Section (Hick's Law >50 items rule) */}
+                {!query.trim() && recentActions.length > 0 && (
+                    <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/50">
+                        <div className="flex items-center justify-between mb-1.5 px-1">
+                            <span className="text-[11px] font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                                <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+                                اخیراً استفاده‌شده
+                            </span>
+                            <button
+                                type="button"
+                                onClick={handleClearRecentActions}
+                                className="text-[11px] font-medium text-[var(--text-tertiary)] hover:text-primary cursor-pointer"
+                            >
+                                پاک کردن
+                            </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {recentActions.map((act) => {
+                                const Icon = act.icon;
+                                return (
+                                    <button
+                                        key={`recent-${act.id}`}
+                                        type="button"
+                                        onClick={act.run}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-subtle)] hover:border-primary/40 text-xs font-medium text-[var(--text-primary)] hover:text-primary transition-colors cursor-pointer max-w-[220px]"
+                                    >
+                                        <Icon size={13} strokeWidth={1.75} className="shrink-0 text-primary" aria-hidden="true" />
+                                        <span className="truncate">{act.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Recent Searches Section (shown when query is empty) */}
                 {!query.trim() && recentSearches.length > 0 && (

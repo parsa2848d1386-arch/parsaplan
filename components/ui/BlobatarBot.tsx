@@ -4,7 +4,6 @@ import type { BlobatarConfig } from '../../types';
 import {
     resolveBlobatarTraits,
     getBlobatarShapePath,
-    getGamifiedBotRank,
 } from '../../utils/blobatar';
 
 export type BlobatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -68,7 +67,6 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
             [seed, config, level, streak, isFocusRunning, isThinking]
         );
 
-        const rank = useMemo(() => getGamifiedBotRank(level, streak), [level, streak]);
         const bodyPath = useMemo(() => getBlobatarShapePath(traits.shape), [traits.shape]);
 
         const handlePointerMove = useCallback(
@@ -329,7 +327,8 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
 
                 {showLevelBadge && (
                     <span
-                        className={`absolute -bottom-1.5 -start-1.5 z-20 px-1.5 py-0.5 rounded-full bg-gradient-to-l ${rank.badgeBg} text-[10px] font-black shadow-sm border border-white/60 dark:border-slate-900 tabular-nums leading-none`}
+                        dir="ltr"
+                        className="absolute -bottom-1.5 -start-1.5 z-20 px-1.5 py-0.5 rounded-full bg-[var(--surface-elevated)] text-on-surface text-[10px] font-semibold shadow-xs border border-[var(--border-subtle)] tabular-nums leading-none"
                     >
                         Lv.{level}
                     </span>

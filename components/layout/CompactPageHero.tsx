@@ -12,8 +12,8 @@ interface CompactPageHeroProps {
 }
 
 /**
- * Full-bleed adaptive theme gradient header shared across core pages.
- * Extends cleanly beneath the floating mobile capsules while placing titles below Dynamic Island clearance.
+ * Calm architectural page header shared across core views.
+ * Uses neutral graphite surface elevation with a crisp bottom hairline — zero decorative gradients or blur blobs.
  */
 export const CompactPageHero: React.FC<CompactPageHeroProps> = ({
     title,
@@ -24,21 +24,12 @@ export const CompactPageHero: React.FC<CompactPageHeroProps> = ({
 }) => (
     <section
         aria-label={ariaLabel || title}
-        className="relative overflow-hidden -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[calc(4.35rem+env(safe-area-inset-top,0px))] md:pt-20 pb-4 sm:pb-5 px-3.5 xs:px-4 sm:px-6 lg:px-8 rounded-b-[28px] sm:rounded-b-[32px] bg-gradient-to-br from-[var(--color-indigo-600)] via-[var(--md-primary)] to-[var(--color-violet-700)] dark:from-[var(--color-indigo-900)] dark:via-[var(--color-indigo-800)] dark:to-[var(--color-violet-950)] text-white shadow-md"
+        className="relative -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-20 pb-4 sm:pb-5 px-4 sm:px-6 lg:px-8 bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)] text-[var(--text-primary)] rounded-b-[2rem] sm:rounded-b-[2.5rem] overflow-hidden shadow-xs"
     >
-        <div
-            className="absolute -top-16 -left-12 w-44 h-44 rounded-full bg-white/12 blur-2xl pointer-events-none"
-            aria-hidden="true"
-        />
-        <div
-            className="absolute -bottom-20 -right-10 w-52 h-52 rounded-full bg-white/10 blur-3xl pointer-events-none"
-            aria-hidden="true"
-        />
-
-        <div className="relative z-10 max-app-container mx-auto flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2.5 min-w-0">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <h1 className="text-lg sm:text-2xl font-black text-white leading-tight truncate">
+        <div className="max-app-container mx-auto flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3 min-w-0">
+                <div className="flex items-baseline gap-2.5 min-w-0 flex-wrap">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] leading-tight truncate">
                         {title}
                     </h1>
                     {subtitleBadge}
@@ -75,10 +66,8 @@ export function HeroSegmentedTabs<T extends string>({
     items,
     value,
     onChange,
-    variant = 'hero',
 }: HeroSegmentedTabsProps<T>) {
     const prefersReducedMotion = useReducedMotion();
-    const isHero = variant === 'hero';
 
     return (
         <LayoutGroup id={layoutId}>
@@ -115,11 +104,7 @@ export function HeroSegmentedTabs<T extends string>({
                         }
                     }
                 }}
-                className={`flex items-center gap-1 p-1 squircle-sm overflow-x-auto no-scrollbar ${
-                    isHero
-                        ? 'bg-white/16 border border-white/20 backdrop-blur-sm'
-                        : 'bg-surface-container-low border border-[var(--border-subtle)]'
-                }`}
+                className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] overflow-x-auto no-scrollbar"
             >
                 {items.map((item) => {
                     const Icon = item.icon;
@@ -134,14 +119,10 @@ export function HeroSegmentedTabs<T extends string>({
                                 haptics.selection();
                                 onChange(item.id);
                             }}
-                            className={`relative flex-1 min-w-0 min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                                isHero
-                                    ? isSelected
-                                        ? 'text-[var(--color-indigo-700)] dark:text-slate-900 font-black'
-                                        : 'text-white/90 hover:text-white font-semibold'
-                                    : isSelected
-                                      ? 'text-primary font-black'
-                                      : 'text-[var(--text-secondary)] hover:text-on-surface font-semibold'
+                            className={`relative flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                                isSelected
+                                    ? 'text-[var(--text-primary)] font-semibold'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium'
                             }`}
                         >
                             {isSelected && (
@@ -149,12 +130,17 @@ export function HeroSegmentedTabs<T extends string>({
                                     layoutId={`${layoutId}-pill`}
                                     transition={prefersReducedMotion ? { duration: 0 } : SPRING_SNAPPY}
                                     aria-hidden="true"
-                                    className={`absolute inset-0 rounded-xl shadow-xs ${
-                                        isHero ? 'bg-white' : 'bg-[var(--surface-elevated)] border border-[var(--border-subtle)]'
-                                    }`}
+                                    className="absolute inset-0 rounded-lg bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] shadow-2xs"
                                 />
                             )}
-                            {Icon && <Icon size={15} className="relative z-10 shrink-0" aria-hidden="true" />}
+                            {Icon && (
+                                <Icon
+                                    size={15}
+                                    strokeWidth={isSelected ? 1.85 : 1.5}
+                                    className={`relative z-10 shrink-0 ${isSelected ? 'text-primary' : 'text-[var(--text-tertiary)]'}`}
+                                    aria-hidden="true"
+                                />
+                            )}
                             <span className="relative z-10 truncate">{item.label}</span>
                             {item.badge && <span className="relative z-10 shrink-0">{item.badge}</span>}
                         </button>

@@ -98,7 +98,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                 aria-label="جزیره هوشمند وضعیت"
                 aria-expanded={isExpandable ? isExpanded : undefined}
                 aria-haspopup={isExpandable ? 'dialog' : undefined}
-                className={`pointer-events-auto h-[40px] px-3 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-all ${
+                className={`pointer-events-auto h-[40px] px-3 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition-colors ${
                     desktopMode
                         ? 'max-w-[280px] h-[44px] px-4'
                         : showToastInIsland
@@ -122,8 +122,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                 ) : xpDelta > 0 ? (
                     <>
                         <Sparkles size={13} className="text-amber-400 shrink-0" aria-hidden="true" />
-                        <span className="text-[11px] font-black text-emerald-500 dark:text-emerald-300 tabular-nums whitespace-nowrap">
-                            +{formatToPersianDigits(xpDelta)} XP
+                        <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-300 tabular-nums whitespace-nowrap">
+                            +<bdi dir="ltr">{formatToPersianDigits(xpDelta)} XP</bdi>
                         </span>
                     </>
                 ) : isTimerLive ? (
@@ -131,10 +131,10 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                         <span
                             aria-hidden="true"
                             className={`w-2 h-2 rounded-full shrink-0 ${
-                                status === 'running' ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none' : 'bg-amber-400'
+                                status === 'running' ? 'bg-emerald-500' : 'bg-amber-400'
                             }`}
                         />
-                        <span className="text-xs font-mono font-extrabold tabular-nums text-on-surface dark:text-white" dir="ltr">
+                        <span className="text-xs font-mono font-semibold tabular-nums text-on-surface dark:text-white" dir="ltr">
                             {formatClockTime(displaySeconds)}
                         </span>
                         {desktopMode && (
@@ -230,14 +230,14 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                                     <span
                                                         aria-hidden="true"
                                                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                                                            status === 'running' ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none' : 'bg-amber-400'
+                                                            status === 'running' ? 'bg-emerald-500' : 'bg-amber-400'
                                                         }`}
                                                     />
-                                                    <span className="text-xs font-extrabold text-on-surface dark:text-white truncate">
+                                                    <span className="text-xs font-semibold text-on-surface dark:text-white truncate">
                                                         {displayLabel}
                                                     </span>
                                                 </div>
-                                                <span className="text-lg font-mono font-black tabular-nums text-primary dark:text-indigo-300" dir="ltr">
+                                                <span className="text-lg font-mono font-semibold tabular-nums text-primary dark:text-indigo-300" dir="ltr">
                                                     {formatClockTime(displaySeconds)}
                                                 </span>
                                             </div>

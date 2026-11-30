@@ -26,8 +26,8 @@ const MoodTracker = () => {
             : currentMood);
 
     return (
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="font-bold text-xs text-[var(--text-secondary)] mb-3">مود امروزت چطوره؟</h3>
+        <div className="bg-[var(--surface-elevated)] p-4 rounded-3xl shadow-xs border border-[var(--border-subtle)]">
+            <h3 className="font-semibold text-xs text-[var(--text-secondary)] mb-3">مود امروزت چطوره؟</h3>
             <div role="group" aria-label="انتخاب مود امروز" className="flex justify-between gap-2">
                 {moodOptions.map((opt) => (
                     <button
@@ -37,19 +37,19 @@ const MoodTracker = () => {
                         aria-label={opt.label}
                         aria-pressed={currentMood === opt.type}
                         title={opt.label}
-                        className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all ${
+                        className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-colors cursor-pointer ${
                             currentMood === opt.type
-                                ? `${opt.color} ring-2 ring-offset-1 dark:ring-offset-gray-900`
-                                : 'bg-transparent border-transparent opacity-60 hover:opacity-100 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-400'
+                                ? `${opt.color} ring-2 ring-offset-1 dark:ring-offset-[#19191b]`
+                                : 'bg-transparent border-transparent opacity-65 hover:opacity-100 hover:bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                         }`}
                     >
-                        <opt.icon size={24} aria-hidden="true" className={currentMood === opt.type ? '' : 'text-[var(--text-tertiary)]'} />
+                        <opt.icon size={22} strokeWidth={1.75} aria-hidden="true" className={currentMood === opt.type ? '' : 'text-[var(--text-tertiary)]'} />
                     </button>
                 ))}
             </div>
             {currentMood && (
-                <p className="text-center text-xs mt-2 font-bold text-gray-600 dark:text-gray-300">
-                    امروز: {matchedLabel}
+                <p className="text-center text-xs mt-2 font-medium text-[var(--text-secondary)]">
+                    امروز: <span className="font-semibold text-on-surface">{matchedLabel}</span>
                 </p>
             )}
         </div>

@@ -25,39 +25,38 @@ interface WeekCalendarStripProps {
     onSelectDate: (iso: string) => void;
 }
 
-const TAP_SCALE = { scale: 0.94 };
-const SPRING_TAP = { type: 'spring' as const, stiffness: 380, damping: 20 };
-const LIQUID_FILL_SPRING = { type: 'spring' as const, stiffness: 165, damping: 22, mass: 0.85 };
-const LIQUID_NO_TRANSITION = { duration: 0 };
+const TAP_SCALE = { scale: 0.96 };
+const FILL_TRANSITION = { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const };
+const NO_TRANSITION = { duration: 0 };
 
 /**
- * Isolated 7-day Persian week calendar strip with liquid fill progress.
+ * Isolated 7-day Persian week calendar strip with clean single-tone fill progress.
  */
 export const WeekCalendarStrip: React.FC<WeekCalendarStripProps> = React.memo(
     ({ weekDays, prefersReducedMotion, onPrevWeek, onToday, onNextWeek, onSelectDate }) => {
         return (
-            <section className="bento-card-interactive bg-[var(--surface-elevated)] p-3.5 sm:p-5 squircle-lg shadow-sm border border-[var(--border-subtle)]">
-                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--border-subtle)] gap-2">
+            <section className="bento-card-interactive bg-[var(--bg-surface-1)] p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)]">
+                <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border-subtle)] gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                        <Calendar size={18} className="text-primary shrink-0" aria-hidden="true" />
-                        <h2 className="font-headline-md text-xs sm:text-base font-bold text-on-surface truncate">
+                        <Calendar size={17} strokeWidth={1.5} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                        <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">
                             تقویم هفته جاری
                         </h2>
                     </div>
 
-                    <div className="flex items-center gap-0.5 bg-surface-container-low p-0.5 rounded-xl border border-[var(--border-subtle)] shrink-0">
+                    <div className="flex items-center gap-0.5 bg-[var(--bg-surface-2)] p-0.5 rounded-xl border border-[var(--border-subtle)] shrink-0">
                         <button
                             type="button"
                             aria-label="هفته قبل"
                             onClick={onPrevWeek}
-                            className="touch-target p-1.5 rounded-lg hover:bg-surface-container text-[var(--text-secondary)] transition-colors cursor-pointer"
+                            className="touch-target p-1.5 rounded-lg hover:bg-[var(--bg-surface-1)] text-[var(--text-secondary)] transition-colors cursor-pointer"
                         >
-                            <ChevronRight size={16} />
+                            <ChevronRight size={16} strokeWidth={1.5} />
                         </button>
                         <button
                             type="button"
                             onClick={onToday}
-                            className="min-h-[34px] px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
+                            className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
                         >
                             امروز
                         </button>
@@ -65,63 +64,65 @@ export const WeekCalendarStrip: React.FC<WeekCalendarStripProps> = React.memo(
                             type="button"
                             aria-label="هفته بعد"
                             onClick={onNextWeek}
-                            className="touch-target p-1.5 rounded-lg hover:bg-surface-container text-[var(--text-secondary)] transition-colors cursor-pointer"
+                            className="touch-target p-1.5 rounded-lg hover:bg-[var(--bg-surface-1)] text-[var(--text-secondary)] transition-colors cursor-pointer"
                         >
-                            <ChevronLeft size={16} />
+                            <ChevronLeft size={16} strokeWidth={1.5} />
                         </button>
                     </div>
                 </div>
 
-                {/* 7 Days Liquid Fill Strip — Fits 7 equal columns across all mobile & desktop screens */}
-                <div className="grid grid-cols-7 gap-1 sm:gap-2 py-1">
+                {/* 7 Days Strip */}
+                <div className="grid grid-cols-7 gap-1.5 sm:gap-2 py-0.5">
                     {weekDays.map((d) => (
                         <m.button
                             key={d.iso}
                             type="button"
                             whileTap={prefersReducedMotion ? undefined : TAP_SCALE}
-                            transition={SPRING_TAP}
                             onClick={() => onSelectDate(d.iso)}
                             aria-label={`${d.weekday} ${d.shamsiDayNum} — ${formatToPersianDigits(d.done)} از ${formatToPersianDigits(d.total)} کار`}
-                            className={`relative overflow-hidden flex flex-col items-center justify-between w-full min-w-0 p-1 sm:p-2.5 squircle-sm border transition-colors duration-150 min-h-[68px] sm:min-h-[84px] cursor-pointer group ${
+                            className={`relative overflow-hidden flex flex-col items-center justify-between w-full min-w-0 p-1.5 sm:p-2.5 rounded-xl border transition-colors duration-150 min-h-[68px] sm:min-h-[82px] cursor-pointer ${
                                 d.isSelected
-                                    ? 'border-primary ring-2 ring-primary/30 bg-[var(--surface-elevated)] shadow-xs'
+                                    ? 'border-primary ring-1 ring-primary/30 bg-[var(--bg-surface-1)]'
                                     : d.isToday
-                                        ? 'border-primary/55 bg-surface-container-low/80'
-                                        : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-[var(--border-strong)]'
+                                        ? 'border-primary/45 bg-[var(--bg-surface-2)]/60'
+                                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-1)] hover:border-[var(--border-strong)]'
                             }`}
                         >
-                            {/* Animated Bottom-to-Top Liquid Fill Layer */}
+                            {/* Clean Single-Tone Fill Progress */}
                             <m.div
                                 initial={prefersReducedMotion ? false : { height: '0%' }}
                                 animate={{ height: `${d.pct}%` }}
-                                transition={prefersReducedMotion ? LIQUID_NO_TRANSITION : LIQUID_FILL_SPRING}
+                                transition={prefersReducedMotion ? NO_TRANSITION : FILL_TRANSITION}
                                 className={`absolute inset-x-0 bottom-0 pointer-events-none ${
                                     d.isCompleted
-                                        ? 'bg-gradient-to-t from-emerald-500/45 via-emerald-500/25 to-emerald-400/12 dark:from-emerald-600/50 dark:via-emerald-500/30 dark:to-emerald-400/15'
-                                        : 'bg-gradient-to-t from-primary/40 via-primary/20 to-secondary/12 dark:from-indigo-500/45 dark:via-indigo-500/25 dark:to-cyan-400/12'
+                                        ? 'bg-[var(--md-secondary)]/18'
+                                        : 'bg-primary/14'
                                 }`}
                             >
-                                {d.pct > 0 && d.pct < 100 && (
-                                    <div className="absolute top-0 inset-x-0 h-[2px] bg-primary/70 dark:bg-white/65 shadow-[0_0_6px_rgba(99,102,241,0.5)]" />
-                                )}
-                                {d.isCompleted && (
-                                    <div className="absolute top-0 inset-x-0 h-[2px] bg-emerald-400/90 shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+                                {d.pct > 0 && (
+                                    <div
+                                        className={`absolute top-0 inset-x-0 h-[1.5px] ${
+                                            d.isCompleted ? 'bg-[var(--md-secondary)]/70' : 'bg-primary/60'
+                                        }`}
+                                    />
                                 )}
                             </m.div>
 
-                            {/* Date Number Only */}
+                            {/* Date Number */}
                             <div className="relative z-10 flex-1 flex items-center justify-center">
                                 <span
                                     title={d.weekday}
-                                    className="text-base sm:text-xl font-display-md font-black text-on-surface dark:text-white tabular-nums"
+                                    className={`text-base sm:text-lg font-semibold tabular-nums ${
+                                        d.isSelected ? 'text-primary' : 'text-[var(--text-primary)]'
+                                    }`}
                                 >
                                     {d.shamsiDayNum}
                                 </span>
                             </div>
 
-                            {/* Bottom Task Count Metric Only */}
+                            {/* Bottom Task Count Metric */}
                             <div className="relative z-10 w-full flex items-center justify-center text-[11px] pt-1 border-t border-[var(--border-subtle)]">
-                                <span className="text-[var(--text-secondary)] font-bold tabular-nums">
+                                <span className="text-[var(--text-secondary)] font-medium tabular-nums">
                                     {formatToPersianDigits(d.done)}/{formatToPersianDigits(d.total)}
                                 </span>
                             </div>

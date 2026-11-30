@@ -126,13 +126,13 @@ export const VoiceTaskInput: React.FC = () => {
                     };
                     addTask(newTask);
                 });
-                showToast(`${validItems.length} وظیفه هوشمند اضافه‌شد!`, 'success');
+                showToast(`${validItems.length} وظیفه اضافه شد`, 'success');
             } else {
                 throw new Error('Invalid format');
             }
         } catch (error) {
             console.error("Voice Ai Error:", error);
-            showToast('متاسفانه در پردازش فرمان مشکلی پیش آمد.', 'error');
+            showToast('در پردازش فرمان مشکلی پیش آمد.', 'error');
         } finally {
             setIsProcessing(false);
         }
@@ -142,7 +142,7 @@ export const VoiceTaskInput: React.FC = () => {
 
     const toggleListen = () => {
         if (!recognition) {
-            showToast('مرورگر شما از قابلیت تشخیص صدا پشتیبانی نمی‌کند!', 'warning');
+            showToast('مرورگر شما از قابلیت تشخیص صدا پشتیبانی نمی‌کند', 'warning');
             return;
         }
         if (isListening) {
@@ -159,14 +159,14 @@ export const VoiceTaskInput: React.FC = () => {
     return (
         <div className="fixed bottom-[5.5rem] md:bottom-6 left-6 z-50 flex items-center gap-2.5 select-none" dir="ltr">
             {isListening && (
-                <div className="bg-slate-900/90 dark:bg-gray-950/90 backdrop-blur-xl border border-white/10 dark:border-gray-800/50 px-4 py-2.5 rounded-2xl flex items-center gap-3 shadow-xl shadow-rose-500/5">
-                    <span className="text-[11px] font-black text-gray-300 me-1" dir="rtl">در حال شنیدن...</span>
+                <div className="bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] px-4 py-2.5 rounded-2xl flex items-center gap-3 shadow-lg">
+                    <span className="text-xs font-medium text-[var(--text-primary)] me-1" dir="rtl">در حال شنیدن...</span>
                     {/* Animated sound wave bars */}
                     <div className="flex items-end gap-0.5 h-3.5 w-10 overflow-hidden">
                         <div className="w-1 bg-rose-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.1s' }}></div>
-                        <div className="w-1 bg-pink-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.25s' }}></div>
-                        <div className="w-1 bg-purple-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.4s' }}></div>
-                        <div className="w-1 bg-pink-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.15s' }}></div>
+                        <div className="w-1 bg-rose-500/80 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.25s' }}></div>
+                        <div className="w-1 bg-rose-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.4s' }}></div>
+                        <div className="w-1 bg-rose-500/80 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.15s' }}></div>
                         <div className="w-1 bg-rose-500 rounded-full animate-sound-wave h-full" style={{ animationDelay: '0.3s' }}></div>
                     </div>
                 </div>
@@ -176,16 +176,16 @@ export const VoiceTaskInput: React.FC = () => {
                 type="button"
                 onClick={toggleListen}
                 aria-label="فرمان صوتی هوشمند"
-                className={`p-3.5 rounded-full shadow-lg transition-all cursor-pointer btn-micro-interactive ${
+                className={`p-3.5 rounded-full shadow-md transition-colors cursor-pointer btn-micro-interactive ${
                     isListening 
-                        ? 'bg-rose-500 text-white shadow-rose-500/40 ring-4 ring-rose-500/25' 
+                        ? 'bg-rose-600 text-white ring-4 ring-rose-500/20' 
                         : isProcessing 
-                            ? 'bg-amber-500 text-white shadow-amber-500/40' 
-                            : 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg hover:shadow-indigo-500/25 border border-white/10 dark:border-white/5'
+                            ? 'bg-amber-600 text-white' 
+                            : 'bg-primary text-on-primary border border-white/10'
                 }`}
-                title="فرمان صوتی (AI)"
+                title="فرمان صوتی"
             >
-                {isProcessing ? <Loader2 size={24} className="animate-spin" /> : isListening ? <MicOff size={24} /> : <Mic size={24} />}
+                {isProcessing ? <Loader2 size={22} className="animate-spin" /> : isListening ? <MicOff size={22} strokeWidth={1.75} /> : <Mic size={22} strokeWidth={1.75} />}
             </button>
         </div>
     );

@@ -22,17 +22,14 @@ const BENTO_PROMPTS = [
     {
         text: 'برای امروز ۳ تسک زمان‌بندی‌شده بساز و به تایم‌لاین اضافه کن',
         Icon: CheckCircle2,
-        bg: 'bg-emerald-50 dark:bg-emerald-950/35 text-emerald-600 dark:text-emerald-400',
     },
     {
         text: 'برنامه این هفته‌ام رو با تعادل کار، استراحت و تمرکز بچین',
         Icon: Brain,
-        bg: 'bg-primary/10 text-primary',
     },
     {
         text: 'عملکرد و تمرکز اخیرم رو تحلیل کن و گام بعدی رو پیشنهاد بده',
         Icon: BarChart2,
-        bg: 'bg-sky-50 dark:bg-sky-950/35 text-sky-600 dark:text-sky-400',
     },
 ];
 
@@ -47,14 +44,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     isFocusRunning = false,
 }) => {
     const prefersReducedMotion = useReducedMotion();
-    const displayName = userName || 'دوست من';
+    const displayName = userName || 'کاربر';
     const effectiveSeed = botConfig?.seed?.trim() || botSeed || userName || 'Parsashz';
     const rank = getGamifiedBotRank(level, streak);
 
     return (
         <div className="flex flex-col items-center justify-center py-4 sm:py-8 px-1 sm:px-4 text-center select-none max-w-2xl mx-auto">
             {/* User's Personalized Gamified Blobatar Bot Centerpiece */}
-            <div className="mb-3 flex flex-col items-center gap-2.5">
+            <div className="mb-3 flex flex-col items-center gap-2">
                 <BlobatarBot
                     seed={effectiveSeed}
                     config={botConfig}
@@ -63,18 +60,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     isFocusRunning={isFocusRunning}
                     interactiveGaze
                     showLevelBadge
-                    showAura
                     size="2xl"
                 />
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-secondary)]">
-                    <span className="text-primary font-black">{rank.title}</span>
-                    <span aria-hidden="true">•</span>
-                    <span className="tabular-nums">{formatToPersianDigits(xp)} XP</span>
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+                    <span className="text-primary font-semibold">{rank.title}</span>
+                    <span className="text-[var(--text-tertiary)]" aria-hidden="true">·</span>
+                    <bdi dir="ltr" className="tabular-nums">{formatToPersianDigits(xp)} XP</bdi>
                     {streak > 0 && (
                         <>
-                            <span aria-hidden="true">•</span>
-                            <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 tabular-nums">
-                                <Flame size={12} className="fill-current" aria-hidden="true" />
+                            <span className="text-[var(--text-tertiary)]" aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-[var(--color-warning)] tabular-nums">
+                                <Flame size={12} strokeWidth={1.75} aria-hidden="true" />
                                 {formatToPersianDigits(streak)} روز
                             </span>
                         </>
@@ -83,8 +79,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </div>
 
             {/* Minimal Conversational Prompt Header */}
-            <h2 className="text-lg sm:text-xl font-black text-on-surface mb-4">
-                هم‌پای هوشمند <span className="text-primary">{displayName}</span> آماده است
+            <h2 className="text-lg sm:text-xl font-semibold text-on-surface mb-4">
+                دستیار هوشمند {displayName}
             </h2>
 
             {/* Concise Action Starters */}
@@ -92,7 +88,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 variants={STAGGER_CONTAINER_VARIANTS}
                 initial={prefersReducedMotion ? false : 'hidden'}
                 animate="visible"
-                className="flex flex-col gap-2.5 w-full mb-2"
+                className="flex flex-col gap-2 w-full mb-2"
             >
                 {BENTO_PROMPTS.map((prompt, idx) => {
                     const Icon = prompt.Icon;
@@ -102,13 +98,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                             variants={STAGGER_ITEM_VARIANTS}
                             type="button"
                             onClick={() => onPromptSelect(prompt.text)}
-                            className="group w-full text-start p-3.5 sm:p-4 rounded-[20px] bg-[var(--surface-elevated)] hover:bg-surface-container-low transition flex items-center justify-between gap-3 active:scale-[0.99] border border-[var(--border-subtle)] cursor-pointer"
+                            className="group w-full text-start p-3.5 sm:p-4 rounded-2xl bg-[var(--surface-elevated)] hover:bg-surface-container-low transition-colors flex items-center justify-between gap-3 active:scale-[0.99] border border-[var(--border-subtle)] cursor-pointer"
                         >
-                            <span className="text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors flex-1 leading-6 font-semibold">
+                            <span className="text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors flex-1 leading-6 font-medium">
                                 {prompt.text}
                             </span>
-                            <div className={`w-10 h-10 shrink-0 rounded-xl ${prompt.bg} flex items-center justify-center`}>
-                                <Icon size={18} />
+                            <div className="w-9 h-9 shrink-0 rounded-xl bg-surface-container text-[var(--text-secondary)] group-hover:text-primary transition-colors flex items-center justify-center">
+                                <Icon size={17} strokeWidth={1.75} />
                             </div>
                         </motion.button>
                     );

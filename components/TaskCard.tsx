@@ -292,7 +292,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                             </div>
                         </button>
 
-                        <div className="flex gap-1 items-center shrink-0" onPointerDownCapture={(e) => e.stopPropagation()}>
+                        <div className="flex gap-1 items-center shrink-0 relative" ref={menuRef} onPointerDownCapture={(e) => e.stopPropagation()}>
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -300,7 +300,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                                     haptics.light();
                                     startFocusForTask(task);
                                 }}
-                                className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 transition cursor-pointer"
+                                className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white transition-colors cursor-pointer"
                                 aria-label="شروع تمرکز"
                                 title="شروع تمرکز"
                             >
@@ -310,25 +310,56 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                                 type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    onEdit(e, task);
+                                    setMenuOpen((prev) => !prev);
                                 }}
-                                className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-primary hover:bg-surface-container transition cursor-pointer"
-                                aria-label="ویرایش"
+                                aria-expanded={menuOpen}
+                                aria-label="گزینه‌های تسک"
+                                title="گزینه‌ها"
+                                className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
                             >
-                                <Pencil size={14} />
+                                <MoreHorizontal size={15} />
                             </button>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    haptics.warning();
-                                    onDelete(e, task.id!);
-                                }}
-                                className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
-                                aria-label="حذف"
-                            >
-                                <Trash2 size={14} />
-                            </button>
+
+                            <AnimatePresence>
+                                {menuOpen && (
+                                    <motion.div
+                                        initial={prefersReducedMotion ? false : { opacity: 0, y: -4, scale: 0.96 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                                        transition={TRANSITION_FAST}
+                                        className="absolute top-11 end-0 z-30 min-w-[144px] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl shadow-lg p-1.5 flex flex-col gap-0.5"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setMenuOpen(false);
+                                                onEdit(e, task);
+                                            }}
+                                            aria-label="ویرایش"
+                                            className="min-h-[38px] w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                                        >
+                                            <Pencil size={13} strokeWidth={1.75} />
+                                            <span>ویرایش</span>
+                                        </button>
+                                        <div className="h-px bg-[var(--border-subtle)] my-1" role="separator" />
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setMenuOpen(false);
+                                                haptics.warning();
+                                                onDelete(e, task.id!);
+                                            }}
+                                            aria-label="حذف"
+                                            className="min-h-[38px] w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                        >
+                                            <Trash2 size={13} strokeWidth={1.75} />
+                                            <span>حذف</span>
+                                        </button>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </div>
                     </div>
                 </motion.div>
@@ -342,9 +373,9 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
             <motion.div
                 style={{ opacity: completeBgOpacity }}
                 aria-hidden="true"
-                className="absolute inset-y-0 right-0 flex items-center gap-2 px-5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-extrabold text-xs"
+                className="absolute inset-y-0 right-0 flex items-center gap-2 px-5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold text-xs"
             >
-                <CheckCircle2 size={20} />
+                <CheckCircle2 size={20} strokeWidth={1.75} />
                 <span>{isDone ? 'بازگشت به لیست' : 'انجام شد'}</span>
             </motion.div>
 
@@ -352,10 +383,10 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
             <motion.div
                 style={{ opacity: deleteBgOpacity }}
                 aria-hidden="true"
-                className="absolute inset-y-0 left-0 flex items-center gap-2 px-5 bg-rose-500/15 text-rose-600 dark:text-rose-400 font-extrabold text-xs"
+                className="absolute inset-y-0 left-0 flex items-center gap-2 px-5 bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold text-xs"
             >
                 <span>حذف</span>
-                <Trash2 size={20} />
+                <Trash2 size={20} strokeWidth={1.75} />
             </motion.div>
 
             <motion.div
@@ -409,64 +440,66 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                     >
                         <div className="flex flex-wrap items-center gap-1.5">
                             <h3
-                                className={`font-extrabold text-sm sm:text-base text-on-surface ${
+                                className={`font-semibold text-sm sm:text-base text-on-surface ${
                                     isDone ? 'line-through text-[var(--text-secondary)]' : ''
                                 }`}
                             >
                                 {task.subject}
                             </h3>
-                            <span className={`text-[10px] sm:text-[11px] px-2 py-0.5 rounded-lg font-bold ${subColor}`}>
+                            <span className={`text-[10px] sm:text-[11px] px-2 py-0.5 rounded-md font-medium ${subColor}`}>
                                 {task.details}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-tertiary)] font-semibold">
-                                <Calendar size={11} />
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-tertiary)] font-medium">
+                                <Calendar size={11} strokeWidth={1.75} />
                                 {taskDateShamsi}
                             </span>
                         </div>
 
-                        <p className={`text-xs sm:text-sm mt-1.5 leading-relaxed font-semibold text-on-surface/90 ${isDone ? 'line-through text-[var(--text-secondary)]' : ''}`}>
+                        <p className={`text-xs sm:text-sm mt-1.5 leading-relaxed font-medium text-on-surface/90 ${isDone ? 'line-through text-[var(--text-secondary)]' : ''}`}>
                             {task.topic}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2">
                             {task.isMIT && (
-                                <span className="inline-flex items-center gap-1 text-[11px] bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50 px-2 py-0.5 rounded-md font-bold">
-                                    <Star size={10} fill="currentColor" />
-                                    <bdi>MIT</bdi>
+                                <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
+                                    <Star size={11} fill="currentColor" />
+                                    <bdi dir="ltr">MIT</bdi>
                                 </span>
                             )}
                             {task.startTime && (
                                 <span
                                     dir="ltr"
-                                    className="inline-flex items-center gap-1 text-[11px] bg-sky-50 dark:bg-sky-950/35 text-sky-700 dark:text-sky-300 px-2 py-0.5 rounded-md font-mono font-bold tabular-nums"
+                                    className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-mono font-medium tabular-nums"
                                 >
-                                    <Clock size={11} />
-                                    {task.startTime}
-                                    {task.durationMinutes ? ` · ${task.durationMinutes}′` : ''}
+                                    <Clock size={11} strokeWidth={1.75} />
+                                    <bdi dir="ltr">
+                                        {task.startTime}
+                                        {task.durationMinutes ? ` · ${task.durationMinutes}′` : ''}
+                                    </bdi>
                                 </span>
                             )}
                             {task.testRange && (
-                                <span className="inline-flex items-center gap-1 text-[11px] bg-violet-50 dark:bg-violet-950/35 text-violet-700 dark:text-violet-300 px-2 py-0.5 rounded-md font-bold tabular-nums">
-                                    <ListChecks size={11} />
+                                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
+                                    <ListChecks size={11} strokeWidth={1.75} />
                                     تست {task.testRange}
                                 </span>
                             )}
                             {(task.actualDuration ?? 0) > 0 && (
-                                <span className="inline-flex items-center gap-1 text-[11px] bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md font-bold tabular-nums">
-                                    <Clock size={11} />
+                                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
+                                    <Clock size={11} strokeWidth={1.75} />
                                     {formatToPersianDigits(task.actualDuration ?? 0)} دقیقه مطالعه
                                 </span>
                             )}
                             {task.blocks && task.blocks.length > 0 && (
-                                <span className="inline-flex items-center gap-1 text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-md font-bold tabular-nums">
-                                    <FileText size={11} />
+                                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
+                                    <FileText size={11} strokeWidth={1.75} />
                                     {formatToPersianDigits(task.blocks.length)} بلوک
                                 </span>
                             )}
                             {hasTestStats && (
-                                <div className="inline-flex items-center gap-1.5 bg-surface-container border border-[var(--border-subtle)] rounded-lg px-2 py-0.5 text-[11px] font-bold tabular-nums">
+                                <div className="inline-flex items-center gap-1.5 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums">
                                     <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400" title="تعداد درست">
-                                        <Target size={11} />
+                                        <Target size={11} strokeWidth={1.75} />
                                         {formatToPersianDigits(task.testStats?.correct ?? 0)}
                                     </span>
                                     <span className="text-[var(--text-tertiary)]">|</span>
@@ -481,11 +514,11 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                             )}
 
                             {task.tags && task.tags.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
+                                <div className="flex flex-wrap gap-1.5">
                                     {task.tags.map((t) => (
                                         <span
                                             key={t}
-                                            className="text-[11px] bg-primary/8 text-primary px-1.5 py-0.5 rounded-md border border-primary/15 font-bold"
+                                            className="text-[11px] text-[var(--text-tertiary)] font-medium"
                                         >
                                             #{t}
                                         </span>
@@ -567,6 +600,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                                             <span>انتقال به امروز</span>
                                         </button>
                                     )}
+                                    <div className="h-px bg-[var(--border-subtle)] my-1" role="separator" />
                                     <button
                                         type="button"
                                         onClick={(e) => {
@@ -576,9 +610,9 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                                             onDelete(e, task.id!);
                                         }}
                                         aria-label="حذف تسک"
-                                        className="min-h-[40px] w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                        className="min-h-[40px] w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                     >
-                                        <Trash2 size={14} />
+                                        <Trash2 size={14} strokeWidth={1.75} />
                                         <span>حذف</span>
                                     </button>
                                 </motion.div>

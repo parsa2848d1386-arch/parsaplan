@@ -1,10 +1,27 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useReducedMotion, useDragControls, PanInfo } from 'framer-motion';
+import {
+    motion,
+    AnimatePresence,
+    useReducedMotion,
+    useDragControls,
+    useMotionValue,
+    useTransform,
+    animate,
+    PanInfo,
+} from 'framer-motion';
 import { X } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useOverlayHistory } from '../../hooks/useOverlayHistory';
-import { FOLLOW_THROUGH_VARIANTS, SPRING_SHEET, TRANSITION_FAST } from '../../utils/motionPresets';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import {
+    FOLLOW_THROUGH_VARIANTS,
+    SPRING_SHEET,
+    TRANSITION_FAST,
+    SheetDetent,
+    getSheetMediumOffset,
+    resolveSheetDetent,
+} from '../../utils/motionPresets';
 import { haptics } from '../../utils/haptics';
 
 export interface ModalSheetProps {
@@ -34,19 +51,24 @@ export interface ModalSheetProps {
     ariaLabelledBy?: string;
     /** Optional CSS transform-origin for Origin Awareness expansion (e.g. 'bottom center', 'top left') */
     originTransform?: string;
+    /** Mobile native sheet detents (default: ['medium', 'large']) */
+    detents?: readonly SheetDetent[];
+    /** Initial mobile detent when sheet opens (default: 'large') */
+    initialDetent?: SheetDetent;
     children: React.ReactNode;
 }
 
-const SWIPE_DISMISS_OFFSET = 96;
-const SWIPE_DISMISS_VELOCITY = 500;
+const DEFAULT_DETENTS: readonly SheetDetent[] = ['medium', 'large'];
 let activeInertSheetCount = 0;
 
 /**
- * Apple HIG Adaptive ModalSheet (iOS 26/27 + WCAG 2.2 AA)
- * - Mobile (< sm): Concentric bottom sheet (`rounded-t-[28px]`), grab handle, interruptible swipe-down-to-dismiss, `pb-safe`.
- * - Desktop (>= sm): Centered concentric dialog (`rounded-[28px]`) with Fluid spring motion & Origin Awareness.
+ * Native Adaptive ModalSheet (iOS UISheetPresentationController + WCAG 2.2 AA)
+ * - Mobile (< sm): Native bottom sheet with 1:1 thumb tracking, medium/large detents,
+ *   velocity-projected spring settling (never jumps abruptly), live backdrop dimming,
+ *   scroll-to-drag handoff at scrollTop === 0, grab handle toggle, and `pb-safe`.
+ * - Desktop (>= sm): Centered concentric dialog (`rounded-[28px]`) with Fluid spring motion.
  * - Accessibility: `role="dialog"`, `aria-modal="true"`, keyboard Focus Trap, focus restoration,
- *   background `inert` isolation, Escape dismissal, and Baymard browser Back-button integration.
+ *   background `inert` isolation, Escape dismissal, and browser Back-button integration.
  */
 export const ModalSheet: React.FC<ModalSheetProps> = ({
     isOpen,
@@ -63,19 +85,54 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     zIndexClass = 'z-[var(--z-modal)]',
     ariaLabelledBy,
     originTransform,
+    detents = DEFAULT_DETENTS,
+    initialDetent = 'large',
     children,
 }) => {
     const dialogRef = useRef<HTMLDivElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
+    const isMobileSheet = useMediaQuery('(max-width: 639px)');
     const dragControls = useDragControls();
     const titleId = ariaLabelledBy || (showHeader ? `modal-sheet-title-${historyKey || 'dialog'}` : undefined);
 
-    const safeClose = () => {
-        if (!dismissDisabled) {
+    const y = useMotionValue(0);
+    const [currentDetent, setCurrentDetent] = useState<SheetDetent>(initialDetent);
+    const isDismissingRef = useRef(false);
+    const bodyTouchStartRef = useRef<{ x: number; y: number; handedOff: boolean } | null>(null);
+
+    // Live interactive backdrop opacity tied 1:1 to sheet vertical drag
+    const dragBackdropOpacity = useTransform(y, [0, 480], [1, 0]);
+
+    const safeClose = useCallback(() => {
+        if (!dismissDisabled && !isDismissingRef.current) {
             haptics.selection();
             onClose();
         }
-    };
+    }, [dismissDisabled, onClose]);
+
+    // Reset sheet position & detent smoothly whenever opened
+    useEffect(() => {
+        if (!isOpen) {
+            isDismissingRef.current = false;
+            return;
+        }
+        isDismissingRef.current = false;
+        const resolvedInitial: SheetDetent =
+            detents.includes(initialDetent) ? initialDetent : detents[detents.length - 1] || 'large';
+        setCurrentDetent(resolvedInitial);
+
+        if (isMobileSheet && !prefersReducedMotion) {
+            const estimatedHeight =
+                dialogRef.current?.offsetHeight ||
+                (typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.78) : 600);
+            const targetY =
+                resolvedInitial === 'medium' ? getSheetMediumOffset(estimatedHeight) : 0;
+            y.set(targetY);
+        } else {
+            y.set(0);
+        }
+    }, [isOpen, isMobileSheet, prefersReducedMotion, detents, initialDetent, y]);
 
     useFocusTrap(dialogRef, {
         isActive: isOpen,
@@ -118,13 +175,91 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     }, [isOpen]);
 
     const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-        if (dismissDisabled) return;
-        if (info.offset.y > SWIPE_DISMISS_OFFSET || info.velocity.y > SWIPE_DISMISS_VELOCITY) {
-            safeClose();
+        if (isDismissingRef.current) return;
+
+        const sheetHeight =
+            dialogRef.current?.offsetHeight ||
+            (typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.75) : 540);
+        const currentY = Math.max(0, y.get());
+        const velocityY = info.velocity.y;
+
+        const result = resolveSheetDetent({
+            currentY,
+            velocityY,
+            sheetHeight,
+            detents: isMobileSheet ? detents : ['large'],
+            dismissDisabled,
+        });
+
+        if (result.action === 'dismiss') {
+            isDismissingRef.current = true;
+            haptics.selection();
+            animate(y, result.targetY, {
+                type: 'spring',
+                stiffness: 380,
+                damping: 36,
+                mass: 0.9,
+                velocity: Math.max(velocityY, 260),
+            }).then(() => {
+                isDismissingRef.current = false;
+                onClose();
+            });
+            return;
+        }
+
+        const nextDetent = result.detent || 'large';
+        if (nextDetent !== currentDetent) {
+            haptics.selection();
+            setCurrentDetent(nextDetent);
+        }
+        animate(y, result.targetY, {
+            ...SPRING_SHEET,
+            velocity: velocityY,
+        });
+    };
+
+    const handleToggleDetent = () => {
+        if (!isMobileSheet || prefersReducedMotion || !detents.includes('medium')) return;
+        const sheetHeight =
+            dialogRef.current?.offsetHeight ||
+            (typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.75) : 540);
+        const nextDetent: SheetDetent = currentDetent === 'medium' ? 'large' : 'medium';
+        const targetY = nextDetent === 'medium' ? getSheetMediumOffset(sheetHeight) : 0;
+        setCurrentDetent(nextDetent);
+        haptics.selection();
+        animate(y, targetY, SPRING_SHEET);
+    };
+
+    // Seamless scroll-to-drag handoff when pulling down inside the sheet body while scrolled at top
+    const handleBodyPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isMobileSheet || dismissDisabled || prefersReducedMotion) return;
+        if (e.pointerType === 'mouse') return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('input, textarea, select, [contenteditable="true"], button, [role="slider"]')) {
+            bodyTouchStartRef.current = null;
+            return;
+        }
+        bodyTouchStartRef.current = { x: e.clientX, y: e.clientY, handedOff: false };
+    };
+
+    const handleBodyPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const start = bodyTouchStartRef.current;
+        if (!start || start.handedOff || !bodyRef.current) return;
+        const dy = e.clientY - start.y;
+        const dx = Math.abs(e.clientX - start.x);
+        if (dy > 10 && dy > dx * 1.2 && bodyRef.current.scrollTop <= 1) {
+            start.handedOff = true;
+            dragControls.start(e);
         }
     };
 
+    const handleBodyPointerUp = () => {
+        bodyTouchStartRef.current = null;
+    };
+
     if (typeof document === 'undefined') return null;
+
+    const enableDrag = isMobileSheet && !dismissDisabled && !prefersReducedMotion;
 
     return createPortal(
         <AnimatePresence>
@@ -133,13 +268,14 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                     dir="rtl"
                     className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center sm:p-4`}
                 >
-                    {/* Backdrop (Figure-Ground contrast separation) */}
+                    {/* Backdrop (Figure-Ground contrast separation + live drag fade on mobile) */}
                     <motion.div
                         key="modal-sheet-backdrop"
                         initial={prefersReducedMotion ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+                        exit={{ opacity: 0 }}
                         transition={prefersReducedMotion ? { duration: 0 } : TRANSITION_FAST}
+                        style={isMobileSheet && !prefersReducedMotion ? { opacity: dragBackdropOpacity } : undefined}
                         onClick={safeClose}
                         aria-hidden="true"
                         className="absolute inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-[8px]"
@@ -153,38 +289,61 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                         aria-modal="true"
                         aria-label={!titleId ? title : undefined}
                         aria-labelledby={titleId}
+                        data-sheet-detent={isMobileSheet ? currentDetent : 'dialog'}
                         tabIndex={-1}
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 32, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
+                        initial={
+                            prefersReducedMotion
+                                ? false
+                                : isMobileSheet
+                                  ? { y: '100%' }
+                                  : { opacity: 0, y: 24, scale: 0.96 }
+                        }
+                        animate={
+                            isMobileSheet
+                                ? { y: 0 }
+                                : { opacity: 1, y: 0, scale: 1 }
+                        }
+                        exit={
+                            prefersReducedMotion
+                                ? { opacity: 0 }
+                                : isMobileSheet
+                                  ? { y: '100%', transition: { type: 'spring', stiffness: 380, damping: 38 } }
+                                  : { opacity: 0, y: 20, scale: 0.97, transition: TRANSITION_FAST }
+                        }
                         transition={prefersReducedMotion ? { duration: 0 } : SPRING_SHEET}
-                        drag={dismissDisabled || prefersReducedMotion ? false : 'y'}
+                        drag={enableDrag ? 'y' : false}
                         dragControls={dragControls}
-                        dragConstraints={{ top: 0, bottom: 0 }}
-                        dragElastic={{ top: 0, bottom: 0.35 }}
+                        dragConstraints={enableDrag ? { top: 0 } : undefined}
+                        dragElastic={enableDrag ? { top: 0.08, bottom: 0 } : undefined}
+                        dragMomentum={false}
                         dragListener={false}
-                        onDragEnd={handleDragEnd}
-                        style={originTransform ? { transformOrigin: originTransform } : undefined}
-                        className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-sheet shadow-2xl outline-none ${contentClassName}`}
+                        onDragEnd={enableDrag ? handleDragEnd : undefined}
+                        style={{
+                            ...(enableDrag ? { y } : {}),
+                            ...(originTransform && !isMobileSheet ? { transformOrigin: originTransform } : {}),
+                        }}
+                        className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-sheet shadow-2xl outline-none will-change-transform ${contentClassName}`}
                     >
-                        {/* Mobile Swipe Handle */}
+                        {/* Native Mobile Grab Handle (drag 1:1 or tap to toggle detent) */}
                         <div
+                            data-native-press="off"
                             onPointerDown={(e) => {
-                                if (!dismissDisabled && !prefersReducedMotion) {
+                                if (enableDrag) {
                                     dragControls.start(e);
                                 }
                             }}
-                            className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0 cursor-grab active:cursor-grabbing touch-none"
+                            onClick={handleToggleDetent}
+                            className="flex justify-center pt-3 pb-1.5 sm:hidden shrink-0 cursor-grab active:cursor-grabbing touch-none"
                             aria-hidden="true"
                         >
-                            <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
+                            <span className="w-10 h-1.5 rounded-full bg-[var(--border-strong)]/90" />
                         </div>
 
-                        {/* Built-in Header (also supports interruptible drag-to-dismiss on touch) */}
+                        {/* Built-in Header (supports interruptible 1:1 drag on touch) */}
                         {showHeader && (
                             <div
                                 onPointerDown={(e) => {
-                                    if (!dismissDisabled && !prefersReducedMotion && e.pointerType !== 'mouse') {
+                                    if (enableDrag && e.pointerType !== 'mouse') {
                                         dragControls.start(e);
                                     }
                                 }}
@@ -196,7 +355,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                                     <div className="min-w-0">
                                         <h2
                                             id={titleId}
-                                            className="text-base sm:text-lg font-extrabold text-on-surface truncate"
+                                            className="text-base sm:text-lg font-semibold text-on-surface truncate"
                                         >
                                             {title}
                                         </h2>
@@ -221,12 +380,17 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                             </div>
                         )}
 
-                        {/* Scrollable Body (Follow-through inner settle) */}
+                        {/* Scrollable Body (Follow-through settle + native scroll-to-drag handoff at scrollTop === 0) */}
                         <motion.div
+                            ref={bodyRef}
                             variants={FOLLOW_THROUGH_VARIANTS}
                             initial={prefersReducedMotion ? false : 'hidden'}
                             animate="visible"
-                            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar"
+                            onPointerDown={handleBodyPointerDown}
+                            onPointerMove={handleBodyPointerMove}
+                            onPointerUp={handleBodyPointerUp}
+                            onPointerCancel={handleBodyPointerUp}
+                            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar overscroll-y-contain"
                         >
                             {children}
                         </motion.div>

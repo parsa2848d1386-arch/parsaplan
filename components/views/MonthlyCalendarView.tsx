@@ -69,7 +69,7 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({ tasks,
 
             <div className="bg-[var(--surface-elevated)] rounded-[24px] p-4 sm:p-5 border border-[var(--border-subtle)] shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <h2 className="font-black text-sm sm:text-base text-on-surface tabular-nums">
+                    <h2 className="font-semibold text-sm sm:text-base text-on-surface tabular-nums">
                         تقویم ماهانه شمسی — {JALALI_MONTHS[jm - 1]} {formatToPersianDigits(jy)}
                     </h2>
                     <div className="flex items-center gap-1.5">
@@ -151,7 +151,7 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({ tasks,
                             >
                                 <div className="flex items-center justify-between px-0.5">
                                     <span
-                                        className={`text-[11px] font-extrabold tabular-nums ${
+                                        className={`text-[11px] font-semibold tabular-nums ${
                                             isSelected || isToday ? 'text-primary' : 'text-on-surface'
                                         }`}
                                     >
@@ -224,7 +224,7 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({ tasks,
                 <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 className="text-sm font-extrabold text-on-surface">
+                            <h3 className="text-sm font-semibold text-on-surface">
                                 برنامه {selectedIso === todayIso ? 'امروز' : getShamsiDate(selectedIso)}
                             </h3>
                             <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">

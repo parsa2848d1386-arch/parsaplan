@@ -171,24 +171,24 @@ const FocusClockFace = React.memo<{
     return (
         <>
             {isGracePeriodActive && (
-                <div className="px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-500 text-rose-200 text-xs font-bold">
-                    هشدار خروج! تا {graceRemainingSeconds} ثانیه دیگر برگردید
+                <div className="px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-500/60 text-rose-200 text-xs font-medium">
+                    هشدار خروج — تا {formatToPersianDigits(graceRemainingSeconds)} ثانیه دیگر برگردید
                 </div>
             )}
             {interruptionCount > 0 && !isGracePeriodActive && (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-400 font-bold">
-                    <AlertTriangle size={13} />
-                    <span>{interruptionCount} بار خروج از صفحه ثبت شده</span>
+                <div className="flex items-center gap-1.5 text-[11px] text-amber-400 font-medium">
+                    <AlertTriangle size={13} strokeWidth={1.75} />
+                    <span>{formatToPersianDigits(interruptionCount)} بار خروج از صفحه ثبت شده</span>
                 </div>
             )}
 
             <div className="flex flex-col items-center gap-2">
                 <FocusFlower progress={progressPercent} status={status} />
                 <div className="flex flex-col items-center">
-                    <span className="text-4xl sm:text-5xl font-black text-white tracking-wider font-mono tabular-nums" dir="ltr">
+                    <span className="text-4xl sm:text-5xl font-semibold text-white font-mono tabular-nums" dir="ltr">
                         {formatClockTime(displaySeconds)}
                     </span>
-                    <span className="text-[11px] text-indigo-300 font-extrabold mt-1">
+                    <span className="text-xs text-zinc-400 font-medium mt-1">
                         {mode === 'stopwatch'
                             ? 'کرنومتر مونو‌تونیک'
                             : mode === 'exam'
@@ -354,7 +354,7 @@ const FocusTimer: React.FC = () => {
             });
             setRoomInfo(info);
             setActiveRoomCode(info.code);
-            showToast(`اتاق واقعی با کد ${info.code} ساخته شد! 👥`, 'success');
+            showToast(`اتاق مطالعه با کد ${info.code} ساخته شد`, 'success');
         } catch {
             showToast('خطا در ساخت اتاق مطالعه', 'error');
         } finally {
@@ -393,7 +393,7 @@ const FocusTimer: React.FC = () => {
             });
             setRoomInfo(info);
             setActiveRoomCode(clean);
-            showToast(`به اتاق ${clean} متصل شدید! 👥`, 'success');
+            showToast(`به اتاق ${clean} متصل شدید`, 'success');
         } catch {
             showToast('خطا در اتصال به اتاق', 'error');
         } finally {
@@ -504,26 +504,26 @@ const FocusTimer: React.FC = () => {
 
     if (!isTimerOpen) return null;
 
-    // Principle 19 (Peak-End Rule): Celebratory completion view with animated emerald Checkmark
+    // Principle 19 (Peak-End Rule): Calm completion summary with animated Checkmark
     if (lastCompletionSummary) {
         return (
             <div
-                className="fixed inset-0 z-[60] flex items-center justify-center bg-[#090d1a] p-6 select-none text-start font-sans"
+                className="fixed inset-0 z-[60] flex items-center justify-center bg-[#141415] p-6 select-none text-start font-sans"
                 dir="rtl"
             >
                 <motion.div
                     initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={SPRING_SNAPPY}
-                    className="w-full max-w-md squircle-xl bg-slate-900/95 border border-white/10 p-6 sm:p-8 flex flex-col items-center text-center gap-5 shadow-2xl"
+                    className="w-full max-w-md squircle-xl bg-[#19191b] border border-white/10 p-6 sm:p-8 flex flex-col items-center text-center gap-5 shadow-xl"
                 >
                     <PeakEndCheckmark size={76} />
 
                     <div className="space-y-1.5">
-                        <h2 className="text-xl sm:text-2xl font-black text-white">
-                            پارت تمرکز با موفقیت ثبت شد!
+                        <h2 className="text-xl sm:text-2xl font-semibold text-white">
+                            پارت تمرکز ثبت شد
                         </h2>
-                        <p className="text-xs sm:text-sm text-gray-300 font-medium">
+                        <p className="text-xs sm:text-sm text-zinc-400">
                             {lastCompletionSummary.taskTitle
                                 ? `${lastCompletionSummary.subjectName} — ${lastCompletionSummary.taskTitle}`
                                 : lastCompletionSummary.subjectName}
@@ -532,16 +532,16 @@ const FocusTimer: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-3 w-full">
                         <div className="squircle-md bg-white/5 border border-white/10 p-3.5 flex flex-col items-center">
-                            <span className="text-[11px] text-gray-400 font-bold">مدت تمرکز</span>
-                            <span className="text-xl font-black text-white tabular-nums mt-1">
+                            <span className="text-[11px] text-zinc-400 font-medium">مدت تمرکز</span>
+                            <span className="text-xl font-semibold text-white tabular-nums mt-1">
                                 {formatToPersianDigits(lastCompletionSummary.addedMinutes)} دقیقه
                             </span>
                         </div>
-                        <div className="squircle-md bg-emerald-500/15 border border-emerald-500/30 p-3.5 flex flex-col items-center">
-                            <span className="text-[11px] text-emerald-300 font-bold">پاداش کسب‌شده</span>
-                            <span className="text-xl font-black text-emerald-400 tabular-nums mt-1" dir="ltr">
+                        <div className="squircle-md bg-emerald-500/12 border border-emerald-500/25 p-3.5 flex flex-col items-center">
+                            <span className="text-[11px] text-emerald-300 font-medium">پاداش کسب‌شده</span>
+                            <bdi dir="ltr" className="text-xl font-semibold text-emerald-400 tabular-nums mt-1">
                                 +{formatToPersianDigits(lastCompletionSummary.xpEarned)} XP
-                            </span>
+                            </bdi>
                         </div>
                     </div>
 
@@ -555,7 +555,7 @@ const FocusTimer: React.FC = () => {
                                 clearCompletionSummary();
                                 startTimer();
                             }}
-                            className="flex-1 min-h-[52px] squircle-md bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+                            className="flex-1 min-h-[52px] squircle-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
                         >
                             <Play size={18} fill="currentColor" />
                             <span>شروع پارت جدید</span>
@@ -568,7 +568,7 @@ const FocusTimer: React.FC = () => {
                                 clearCompletionSummary();
                                 setIsTimerOpen(false);
                             }}
-                            className="sm:w-32 min-h-[52px] squircle-md bg-white/10 hover:bg-white/15 text-white font-bold text-sm transition active:scale-[0.98] cursor-pointer"
+                            className="sm:w-32 min-h-[52px] squircle-md bg-white/10 hover:bg-white/15 text-white font-medium text-sm transition-colors active:scale-[0.98] cursor-pointer"
                         >
                             بستن
                         </button>
@@ -581,7 +581,7 @@ const FocusTimer: React.FC = () => {
     return (
         <div
             className={`fixed inset-0 z-[60] flex items-center justify-center select-none text-start font-sans transition-colors duration-300 ${
-                strictLockActive && isRunning ? 'bg-black' : 'bg-[#090d1a]'
+                strictLockActive && isRunning ? 'bg-black' : 'bg-[#141415]'
             }`}
             dir="rtl"
         >
@@ -638,14 +638,6 @@ const FocusTimer: React.FC = () => {
                 </div>
             </div>
 
-            {/* Lightweight static radial gradient lighting (zero GPU blur cost) */}
-            {!strictLockActive && (
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_18%_15%,rgba(79,70,229,0.16)_0%,transparent_50%),radial-gradient(circle_at_82%_85%,rgba(147,51,234,0.12)_0%,transparent_50%)]"
-                />
-            )}
-
             <div className="flex flex-col md:flex-row items-center gap-10 w-full max-w-5xl px-6 md:px-10 pt-20 pb-8 overflow-y-auto max-h-full relative z-10">
                 {/* LEFT COLUMN: TIMER */}
                 <div className="flex flex-col items-center gap-5 flex-1 w-full">
@@ -653,42 +645,42 @@ const FocusTimer: React.FC = () => {
                     <div aria-label="مراحل جلسه تمرکز" className="flex items-center w-full max-w-sm gap-2 px-1">
                         <div className="flex items-center gap-1.5 shrink-0">
                             <span
-                                className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center ${
+                                className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums ${
                                     !isRunning && !isPaused
-                                        ? 'bg-indigo-500 text-white shadow-sm'
+                                        ? 'bg-primary text-on-primary'
                                         : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                                 }`}
                             >
                                 ۱
                             </span>
-                            <span className={`text-[11px] font-bold ${!isRunning && !isPaused ? 'text-white' : 'text-emerald-300'}`}>
+                            <span className={`text-[11px] font-medium ${!isRunning && !isPaused ? 'text-white' : 'text-emerald-300'}`}>
                                 آماده‌سازی
                             </span>
                         </div>
                         <span
                             aria-hidden="true"
-                            className={`h-px flex-1 transition-colors ${isRunning || isPaused ? 'bg-indigo-400/70' : 'bg-white/15'}`}
+                            className={`h-px flex-1 transition-colors ${isRunning || isPaused ? 'bg-primary/70' : 'bg-white/15'}`}
                         />
                         <div className="flex items-center gap-1.5 shrink-0">
                             <span
-                                className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center ${
+                                className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums ${
                                     isRunning || isPaused
-                                        ? 'bg-indigo-500 text-white shadow-sm'
-                                        : 'bg-white/10 text-gray-400'
+                                        ? 'bg-primary text-on-primary'
+                                        : 'bg-white/10 text-zinc-400'
                                 }`}
                             >
                                 ۲
                             </span>
-                            <span className={`text-[11px] font-bold ${isRunning || isPaused ? 'text-white' : 'text-gray-400'}`}>
+                            <span className={`text-[11px] font-medium ${isRunning || isPaused ? 'text-white' : 'text-zinc-400'}`}>
                                 تمرکز عمیق
                             </span>
                         </div>
                         <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
                         <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center bg-white/10 text-gray-400">
+                            <span className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center bg-white/10 text-zinc-400 tabular-nums">
                                 ۳
                             </span>
-                            <span className="text-[11px] font-bold text-gray-400">ثبت و پاداش</span>
+                            <span className="text-[11px] font-medium text-zinc-400">ثبت و پاداش</span>
                         </div>
                     </div>
 
@@ -707,8 +699,8 @@ const FocusTimer: React.FC = () => {
                                 key={m.id}
                                 disabled={isRunning || isPaused}
                                 onClick={() => setMode(m.id)}
-                                className={`px-3.5 py-2 squircle-sm text-xs font-black transition disabled:opacity-60 ${
-                                    mode === m.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-gray-200'
+                                className={`px-3.5 py-2 squircle-sm text-xs font-semibold transition-colors disabled:opacity-60 ${
+                                    mode === m.id ? 'bg-primary text-on-primary shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
                                 }`}
                             >
                                 {m.label}
@@ -783,8 +775,8 @@ const FocusTimer: React.FC = () => {
                                     <Clock size={14} aria-hidden="true" />
                                 </div>
                                 <div className="flex flex-col text-start truncate">
-                                    <span className="text-[11px] text-gray-400 font-bold">مقصد ثبت خودکار زمان:</span>
-                                    <span className="text-xs font-extrabold text-white truncate">
+                                    <span className="text-[11px] text-zinc-400 font-medium">مقصد ثبت خودکار زمان:</span>
+                                    <span className="text-xs font-semibold text-white truncate">
                                         {pinnedTask ? `${pinnedTask.subject}: ${pinnedTask.topic}` : selectedSubject}
                                     </span>
                                 </div>
@@ -858,7 +850,7 @@ const FocusTimer: React.FC = () => {
                                     haptics.medium();
                                     startTimer();
                                 }}
-                                className="w-full min-h-[54px] px-7 py-3.5 squircle-md bg-gradient-to-tr from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] cursor-pointer"
+                                className="w-full min-h-[54px] px-7 py-3.5 squircle-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98] cursor-pointer"
                             >
                                 <Play size={18} fill="currentColor" />
                                 <span>شروع تمرکز</span>
@@ -874,9 +866,9 @@ const FocusTimer: React.FC = () => {
                                         haptics.impact();
                                         recordLap();
                                     }}
-                                    className="min-h-[48px] px-4 py-3 squircle-md bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                                    className="min-h-[48px] px-4 py-3 squircle-md bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
-                                    <Flag size={14} /> دور
+                                    <Flag size={14} strokeWidth={1.75} /> دور
                                 </button>
                                 <button
                                     type="button"
@@ -885,7 +877,7 @@ const FocusTimer: React.FC = () => {
                                         haptics.light();
                                         pauseTimer();
                                     }}
-                                    className="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg transition active:scale-95 cursor-pointer"
+                                    className="w-14 h-14 rounded-full bg-amber-600 hover:bg-amber-500 text-white flex items-center justify-center shadow-sm transition-colors active:scale-95 cursor-pointer"
                                     title="توقف موقت"
                                     aria-label="توقف موقت"
                                 >
@@ -898,7 +890,7 @@ const FocusTimer: React.FC = () => {
                                         haptics.success();
                                         finishSession(false, true);
                                     }}
-                                    className="min-h-[48px] px-5 py-3 squircle-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+                                    className="min-h-[48px] px-5 py-3 squircle-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                                     title="ذخیره و پایان"
                                 >
                                     <Square size={14} fill="currentColor" /> ثبت و پایان
@@ -915,7 +907,7 @@ const FocusTimer: React.FC = () => {
                                         haptics.medium();
                                         resumeTimer();
                                     }}
-                                    className="flex-1 min-h-[52px] px-6 py-3 squircle-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                    className="flex-1 min-h-[52px] px-6 py-3 squircle-md bg-primary hover:brightness-110 text-on-primary text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                                 >
                                     <Play size={16} fill="currentColor" /> ادامه
                                 </button>
@@ -926,9 +918,9 @@ const FocusTimer: React.FC = () => {
                                         haptics.success();
                                         finishSession(Boolean(pinnedTask), true);
                                     }}
-                                    className="flex-1 min-h-[52px] px-5 py-3 squircle-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                    className="flex-1 min-h-[52px] px-5 py-3 squircle-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                                 >
-                                    <CheckCircle2 size={16} /> ذخیره
+                                    <CheckCircle2 size={16} strokeWidth={1.75} /> ذخیره
                                 </button>
                                 <button
                                     type="button"
@@ -937,7 +929,7 @@ const FocusTimer: React.FC = () => {
                                         haptics.warning();
                                         discardSession();
                                     }}
-                                    className="min-h-[52px] px-4 py-3 squircle-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition cursor-pointer"
+                                    className="min-h-[52px] px-4 py-3 squircle-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-medium transition-colors cursor-pointer"
                                 >
                                     لغو
                                 </button>
@@ -970,36 +962,38 @@ const FocusTimer: React.FC = () => {
                     animate="visible"
                     className="flex flex-col gap-5 flex-1 w-full max-w-sm"
                 >
-                    <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5">
+                    <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10">
                         <button
                             type="button"
                             onClick={() => setRightPanelTab('audio')}
-                            className={`flex-1 py-2 text-xs font-extrabold rounded-xl transition ${
-                                rightPanelTab === 'audio' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-gray-200'
+                            className={`flex-1 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                rightPanelTab === 'audio' ? 'bg-primary text-on-primary shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
                             }`}
                         >
-                            کابین صوتی 🎵
+                            <Volume2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                            <span>کابین صوتی</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setRightPanelTab('room')}
-                            className={`flex-1 py-2 text-xs font-extrabold rounded-xl transition ${
-                                rightPanelTab === 'room' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-gray-200'
+                            className={`flex-1 py-2 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                rightPanelTab === 'room' ? 'bg-primary text-on-primary shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
                             }`}
                         >
-                            اتاق مطالعه زنده 👥
+                            <Users size={14} strokeWidth={1.75} aria-hidden="true" />
+                            <span>اتاق مطالعه زنده</span>
                         </button>
                     </div>
 
                     {rightPanelTab === 'audio' ? (
                         <>
                             <div>
-                                <h3 className="text-sm font-extrabold text-white flex items-center gap-2 mb-1">
-                                    <Volume2 className="text-indigo-400" size={16} />
+                                <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-1">
+                                    <Volume2 className="text-indigo-400" size={16} strokeWidth={1.75} />
                                     سنتزگر امواج تمرکز
                                 </h3>
-                                <p className="text-[11px] text-gray-400 font-semibold">
-                                    تولید لحظه‌ای صدا با Web Audio API (شامل ضربان بتای ۱۴ هرتز)
+                                <p className="text-[11px] text-zinc-400">
+                                    تولید لحظه‌ای صدا با <bdi dir="ltr">Web Audio API</bdi> (شامل ضربان بتای ۱۴ هرتز)
                                 </p>
                             </div>
 
@@ -1021,19 +1015,19 @@ const FocusTimer: React.FC = () => {
                                                         key={sound.id}
                                                         type="button"
                                                         onClick={() => setActiveSound(sound.id)}
-                                                        className={`flex flex-col items-start p-2.5 squircle-md border text-start transition cursor-pointer ${
+                                                        className={`flex flex-col items-start p-2.5 squircle-md border text-start transition-colors cursor-pointer ${
                                                             isSelected
-                                                                ? 'bg-indigo-500/15 border-indigo-500 shadow-md'
+                                                                ? 'bg-indigo-500/15 border-indigo-500'
                                                                 : 'bg-white/5 border-white/10 hover:bg-white/10'
                                                         }`}
                                                     >
                                                         <div className="flex items-center justify-between w-full mb-0.5">
-                                                            <span className={`text-[11px] font-extrabold ${isSelected ? 'text-indigo-300' : 'text-gray-200'}`}>
+                                                            <span className={`text-[11px] font-semibold ${isSelected ? 'text-indigo-300' : 'text-zinc-200'}`}>
                                                                 {sound.label}
                                                             </span>
-                                                            <Icon size={13} className={isSelected ? 'text-indigo-400' : sound.color} />
+                                                            <Icon size={13} strokeWidth={1.75} className={isSelected ? 'text-indigo-400' : sound.color} />
                                                         </div>
-                                                        <span className="text-[11px] text-gray-400 truncate w-full">{sound.desc}</span>
+                                                        <span className="text-[11px] text-zinc-400 truncate w-full">{sound.desc}</span>
                                                     </button>
                                                 );
                                             })}
@@ -1042,7 +1036,7 @@ const FocusTimer: React.FC = () => {
                                             type="button"
                                             aria-expanded={showAllSounds}
                                             onClick={() => setShowAllSounds((prev) => !prev)}
-                                            className="w-full min-h-[38px] px-3 py-1.5 squircle-sm border border-white/10 bg-white/5 hover:bg-white/10 text-[11px] font-bold text-indigo-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                            className="w-full min-h-[38px] px-3 py-1.5 squircle-sm border border-white/10 bg-white/5 hover:bg-white/10 text-[11px] font-medium text-indigo-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                                         >
                                             <span>
                                                 {showAllSounds
@@ -1057,9 +1051,9 @@ const FocusTimer: React.FC = () => {
 
                             {activeSound !== 'none' && (
                                 <div className="bg-white/5 border border-white/10 p-3.5 rounded-2xl space-y-2">
-                                    <div className="flex justify-between text-xs text-gray-300 font-bold">
+                                    <div className="flex justify-between text-xs text-zinc-300 font-medium">
                                         <span>شدت صدا</span>
-                                        <span className="font-mono text-indigo-400">{volume}%</span>
+                                        <span className="font-mono text-indigo-400 tabular-nums">{volume}%</span>
                                     </div>
                                     <input
                                         type="range"
@@ -1067,7 +1061,7 @@ const FocusTimer: React.FC = () => {
                                         max="100"
                                         value={volume}
                                         onChange={(e) => setVolume(Number(e.target.value))}
-                                        className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                                        className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                                     />
                                 </div>
                             )}
@@ -1075,13 +1069,13 @@ const FocusTimer: React.FC = () => {
                     ) : (
                         <div className="flex flex-col gap-3">
                             {!activeRoomCode ? (
-                                <div className="bg-white/5 border border-white/10 p-4 rounded-3xl space-y-3">
+                                <div className="bg-white/5 border border-white/10 p-4 rounded-2xl space-y-3">
                                     <div>
-                                        <h4 className="text-sm font-extrabold text-white flex items-center gap-2">
-                                            <Users size={16} className="text-emerald-400" />
-                                            اتاق مطالعه واقعی (Firestore)
+                                        <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                                            <Users size={16} strokeWidth={1.75} className="text-emerald-400" />
+                                            اتاق مطالعه همزمان
                                         </h4>
-                                        <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
                                             با دوستانتان همزمان در یک کد اتاق مطالعه کنید، تشویق بفرستید و وضعیت تمرکز هم را زنده ببینید.
                                         </p>
                                     </div>
@@ -1091,13 +1085,13 @@ const FocusTimer: React.FC = () => {
                                         onChange={(e) => setTempCodeInput(e.target.value.toUpperCase())}
                                         placeholder="کد ۶ رقمی اتاق..."
                                         maxLength={6}
-                                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-center font-mono font-extrabold uppercase text-white outline-none focus:border-indigo-500"
+                                        className="w-full bg-[#19191b] border border-white/10 rounded-xl px-4 py-2.5 text-base sm:text-xs text-center font-mono font-semibold uppercase text-white outline-none focus:border-primary"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => handleJoinRoom(tempCodeInput)}
                                         disabled={roomLoading}
-                                        className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition disabled:opacity-50"
+                                        className="w-full py-2.5 bg-primary hover:brightness-110 text-on-primary rounded-xl text-xs font-semibold transition disabled:opacity-50 cursor-pointer"
                                     >
                                         ورود به اتاق
                                     </button>
@@ -1105,19 +1099,19 @@ const FocusTimer: React.FC = () => {
                                         type="button"
                                         onClick={handleCreateRoom}
                                         disabled={roomLoading}
-                                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition disabled:opacity-50"
+                                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                                     >
-                                        ساخت اتاق جدید ✨
+                                        ساخت اتاق جدید
                                     </button>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
                                     <div className="bg-white/5 border border-white/10 p-3.5 rounded-2xl flex items-center justify-between">
                                         <div>
-                                            <span className="text-[11px] text-indigo-400 font-extrabold block">
+                                            <span className="text-[11px] text-indigo-400 font-medium block">
                                                 {roomInfo?.name || 'اتاق مطالعه'}
                                             </span>
-                                            <span className="text-base font-black text-white font-mono tracking-wider">
+                                            <span className="text-base font-semibold text-white font-mono tracking-wider" dir="ltr">
                                                 {activeRoomCode}
                                             </span>
                                         </div>

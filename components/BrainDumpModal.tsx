@@ -216,8 +216,8 @@ ${rawText}`;
                 <Sparkles size={19} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-                <h2 className="text-base font-extrabold text-on-surface truncate">
-                    تخلیه ذهن سریع (<bdi>Brain Dump</bdi>)
+                <h2 className="text-base font-semibold text-on-surface truncate">
+                    تخلیه ذهن سریع (<bdi dir="ltr">Brain Dump</bdi>)
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] truncate">
                     متن یا صوت بنویسید تا خودکار به تسک‌های زمان‌بندی‌شده تبدیل شود
@@ -302,7 +302,7 @@ ${rawText}`;
                         type="button"
                         onClick={handleOfflineParse}
                         disabled={isAiLoading}
-                        className="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-primary hover:brightness-110 text-on-primary text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
+                        className="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-primary hover:brightness-110 text-on-primary text-xs font-semibold flex items-center justify-center gap-2 transition-opacity active:scale-[0.98] cursor-pointer disabled:opacity-60"
                     >
                         <Cpu size={16} aria-hidden="true" />
                         <span>تجزیه سریع آفلاین (فوری)</span>
@@ -312,7 +312,7 @@ ${rawText}`;
                         type="button"
                         onClick={handleGeminiParse}
                         disabled={isAiLoading}
-                        className="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface border border-[var(--border-subtle)] text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
+                        className="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface border border-[var(--border-subtle)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-60"
                     >
                         {isAiLoading ? (
                             <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -320,7 +320,7 @@ ${rawText}`;
                             <Wand2 size={16} className="text-primary" aria-hidden="true" />
                         )}
                         <span>
-                            تحلیل با هوش مصنوعی <bdi>Gemini</bdi>
+                            تحلیل با هوش مصنوعی <bdi dir="ltr">Gemini</bdi>
                         </span>
                     </button>
                 </div>

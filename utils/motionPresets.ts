@@ -259,3 +259,94 @@ export function resolveRtlTaskSwipe(offsetX: number, velocityX: number): RtlSwip
     }
     return 'none';
 }
+
+/**
+ * Native Bottom Sheet detent & velocity-projected dismiss physics (iOS UISheetPresentationController feel).
+ */
+export type SheetDetent = 'medium' | 'large';
+
+export interface SheetSettleInput {
+    currentY: number;
+    velocityY: number;
+    sheetHeight: number;
+    detents: readonly SheetDetent[];
+    dismissDisabled?: boolean;
+}
+
+export interface SheetSettleResult {
+    action: 'dismiss' | 'snap';
+    detent?: SheetDetent;
+    targetY: number;
+}
+
+export const SHEET_VELOCITY_FACTOR_SEC = 0.22;
+
+export function getSheetMediumOffset(sheetHeight: number): number {
+    return Math.round(Math.max(120, sheetHeight * 0.42));
+}
+
+export function resolveSheetDetent({
+    currentY,
+    velocityY,
+    sheetHeight,
+    detents,
+    dismissDisabled = false,
+}: SheetSettleInput): SheetSettleResult {
+    const safeHeight = Math.max(240, sheetHeight);
+    const projectedY = currentY + velocityY * SHEET_VELOCITY_FACTOR_SEC;
+    const hasMedium = detents.includes('medium');
+    const mediumY = getSheetMediumOffset(safeHeight);
+
+    if (hasMedium) {
+        const shouldDismiss =
+            !dismissDisabled &&
+            (projectedY >= safeHeight * 0.68 ||
+                (currentY >= mediumY * 0.72 && velocityY >= 520) ||
+                velocityY >= 920);
+
+        if (shouldDismiss) {
+            return { action: 'dismiss', targetY: safeHeight + 48 };
+        }
+
+        if (projectedY >= mediumY * 0.48) {
+            return { action: 'snap', detent: 'medium', targetY: mediumY };
+        }
+
+        return { action: 'snap', detent: 'large', targetY: 0 };
+    }
+
+    const singleDismissThreshold = Math.min(200, safeHeight * 0.34);
+    const shouldDismiss =
+        !dismissDisabled &&
+        (projectedY >= singleDismissThreshold || (currentY > 24 && velocityY >= 500));
+
+    if (shouldDismiss) {
+        return { action: 'dismiss', targetY: safeHeight + 48 };
+    }
+
+    return { action: 'snap', detent: 'large', targetY: 0 };
+}
+
+/**
+ * Interactive left-edge back swipe projection (iOS UINavigationController interactive pop gesture).
+ */
+export const EDGE_SWIPE_EDGE_ZONE_PX = 32;
+export const EDGE_SWIPE_HYSTERESIS_PX = 18;
+export const EDGE_SWIPE_VELOCITY_FACTOR_SEC = 0.22;
+
+export function resolveEdgeBackSwipe(
+    offsetX: number,
+    velocityX: number,
+    viewportWidth: number
+): 'commit' | 'cancel' {
+    if (offsetX < EDGE_SWIPE_HYSTERESIS_PX) {
+        return 'cancel';
+    }
+    const safeWidth = Math.max(280, viewportWidth);
+    const projectedX = offsetX + velocityX * EDGE_SWIPE_VELOCITY_FACTOR_SEC;
+    if (projectedX >= safeWidth * 0.34 || velocityX >= 480) {
+        return 'commit';
+    }
+    return 'cancel';
+}
+

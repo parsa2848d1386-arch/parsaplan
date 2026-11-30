@@ -14,7 +14,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     width,
     height,
 }) => {
-    const baseClasses = 'shimmer bg-surface-container-high/85 dark:bg-slate-800/85 animate-pulse';
+    const baseClasses = 'shimmer bg-[var(--bg-surface-2)] dark:bg-[#232325]';
     const variantClasses = {
         text: 'rounded h-4 w-full',
         circular: 'rounded-full',

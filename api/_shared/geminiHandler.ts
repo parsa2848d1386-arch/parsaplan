@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { GoogleGenAI, type Part } from '@google/genai';
-import { geminiChatRequestSchema, geminiGenerateRequestSchema } from '../../utils/schemas';
+import { geminiChatRequestSchema, geminiGenerateRequestSchema } from '../../utils/schemas.ts';
 
 export const ALLOWED_MODELS = new Set([
     'gemini-3.8-flash',

@@ -117,7 +117,7 @@ describe('Phase 2 Enhancements — SlideToComplete, Mobile Calendar, Welcome Car
 
         // Advance Slide 3 -> Slide 4
         fireEvent.click(screen.getByRole('button', { name: /ادامه/ }));
-        const startOfflineBtn = await screen.findByRole('button', { name: /شروع سریع آفلاین/ });
+        const startOfflineBtn = await screen.findByRole('button', { name: /شروع آفلاین روی همین دستگاه/ });
         expect(screen.getByText(/گام ۴ از ۴/)).toBeInTheDocument();
 
         // Start Offline

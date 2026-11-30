@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { SubjectTask, Subject, StudyType, TaskPriority } from '../types';
 import { formatToPersianDigits, toIsoString } from '../utils';
 import { TaskCard } from './TaskCard';
-import { Sparkles, Check, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import TaskModal from './TaskModal';
 import { ModalSheet } from './ui/ModalSheet';
 
@@ -134,16 +134,16 @@ const AITaskReviewWindow: React.FC<AITaskReviewWindowProps> = ({
             <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 min-h-[44px] bg-surface-container hover:bg-surface-container-high text-on-surface py-3 rounded-2xl text-xs font-extrabold transition cursor-pointer border border-[var(--border-subtle)]"
+                className="flex-1 min-h-[44px] bg-surface-container hover:bg-surface-container-high text-on-surface py-3 rounded-2xl text-xs font-semibold transition-colors cursor-pointer border border-[var(--border-subtle)]"
             >
                 انصراف
             </button>
             <button
                 type="button"
                 onClick={onConfirm}
-                className="flex-[2] min-h-[44px] bg-primary hover:bg-primary-container text-on-primary py-3 rounded-2xl text-xs font-extrabold shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-[2] min-h-[44px] bg-primary hover:bg-primary-container text-on-primary py-3 rounded-2xl text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
-                <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                <Check size={16} strokeWidth={2} aria-hidden="true" />
                 تایید و ثبت نهایی
             </button>
         </div>
@@ -161,7 +161,7 @@ const AITaskReviewWindow: React.FC<AITaskReviewWindowProps> = ({
                 footerSlot={footerActions}
             >
                 <div className="p-4 space-y-4">
-                    <div className="text-xs text-center font-extrabold bg-primary/10 p-3.5 rounded-2xl border border-primary/20 text-primary tabular-nums">
+                    <div className="text-xs text-center font-semibold bg-[var(--bg-surface-2)] p-3.5 rounded-2xl border border-[var(--border-subtle)] text-on-surface tabular-nums">
                         {formatToPersianDigits(tasks.length)} تسک برای روز {formatToPersianDigits(currentDayId)} و روزهای آینده پیشنهاد شده است.
                     </div>
 
@@ -181,7 +181,7 @@ const AITaskReviewWindow: React.FC<AITaskReviewWindowProps> = ({
                     <button
                         type="button"
                         onClick={handleAddNew}
-                        className="w-full min-h-[44px] py-3.5 border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--text-secondary)] hover:text-primary hover:border-primary/50 hover:bg-surface-container-low transition-all flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer"
+                        className="w-full min-h-[44px] py-3.5 border border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--text-secondary)] hover:text-primary hover:border-primary/50 hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer"
                     >
                         <Plus size={16} aria-hidden="true" /> افزودن تسک جدید
                     </button>

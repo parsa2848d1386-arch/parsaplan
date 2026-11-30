@@ -8,6 +8,7 @@
     font-family: var(--font-vazir);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    touch-action: manipulation;
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -65,21 +66,65 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     line-height: 1.75;
+    letter-spacing: 0;
     transition: background-color 180ms var(--transition-smooth), color 180ms var(--transition-smooth);
   }
 
-  /* Prevent iOS Safari auto-zoom on form controls & enforce scalable Persian mobile body */
-  @media (max-width: 767px) {
+  /* Persian/Arabic script: never apply letter-spacing or faux italic (breaks joined letters) */
+  [dir='rtl'] :where(h1, h2, h3, h4, h5, h6, p, span, a, button, label, li, th, td):not([dir='ltr']):not(.font-mono) {
+    letter-spacing: 0;
+    font-style: normal;
+  }
+
+  /* Prevent iOS Safari & Android WebView auto-zoom on any text input across mobile & touch devices */
+  @media (max-width: 1023px), (pointer: coarse) {
     body {
       font-size: 1rem;
       line-height: 1.75;
     }
 
-    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
     textarea,
-    select {
+    select,
+    [contenteditable='true'] {
       font-size: max(1rem, 16px) !important;
+      touch-action: manipulation;
     }
+  }
+
+  /* Native Zero-Delay Touch Feedback: reacts on the exact frame the finger lands (pointerdown) */
+  :where(
+    button,
+    a[href],
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='menuitem'],
+    [role='option'],
+    summary,
+    label[for],
+    [data-native-press]
+  ) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  :where(
+    button,
+    a[href],
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='menuitem'],
+    [role='option'],
+    summary,
+    [data-native-press]
+  ):not(:disabled):not([aria-disabled='true']):not([data-native-press='off'])[data-pressed='true'] {
+    transform: scale(0.965);
+    opacity: 0.85;
+    transition-duration: 45ms !important;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
   /* Scalable minimum floor (0.75rem / 12px) for legacy micro-labels across all viewports */
@@ -309,57 +354,57 @@
 
 .glass-pill-shadow {
   box-shadow:
-    0 14px 34px -12px rgba(15, 23, 42, 0.16),
-    0 2px 6px rgba(15, 23, 42, 0.05),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.34);
+    0 12px 30px -12px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .dark .glass-pill-shadow {
   box-shadow:
-    0 18px 40px -10px rgba(0, 0, 0, 0.65),
-    0 2px 6px rgba(0, 0, 0, 0.3),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.18),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+    0 16px 36px -10px rgba(0, 0, 0, 0.55),
+    0 1px 4px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .glass-header-shadow {
   box-shadow:
-    0 8px 26px -14px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.42);
+    0 8px 24px -14px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .dark .glass-header-shadow {
   box-shadow:
-    0 12px 30px -12px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    0 12px 28px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .squircle-glass {
   corner-shape: squircle;
   box-shadow:
-    0 12px 32px -12px rgba(15, 23, 42, 0.16),
+    0 10px 28px -12px rgba(0, 0, 0, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
 }
 
 .dark .squircle-glass {
   box-shadow:
-    0 16px 38px -10px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    0 14px 34px -10px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
 }
 
-/* Legacy glass utilities demoted to opaque/clean semantic surfaces to prevent Glass-on-Content */
+/* Semantic opaque content surfaces — hairline-defined on dark, quiet shadow on light */
 .glass,
 .glass-card,
 .glass-premium,
 .glass-premium-thick {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .dark .glass,
@@ -368,36 +413,36 @@
 .dark .glass-premium-thick {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 
 .glass-dark {
-  background-color: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(20, 20, 21, 0.94);
+  border: 1px solid rgba(237, 237, 237, 0.08);
 }
 
 /* ================================================================
-   CHAT MESSAGE BUBBLES (Opaque Semantic Content Surfaces — Zero GPU Blur Spam)
+   CHAT MESSAGE BUBBLES (Opaque Semantic Content Surfaces)
    ================================================================ */
 .bubble-user-premium {
   background-color: var(--md-primary);
   color: var(--md-on-primary);
   border: 1px solid transparent;
-  box-shadow: 0 4px 14px -4px rgba(70, 72, 212, 0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .bubble-ai-premium {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .dark .bubble-ai-premium {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  box-shadow: none;
 }
 
 /* Clean Markdown typography for AI Chat (replaces uninstalled @tailwindcss/typography `prose`) */
@@ -701,12 +746,12 @@ dialog::backdrop {
   .bento-card-interactive,
   .card-interactive,
   .card-premium {
-    transition: transform 200ms var(--transition-smooth), border-color 180ms ease, box-shadow 200ms ease;
+    transition: border-color 180ms var(--transition-smooth), background-color 180ms var(--transition-smooth);
   }
   .bento-card-interactive:hover,
   .card-interactive:hover,
   .card-premium:hover {
-    transform: translateY(-1px);
+    border-color: var(--border-strong);
   }
 }
 
@@ -733,8 +778,9 @@ dialog::backdrop {
 
   .btn-premium:active,
   .btn-micro-interactive:active,
-  .bento-card-interactive:hover {
-    transform: none;
+  .bento-card-interactive:hover,
+  [data-pressed='true'] {
+    transform: none !important;
   }
 }
 

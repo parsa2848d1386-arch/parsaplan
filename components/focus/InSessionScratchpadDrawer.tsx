@@ -1,8 +1,9 @@
 import React from 'react';
-import { X, NotebookPen, Lock } from 'lucide-react';
+import { NotebookPen, Lock } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { BlockNote } from '../../types';
 import { BlockNoteEditor } from '../editor/BlockNoteEditor';
+import { ModalSheet } from '../ui/ModalSheet';
 import { toIsoString } from '../../utils';
 
 interface InSessionScratchpadDrawerProps {
@@ -27,8 +28,6 @@ export const InSessionScratchpadDrawer: React.FC<InSessionScratchpadDrawerProps>
         showToast,
     } = useStore();
 
-    if (!isOpen) return null;
-
     const pinnedTask = pinnedTaskId ? tasks.find((t) => t.id === pinnedTaskId) : undefined;
     const todayKey = toIsoString(new Date());
 
@@ -48,14 +47,21 @@ export const InSessionScratchpadDrawer: React.FC<InSessionScratchpadDrawerProps>
     };
 
     return (
-        <div className="fixed inset-y-0 left-0 z-[80] w-full max-w-md bg-white dark:bg-gray-900 border-e border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col transition-transform duration-200" dir="rtl">
-            <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/70 dark:bg-gray-900/80">
+        <ModalSheet
+            isOpen={isOpen}
+            onClose={onClose}
+            title="چرک‌نویس حین تمرکز"
+            historyKey="focus-scratchpad"
+            zIndexClass="z-[80]"
+            maxWidthClass="max-w-lg"
+            detents={['medium', 'large']}
+            headerSlot={
                 <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
                         <NotebookPen size={16} />
                     </div>
                     <div className="min-w-0">
-                        <h3 className="text-sm font-black text-gray-800 dark:text-white truncate">
+                        <h3 className="text-sm font-semibold text-on-surface truncate">
                             چرک‌نویس حین تمرکز
                         </h3>
                         <p className="text-[11px] text-[var(--text-tertiary)] flex items-center gap-1 truncate">
@@ -64,21 +70,14 @@ export const InSessionScratchpadDrawer: React.FC<InSessionScratchpadDrawerProps>
                         </p>
                     </div>
                 </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="p-2 rounded-xl hover:bg-gray-200/70 dark:hover:bg-gray-800 text-gray-500 transition"
-                >
-                    <X size={18} />
-                </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+            }
+        >
+            <div className="p-5 space-y-5">
                 {pinnedTask ? (
                     <div className="space-y-3">
-                        <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40">
-                            <div className="text-[11px] font-bold text-indigo-500">متصل به تسک:</div>
-                            <div className="text-xs font-black text-gray-800 dark:text-white mt-0.5">
+                        <div className="p-3 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
+                            <div className="text-[11px] font-medium text-primary">متصل به تسک:</div>
+                            <div className="text-xs font-semibold text-on-surface mt-0.5">
                                 {pinnedTask.subject} — {pinnedTask.topic}
                             </div>
                         </div>
@@ -95,7 +94,7 @@ export const InSessionScratchpadDrawer: React.FC<InSessionScratchpadDrawerProps>
                             تسکی انتخاب نشده؛ یادداشت‌های شما در دفترچه روزانه امروز ({todayKey}) ذخیره می‌شود.
                         </div>
                         <textarea
-                            rows={12}
+                            rows={10}
                             value={dailyNotes[todayKey] || ''}
                             onChange={(e) => saveDailyNote(todayKey, e.target.value)}
                             placeholder="نکات سریع، فرمول‌ها یا سوالاتی که حین مطالعه به ذهنتان می‌رسد..."
@@ -111,13 +110,13 @@ export const InSessionScratchpadDrawer: React.FC<InSessionScratchpadDrawerProps>
                                 }
                                 handleCreateCard(text.slice(0, 120), 'نکته جلسه مطالعه');
                             }}
-                            className="w-full py-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/40 text-xs font-bold hover:bg-orange-100 transition"
+                            className="w-full min-h-[44px] py-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-900/40 text-xs font-bold hover:bg-orange-100 transition cursor-pointer"
                         >
                             تبدیل متن فعلی به فلش‌کارت لایتنر
                         </button>
                     </div>
                 )}
             </div>
-        </div>
+        </ModalSheet>
     );
 };

@@ -174,9 +174,9 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                     remarkPlugins={[remarkGfm]}
                                     urlTransform={sanitizeMarkdownUrl}
                                     components={{
-                                        h1: ({ node: _n, ...props }) => <h1 className="text-lg font-extrabold mb-2 mt-3 text-primary" {...props} />,
-                                        h2: ({ node: _n, ...props }) => <h2 className="text-base font-extrabold mb-1.5 mt-3 text-on-surface" {...props} />,
-                                        h3: ({ node: _n, ...props }) => <h3 className="text-sm font-bold mb-1 mt-2 text-on-surface" {...props} />,
+                                        h1: ({ node: _n, ...props }) => <h1 className="text-lg font-semibold mb-2 mt-3 text-primary" {...props} />,
+                                        h2: ({ node: _n, ...props }) => <h2 className="text-base font-semibold mb-1.5 mt-3 text-on-surface" {...props} />,
+                                        h3: ({ node: _n, ...props }) => <h3 className="text-sm font-semibold mb-1 mt-2 text-on-surface" {...props} />,
                                         p: ({ node: _n, ...props }) => <p className="leading-7 text-on-surface" {...props} />,
                                         a: ({ node: _n, href, ...props }) => (
                                             <a
@@ -203,7 +203,7 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                                         role="region"
                                                         aria-label="بلوک کد"
                                                         dir="ltr"
-                                                        className="bg-slate-900 text-slate-100 p-3 rounded-xl overflow-x-auto text-xs font-mono text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                                                        className="bg-[#19191b] text-[#f4f4f5] p-3 rounded-xl overflow-x-auto text-xs font-mono text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 border border-white/10"
                                                     >
                                                         <code>{children}</code>
                                                     </pre>
@@ -350,7 +350,7 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                     <ListChecks size={18} strokeWidth={2.2} />
                                 </div>
                                 <div className="flex flex-col text-start">
-                                    <span className="text-xs sm:text-sm font-extrabold text-on-surface">
+                                    <span className="text-xs sm:text-sm font-semibold text-on-surface">
                                         پیشنهاد {formatToPersianDigits(message.pendingTasks.length)} تسک جدید
                                     </span>
                                     <span className="text-[11px] text-[var(--text-secondary)] font-medium">
@@ -376,7 +376,7 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                                 <div className="flex items-start gap-2 min-w-0 flex-1">
                                                     <div className="w-1 self-stretch min-h-[28px] rounded-full bg-primary shrink-0" aria-hidden="true" />
                                                     <div className="min-w-0 flex-1 text-start">
-                                                        <div className="font-extrabold text-on-surface truncate">
+                                                        <div className="font-semibold text-on-surface truncate">
                                                             {task.subject}
                                                             {task.topic ? ` — ${task.topic}` : ''}
                                                         </div>
@@ -431,22 +431,22 @@ export const ChatMessage: React.FC<MessageProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => onAutoAddTasks(message.pendingTasks!, message.id)}
-                                            className="min-h-[44px] flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                                            className="min-h-[44px] flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                                         >
-                                            <Check size={15} strokeWidth={2.5} />
+                                            <Check size={15} strokeWidth={2} />
                                             افزودن همه به برنامه
                                         </button>
                                     )}
                                     <button
                                         type="button"
                                         onClick={() => onReviewTasks(message.pendingTasks!)}
-                                        className={`min-h-[44px] flex-1 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                                        className={`min-h-[44px] flex-1 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
                                             tasksApplied
                                                 ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                                                 : 'bg-surface-container hover:bg-surface-container-high text-on-surface border border-[var(--border-subtle)]'
                                         }`}
                                     >
-                                        {tasksApplied ? <Check size={15} strokeWidth={2.5} /> : <Eye size={15} strokeWidth={2.2} />}
+                                        {tasksApplied ? <Check size={15} strokeWidth={2} /> : <Eye size={15} strokeWidth={1.75} />}
                                         {tasksApplied ? 'به برنامه اضافه شد ✓' : 'ویرایش و بازبینی'}
                                     </button>
                                 </div>

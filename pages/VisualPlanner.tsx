@@ -225,11 +225,11 @@ export const VisualPlanner: React.FC = () => {
                 defaultDateStr={selectedDate}
             />
 
-            {/* ===== Adaptive Compact Gradient Hero (Matched with Dashboard & Top Capsules) ===== */}
+            {/* ===== Calm Graphite Page Header ===== */}
             <CompactPageHero
                 title="تایم‌لاین ۲۴ ساعته"
                 subtitleBadge={
-                    <span className="text-[11px] sm:text-xs bg-white/18 text-white px-2.5 py-0.5 rounded-full font-bold border border-white/20 tabular-nums">
+                    <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-normal tabular-nums">
                         {getShamsiDate(selectedDate)} · {formatToPersianDigits(progressPct)}٪ هدف
                     </span>
                 }
@@ -237,38 +237,38 @@ export const VisualPlanner: React.FC = () => {
                     <motion.button
                         type="button"
                         onClick={() => handleOpenNewAtTime('09:00')}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                         transition={SPRING_SNAPPY}
-                        className="touch-target flex items-center justify-center gap-1.5 bg-white text-[var(--color-indigo-700)] dark:bg-white/95 dark:text-slate-900 px-3.5 py-2 rounded-full hover:brightness-95 transition shadow-md font-extrabold text-xs cursor-pointer min-h-[40px] whitespace-nowrap"
+                        className="touch-target flex items-center justify-center gap-1.5 bg-primary text-on-primary px-4 py-2 rounded-xl hover:opacity-95 transition-opacity font-medium text-xs cursor-pointer min-h-[40px] whitespace-nowrap"
                     >
-                        <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
+                        <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                         <span>ثبت بلوک جدید</span>
                     </motion.button>
                 }
                 bottomSlot={
-                    <div className="flex flex-col gap-2.5">
-                        {/* 7-Day Persian Strip inside Hero */}
-                        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+                    <div className="flex flex-col gap-3">
+                        {/* 7-Day Persian Strip inside Graphite Header */}
+                        <div className="grid grid-cols-7 gap-1.5">
                             {weekStrip.map((d) => (
                                 <button
                                     key={d.iso}
                                     type="button"
                                     onClick={() => handleSelectDate(d.iso)}
-                                    className={`min-h-[46px] py-1.5 px-1 rounded-xl transition-all flex flex-col items-center justify-center cursor-pointer ${
+                                    className={`min-h-[48px] py-1.5 px-1 rounded-xl border transition-colors flex flex-col items-center justify-center cursor-pointer ${
                                         d.isSelected
-                                            ? 'bg-white text-[var(--color-indigo-700)] dark:text-slate-900 shadow-sm font-black'
+                                            ? 'bg-primary text-on-primary border-primary font-semibold'
                                             : d.isToday
-                                              ? 'bg-white/25 text-white border border-white/30 font-bold'
-                                              : 'bg-white/10 text-white/85 hover:bg-white/20 font-medium'
+                                              ? 'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-primary/40 font-medium'
+                                              : 'bg-[var(--bg-surface-2)]/60 text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] font-normal'
                                     }`}
                                 >
-                                    <span className="text-[11px] opacity-90 sm:hidden">
+                                    <span className="text-[11px] opacity-85 sm:hidden">
                                         {d.isToday ? 'امروز' : d.shortWeekday}
                                     </span>
-                                    <span className="hidden sm:inline text-[11px] opacity-90">
+                                    <span className="hidden sm:inline text-[11px] opacity-85">
                                         {d.isToday ? 'امروز' : d.weekday}
                                     </span>
-                                    <span className="text-xs sm:text-sm font-extrabold tabular-nums">{d.dayNum}</span>
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums">{d.dayNum}</span>
                                 </button>
                             ))}
                         </div>

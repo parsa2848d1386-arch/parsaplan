@@ -14,15 +14,12 @@ import TaskModal from '../components/TaskModal';
 import { SubjectTask, isSpecializedSubject, MoodType } from '../types';
 import { WelcomeBanner } from '../components/WelcomeBanner';
 import { WeekCalendarStrip } from '../components/dashboard/WeekCalendarStrip';
-import { getTimeOfDayGreeting } from '../utils/designSystemHelpers';
 import { haptics } from '../utils/haptics';
 import {
-    SQUASH_STRETCH_KEYFRAMES,
     STAGGER_CONTAINER_VARIANTS,
     STAGGER_ITEM_VARIANTS,
-    TRANSITION_SQUASH,
 } from '../utils/motionPresets';
-import { PeakEndCheckmark, TactileDepthCard } from '../components/ui/MotionPrimitives';
+import { PeakEndCheckmark } from '../components/ui/MotionPrimitives';
 
 /* ===== 5 Custom Vector SVG Icons for Today's Mood (No Text Emojis) ===== */
 const IconMoodExcellent: React.FC<{ className?: string }> = ({ className = "w-6 h-6" }) => (
@@ -300,107 +297,96 @@ export const Dashboard: React.FC = () => {
 
     return (
         <div className="flex flex-col w-full">
-            {/* ===== 1. Full-Bleed Edge-to-Edge Theme Gradient Hero Header (Space-Optimized) ===== */}
+            {/* ===== 1. Calm Graphite Header + Primary KPIs ===== */}
             <section
                 aria-label="خلاصه وضعیت امروز"
-                className="relative overflow-hidden -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[max(0.75rem,env(safe-area-inset-top,0px))] md:pt-20 pb-5 sm:pb-6 px-3.5 xs:px-4 sm:px-6 lg:px-8 rounded-b-[28px] sm:rounded-b-[32px] bg-gradient-to-br from-[var(--color-indigo-600)] via-[var(--md-primary)] to-[var(--color-violet-700)] dark:from-[var(--color-indigo-900)] dark:via-[var(--color-indigo-800)] dark:to-[var(--color-violet-950)] text-white shadow-lg"
+                className="relative -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[max(0.75rem,env(safe-area-inset-top,0px))] md:pt-20 pb-5 sm:pb-6 px-4 sm:px-6 lg:px-8 bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)] text-[var(--text-primary)] rounded-b-[2rem] sm:rounded-b-[2.5rem] overflow-hidden shadow-xs"
             >
-                {/* Ambient decorative highlights */}
-                <div className="absolute -top-16 -left-12 w-48 h-48 rounded-full bg-white/12 blur-2xl pointer-events-none" aria-hidden="true" />
-                <div className="absolute -bottom-20 -right-10 w-56 h-56 rounded-full bg-white/10 blur-3xl pointer-events-none" aria-hidden="true" />
-
-                <div className="relative z-10 max-app-container w-full mx-auto flex flex-col gap-3.5">
-                    {/* Mobile: Greeting & Date tucked cleanly between the two top floating capsules */}
-                    <div className="md:hidden flex flex-col items-center justify-center min-h-[50px] px-[6.8rem] text-center">
-                        <h1 className="text-[13px] font-black text-white leading-tight truncate max-w-full">
-                            {getTimeOfDayGreeting(new Date().getHours())}، {userName || 'دوست من'}
+                <div className="max-app-container w-full mx-auto flex flex-col gap-4">
+                    {/* Mobile: Contextual Date Title between the top floating capsules */}
+                    <div className="md:hidden flex flex-col items-center justify-center min-h-[50px] px-[6.5rem] text-center">
+                        <h1 className="text-sm font-semibold text-[var(--text-primary)] leading-tight truncate max-w-full">
+                            برنامه امروز
                         </h1>
-                        <span className="text-[11px] font-bold text-white/80 mt-0.5">
+                        <span className="text-xs font-normal text-[var(--text-secondary)] mt-0.5 tabular-nums">
                             {getShamsiDate(activeDateIso)}
                         </span>
                     </div>
 
-                    {/* Desktop Greeting Row + Mobile Compact Action Bar */}
+                    {/* Desktop Title Row + Mobile Action Bar */}
                     <div className="flex items-center justify-between gap-3">
-                        <div className="hidden md:flex items-center gap-2.5 min-w-0">
-                            <h1 className="text-2xl md:text-3xl text-white font-black leading-snug truncate">
-                                {getTimeOfDayGreeting(new Date().getHours())}، {userName || 'دوست من'}
+                        <div className="hidden md:flex items-baseline gap-3 min-w-0">
+                            <h1 className="text-2xl font-semibold text-[var(--text-primary)] leading-tight truncate">
+                                برنامه امروز
                             </h1>
-                            <span className="text-xs bg-white/20 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full font-bold border border-white/20 shrink-0">
-                                {getShamsiDate(activeDateIso)}
+                            <span className="text-sm text-[var(--text-secondary)] tabular-nums shrink-0">
+                                {getShamsiDate(activeDateIso)} · هدف {formatToPersianDigits(focusTargetHours)} ساعت
                             </span>
                         </div>
 
-                        <div className="flex md:hidden items-center gap-1.5 text-[11px] font-bold text-white/90 bg-white/15 px-3 py-1.5 rounded-full border border-white/15">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
-                            <span>هدف امروز: {formatToPersianDigits(focusTargetHours)} ساعت</span>
+                        <div className="flex md:hidden items-center text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                            <span>هدف امروز · {formatToPersianDigits(focusTargetHours)} ساعت</span>
                         </div>
 
                         <motion.button
                             type="button"
                             onClick={openNewTaskModal}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
-                            transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-                            className="touch-target flex items-center justify-center gap-1.5 bg-white text-[var(--color-indigo-700)] dark:bg-white/95 dark:text-slate-900 px-3.5 py-2 rounded-full hover:brightness-95 transition-colors shadow-md font-extrabold text-xs cursor-pointer min-h-[40px] whitespace-nowrap shrink-0"
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                            className="touch-target flex items-center justify-center gap-1.5 bg-primary text-on-primary px-4 py-2 rounded-xl hover:opacity-95 transition-opacity font-medium text-xs cursor-pointer min-h-[40px] whitespace-nowrap shrink-0"
                         >
-                            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
+                            <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                             <span>تسک جدید</span>
                         </motion.button>
                     </div>
 
-                    {/* Two Redesigned Interactive Bento Hero Stat Cards */}
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                        {/* Mini Card 1: Deep Focus Card (Interactive -> Opens Timer) */}
+                    {/* Two Clean Graphite KPI Cards */}
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                        {/* Card 1: Deep Focus (Opens Timer) */}
                         <motion.button
                             type="button"
                             onClick={() => {
                                 haptics.light();
                                 setIsTimerOpen(true);
                             }}
-                            initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.94 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                            transition={{ type: 'spring', stiffness: 320, damping: 19, mass: 0.85 }}
-                            className="group relative overflow-hidden bg-gradient-to-br from-white/95 via-indigo-50/40 to-white/95 dark:from-slate-900/95 dark:via-indigo-950/35 dark:to-slate-900/95 text-[var(--text-primary)] squircle-md p-3.5 sm:p-4 shadow-md border border-white/55 dark:border-indigo-400/15 hover:border-primary/40 text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                            className="group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-3 cursor-pointer transition-colors"
                         >
-                            <div className="flex items-center justify-between gap-1.5 w-full">
-                                <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[var(--text-secondary)]">
-                                    <span className="w-6 h-6 rounded-lg bg-primary/12 text-primary flex items-center justify-center shrink-0">
-                                        <Clock size={13} strokeWidth={2.3} aria-hidden="true" />
-                                    </span>
+                            <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                                    <Clock size={15} strokeWidth={1.5} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
                                     تمرکز عمیق
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/12 text-primary text-[10px] sm:text-[11px] font-extrabold shrink-0 group-hover:bg-primary group-hover:text-on-primary transition-colors">
-                                    <Play size={9} fill="currentColor" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-primary shrink-0">
+                                    <Play size={11} fill="currentColor" aria-hidden="true" />
                                     شروع
                                 </span>
                             </div>
 
                             <div className="flex items-center justify-between gap-2 w-full">
                                 <div className="flex flex-col min-w-0">
-                                    <span className="text-base sm:text-xl font-black text-on-surface tabular-nums leading-tight">
+                                    <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
                                         {formatToPersianDigits(studyHoursDecimal)}{' '}
-                                        <span className="text-[11px] sm:text-xs font-semibold text-[var(--text-tertiary)]">
+                                        <span className="text-xs font-normal text-[var(--text-tertiary)]">
                                             / {formatToPersianDigits(focusTargetHours)} ساعت
                                         </span>
                                     </span>
-                                    <span className="text-[11px] font-semibold text-[var(--text-tertiary)] truncate mt-0.5 tabular-nums">
+                                    <span className="text-xs font-normal text-[var(--text-secondary)] truncate mt-1 tabular-nums">
                                         {focusProgressPct >= 100
-                                            ? 'هدف تمرکز امروز کامل شد'
+                                            ? 'هدف امروز کامل شد'
                                             : studyMinsToday > 0
-                                              ? `${formatToPersianDigits(studyHoursToday)} ساعت و ${formatToPersianDigits(studyRemMinsToday)} دقیقه ثبت‌شده`
-                                              : 'برای شروع تایمر ضربه بزنید'}
+                                              ? `${formatToPersianDigits(studyHoursToday)} ساعت و ${formatToPersianDigits(studyRemMinsToday)} دقیقه`
+                                              : 'شروع جلسه تمرکز'}
                                     </span>
                                 </div>
 
-                                {/* Single Clean SVG Radial Progress Ring */}
-                                <div className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center shrink-0">
+                                {/* Crisp SVG Progress Ring */}
+                                <div className="relative w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center shrink-0">
                                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
                                         <circle
-                                            className="text-surface-container-high dark:text-slate-800 fill-none"
+                                            className="text-[var(--border-strong)] fill-none"
                                             cx="24" cy="24" r="19"
                                             stroke="currentColor"
-                                            strokeWidth="4.5"
+                                            strokeWidth="3.5"
                                         />
                                         <motion.circle
                                             className="text-primary fill-none"
@@ -409,19 +395,19 @@ export const Dashboard: React.FC = () => {
                                             strokeDasharray="119.38"
                                             initial={prefersReducedMotion ? false : { strokeDashoffset: 119.38 }}
                                             animate={{ strokeDashoffset: 119.38 - (119.38 * (focusProgressPct / 100)) }}
-                                            transition={{ type: 'spring', stiffness: 140, damping: 20 }}
+                                            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                                             strokeLinecap="round"
-                                            strokeWidth="4.5"
+                                            strokeWidth="3.5"
                                         />
                                     </svg>
-                                    <span className="absolute text-[11px] font-black tabular-nums text-on-surface">
+                                    <span className="absolute text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
                                         {formatToPersianDigits(focusProgressPct)}٪
                                     </span>
                                 </div>
                             </div>
                         </motion.button>
 
-                        {/* Mini Card 2: Today's Tasks Progress Card (Interactive -> Scrolls to Tasks) */}
+                        {/* Card 2: Today's Tasks Progress (Scrolls to Tasks) */}
                         <motion.button
                             type="button"
                             onClick={() => {
@@ -431,47 +417,42 @@ export const Dashboard: React.FC = () => {
                                     block: 'start',
                                 });
                             }}
-                            initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.94 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                            transition={{ type: 'spring', stiffness: 320, damping: 19, mass: 0.85, delay: 0.04 }}
-                            className="group relative overflow-hidden bg-gradient-to-br from-white/95 via-emerald-50/40 to-white/95 dark:from-slate-900/95 dark:via-emerald-950/30 dark:to-slate-900/95 text-[var(--text-primary)] squircle-md p-3.5 sm:p-4 shadow-md border border-white/55 dark:border-emerald-400/15 hover:border-emerald-500/40 text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                            className="group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-3 cursor-pointer transition-colors"
                         >
-                            <div className="flex items-center justify-between gap-1.5 w-full">
-                                <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[var(--text-secondary)]">
-                                    <span className="w-6 h-6 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                        <CheckCircle2 size={13} strokeWidth={2.3} aria-hidden="true" />
-                                    </span>
+                            <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                                    <CheckCircle2 size={15} strokeWidth={1.5} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
                                     پیشرفت تسک‌ها
                                 </span>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-black tabular-nums shrink-0">
+                                <span className="text-xs font-semibold text-[var(--md-secondary)] tabular-nums shrink-0">
                                     {formatToPersianDigits(dailyPct)}٪
                                 </span>
                             </div>
 
-                            <div className="flex flex-col gap-2 w-full">
+                            <div className="flex flex-col gap-2.5 w-full">
                                 <div className="flex items-baseline justify-between gap-2">
-                                    <span className="text-base sm:text-xl font-black text-on-surface tabular-nums leading-tight">
+                                    <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
                                         {formatToPersianDigits(completedDailyTasks)}{' '}
-                                        <span className="text-[11px] sm:text-xs font-semibold text-[var(--text-tertiary)]">
-                                            از {formatToPersianDigits(dailyTasks.length)} تسک
+                                        <span className="text-xs font-normal text-[var(--text-tertiary)]">
+                                            از {formatToPersianDigits(dailyTasks.length)}
                                         </span>
                                     </span>
-                                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 truncate tabular-nums">
+                                    <span className="text-xs font-normal text-[var(--text-secondary)] truncate tabular-nums">
                                         {dailyTasks.length > completedDailyTasks
-                                            ? `${formatToPersianDigits(dailyTasks.length - completedDailyTasks)} کار باقی‌مانده`
+                                            ? `${formatToPersianDigits(dailyTasks.length - completedDailyTasks)} باقی‌مانده`
                                             : dailyTasks.length > 0
-                                              ? 'همه کارها انجام شد'
-                                              : 'بدون کار ثبت‌شده'}
+                                              ? 'تکمیل شده'
+                                              : 'بدون تسک'}
                                     </span>
                                 </div>
 
-                                <div className="h-2 w-full rounded-full bg-surface-container-high dark:bg-slate-800 overflow-hidden p-0.5">
+                                <div className="h-1.5 w-full rounded-full bg-[var(--border-subtle)] overflow-hidden">
                                     <motion.div
                                         initial={prefersReducedMotion ? false : { width: 0 }}
                                         animate={{ width: `${dailyPct}%` }}
-                                        transition={{ type: 'spring', stiffness: 180, damping: 22 }}
-                                        className="h-full rounded-full bg-gradient-to-l from-emerald-500 via-teal-400 to-cyan-400"
+                                        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                                        className="h-full rounded-full bg-[var(--md-secondary)]"
                                     />
                                 </div>
                             </div>
@@ -521,48 +502,46 @@ export const Dashboard: React.FC = () => {
                 onSelectDate={setSelectedDateOverride}
             />
 
-            {/* ===== 3. Compact Warm Yellow Streak Card (Duplicate Task KPI Removed) ===== */}
-            <motion.section
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                className="bg-gradient-to-l from-amber-500/22 via-amber-400/12 to-yellow-500/8 dark:from-amber-500/20 dark:via-amber-500/10 dark:to-yellow-500/5 px-4 py-3 squircle-card border border-amber-500/40 flex items-center justify-between gap-3"
+            {/* ===== 3. Quiet Streak Strip ===== */}
+            <section
+                aria-label="تداوم روزانه"
+                className="bg-[var(--bg-surface-1)] px-4 py-3.5 rounded-2xl border border-[var(--border-subtle)] flex items-center justify-between gap-3"
             >
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/25 flex items-center justify-center text-amber-500 shrink-0 shadow-xs">
-                        <Flame size={21} className="fill-current text-amber-500" aria-hidden="true" />
+                    <div className="w-9 h-9 rounded-xl bg-[var(--md-tertiary-container)] flex items-center justify-center text-[var(--md-tertiary)] shrink-0">
+                        <Flame size={18} strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <div className="flex flex-col min-w-0">
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-lg sm:text-xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                            <span className="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
                                 {formatToPersianDigits(streakCount)}
                             </span>
-                            <span className="text-xs sm:text-sm font-extrabold text-on-surface">روز پیوسته</span>
+                            <span className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">روز پیوسته</span>
                         </div>
-                        <span className="text-[11px] text-amber-700 dark:text-amber-300/90 font-semibold truncate tabular-nums">
+                        <span className="text-xs text-[var(--text-tertiary)] truncate tabular-nums">
                             {streakCount > 0
                                 ? `رکورد: ${formatToPersianDigits(streakStats?.longestStreak ?? streakCount)} روز`
-                                : 'با ثبت اولین فعالیت امروز زنجیره را روشن کنید'}
+                                : 'با ثبت اولین فعالیت امروز زنجیره شروع می‌شود'}
                         </span>
                     </div>
                 </div>
-                <TrendingUp size={18} className="text-amber-500 shrink-0 opacity-80" aria-hidden="true" />
-            </motion.section>
+                <TrendingUp size={17} strokeWidth={1.5} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
+            </section>
 
-            {/* ===== 4. Core Bento Layout (8 Cols Main / 4 Cols Side) ===== */}
+            {/* ===== 4. Core Layout (8 Cols Main / 4 Cols Side) ===== */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
                 {/* Main 8 Columns */}
                 <div className="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
-                    {/* ===== Today's Tasks Hub (Timeblocks unified in 24h Timeline) Hub ===== */}
+                    {/* ===== Today's Tasks Hub ===== */}
                     <div
                         id="today-tasks-hub"
-                        className="bg-[var(--surface-elevated)] p-4 sm:p-6 squircle-lg shadow-sm border border-[var(--border-subtle)] flex flex-col gap-5 scroll-mt-20"
+                        className="bg-[var(--bg-surface-1)] p-4 sm:p-6 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-4 scroll-mt-20"
                     >
                         {/* Tasks List Header */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                             <div className="flex items-center gap-2">
-                                <CheckCircle2 size={20} className="text-primary" />
-                                <h3 className="font-headline-md text-base font-bold text-on-surface">
+                                <CheckCircle2 size={18} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
+                                <h3 className="text-base font-semibold text-[var(--text-primary)] tabular-nums">
                                     تسک‌های امروز ({formatToPersianDigits(completedDailyTasks)} از {formatToPersianDigits(dailyTasks.length)})
                                 </h3>
                             </div>
@@ -570,10 +549,10 @@ export const Dashboard: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setOnlySpecialized(!onlySpecialized)}
-                                    className={`min-h-[40px] sm:min-h-[34px] text-xs px-2.5 py-1 rounded-lg font-bold transition-all border cursor-pointer ${
+                                    className={`min-h-[36px] text-xs px-3 py-1 rounded-lg font-medium transition-colors border cursor-pointer ${
                                         onlySpecialized
-                                            ? 'bg-primary/10 text-primary border-primary/30'
-                                            : 'bg-surface-container-low text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                                            ? 'bg-primary/10 text-primary border-primary/25'
+                                            : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                                     }`}
                                 >
                                     {onlySpecialized ? 'فقط دروس تخصصی' : 'همه دروس'}
@@ -581,16 +560,16 @@ export const Dashboard: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Subject Filters Carousel */}
+                        {/* Subject Filters */}
                         {dailySubjects.length > 0 && (
-                            <div className="flex gap-2 overflow-x-auto py-1 no-scrollbar select-none" dir="rtl">
+                            <div className="flex gap-2 overflow-x-auto py-0.5 no-scrollbar select-none" dir="rtl">
                                 <button
                                     type="button"
                                     onClick={() => setSelectedFilterSubject(null)}
-                                    className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                                         selectedFilterSubject === null
-                                            ? 'bg-primary text-on-primary shadow-xs'
-                                            : 'bg-surface-container-low text-[var(--text-secondary)] hover:bg-surface-container'
+                                            ? 'bg-primary text-on-primary'
+                                            : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                 >
                                     همه حوزه‌ها
@@ -600,10 +579,10 @@ export const Dashboard: React.FC = () => {
                                         key={sub}
                                         type="button"
                                         onClick={() => setSelectedFilterSubject(selectedFilterSubject === sub ? null : sub)}
-                                        className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                                        className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                                             selectedFilterSubject === sub
-                                                ? 'bg-primary text-on-primary shadow-xs'
-                                                : 'bg-surface-container-low text-[var(--text-secondary)] hover:bg-surface-container'
+                                                ? 'bg-primary text-on-primary'
+                                                : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                         }`}
                                     >
                                         {sub}
@@ -612,22 +591,22 @@ export const Dashboard: React.FC = () => {
                             </div>
                         )}
 
-                        {/* Peak-End Celebration Banner when all today's tasks completed */}
+                        {/* Completion Summary when all today's tasks are done */}
                         {dailyTasks.length > 0 && completedDailyTasks === dailyTasks.length && (
-                            <div className="p-3.5 squircle-card bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-3">
-                                <PeakEndCheckmark size={38} className="shrink-0" />
+                            <div className="p-3.5 rounded-xl bg-[var(--md-secondary-container)]/50 border border-[var(--md-secondary)]/20 flex items-center gap-3">
+                                <PeakEndCheckmark size={34} className="shrink-0" />
                                 <div className="min-w-0">
-                                    <p className="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-300">
-                                        تمام تسک‌های امروز تکمیل شدند!
+                                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                                        تمام تسک‌های امروز انجام شد
                                     </p>
-                                    <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 font-medium">
-                                        روز پربار و درخشانی را به پایان رساندید.
+                                    <p className="text-xs text-[var(--text-secondary)]">
+                                        همه کارهای برنامه‌ریزی‌شده این روز ثبت و تکمیل شده است.
                                     </p>
                                 </div>
                             </div>
                         )}
 
-                        {/* Task List (Principle 3: Stagger Choreography) */}
+                        {/* Task List */}
                         {filteredDailyTasks.length > 0 ? (
                             <motion.div
                                 variants={STAGGER_CONTAINER_VARIANTS}
@@ -648,9 +627,9 @@ export const Dashboard: React.FC = () => {
                                 ))}
                             </motion.div>
                         ) : dailyTasks.length > 0 && (selectedFilterSubject || onlySpecialized) ? (
-                            <div className="text-center py-8 px-4 bg-surface-container-low squircle-card border border-dashed border-[var(--border-strong)] space-y-2.5">
-                                <p className="text-sm text-on-surface font-semibold">
-                                    با فیلتر فعال تسکی برای نمایش وجود ندارد.
+                            <div className="text-center py-8 px-4 bg-[var(--bg-surface-2)]/60 rounded-xl border border-dashed border-[var(--border-strong)] space-y-2.5">
+                                <p className="text-sm text-[var(--text-primary)] font-medium">
+                                    با فیلتر فعال تسکی وجود ندارد
                                 </p>
                                 <p className="text-xs text-[var(--text-secondary)]">
                                     {selectedFilterSubject ? `فیلتر حوزه: «${selectedFilterSubject}»` : 'فیلتر دروس تخصصی فعال است'}
@@ -661,21 +640,21 @@ export const Dashboard: React.FC = () => {
                                         setSelectedFilterSubject(null);
                                         setOnlySpecialized(false);
                                     }}
-                                    className="mt-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-primary-fixed text-on-primary-fixed text-xs font-bold hover:brightness-95 transition cursor-pointer"
+                                    className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-primary-fixed text-on-primary-fixed text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
                                 >
                                     پاک کردن فیلتر
                                 </button>
                             </div>
                         ) : (
-                            <div className="text-center py-10 px-4 bg-surface-container-low squircle-card border border-dashed border-[var(--border-strong)] space-y-2">
-                                <p className="text-sm text-on-surface font-semibold">تسکی برای این روز ثبت نشده است.</p>
-                                <p className="text-xs text-[var(--text-secondary)]">اولین کار کلیدی امروز را اضافه کنید یا در تایم‌لاین بچینید.</p>
+                            <div className="text-center py-10 px-4 bg-[var(--bg-surface-2)]/60 rounded-xl border border-dashed border-[var(--border-strong)] space-y-2">
+                                <p className="text-sm text-[var(--text-primary)] font-medium">تسکی برای این روز ثبت نشده است</p>
+                                <p className="text-xs text-[var(--text-secondary)]">اولین کار امروز را اضافه کنید یا در تایم‌لاین بچینید.</p>
                                 <button
                                     type="button"
                                     onClick={openNewTaskModal}
-                                    className="mt-2 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:brightness-110 transition cursor-pointer"
+                                    className="mt-2 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer"
                                 >
-                                    <Plus size={15} aria-hidden="true" />
+                                    <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                                     ایجاد تسک جدید
                                 </button>
                             </div>
@@ -684,7 +663,7 @@ export const Dashboard: React.FC = () => {
 
                     {/* Overdue Tasks Section if any */}
                     {overdueTasks.length > 0 && (
-                        <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-sm border border-error/25 flex flex-col gap-3">
+                        <div className="bg-[var(--bg-surface-1)] p-4 sm:p-5 rounded-2xl border border-[var(--md-error)]/25 flex flex-col gap-3">
                             <div className="flex items-center justify-between gap-2">
                                 <h3 className="text-sm font-bold text-error flex items-center gap-1.5">
                                     <AlertCircle size={16} />
@@ -719,57 +698,57 @@ export const Dashboard: React.FC = () => {
 
                 {/* Side 4 Columns (Live Study Pod & Focus Soundscape) */}
                 <div className="lg:col-span-4 flex flex-col gap-4 sm:gap-6">
-                    {/* Live Virtual Study Pod (Links to Real Firestore Rooms) */}
-                    <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)] flex flex-col gap-3.5">
+                    {/* Live Virtual Study Pod */}
+                    <div className="bg-[var(--bg-surface-1)] p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                                <Users size={20} className="text-primary shrink-0" aria-hidden="true" />
-                                <h3 className="text-sm font-bold text-on-surface">
-                                    اتاق‌های هم‌مطالعه زنده (<bdi>YPT</bdi>)
+                                <Users size={17} strokeWidth={1.5} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                                    اتاق‌های هم‌مطالعه (<bdi dir="ltr">YPT</bdi>)
                                 </h3>
                             </div>
-                            <span className="text-xs text-secondary font-bold">
+                            <span className="text-xs text-[var(--md-secondary)] font-medium">
                                 آماده اتصال
                             </span>
                         </div>
 
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                            به اتاق‌های مطالعه آنلاین بپیوندید، تایمر گروهی را همگام کنید و پیشرفت هم‌تیمی‌ها را به صورت زنده دنبال کنید.
+                            به اتاق‌های مطالعه آنلاین بپیوندید، تایمر گروهی را همگام کنید و پیشرفت هم‌تیمی‌ها را دنبال کنید.
                         </p>
 
                         <button
                             type="button"
                             onClick={() => navigate('/leaderboard')}
-                            className="touch-target w-full py-2.5 bg-surface-container-low hover:bg-surface-container text-primary font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-[var(--border-subtle)] min-h-[44px]"
+                            className="touch-target w-full py-2.5 bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer border border-[var(--border-subtle)] min-h-[42px]"
                         >
-                            <Users size={16} aria-hidden="true" />
-                            <span>پیوستن به میز مطالعه مجازی</span>
+                            <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>ورود به اتاق‌های مطالعه</span>
                         </button>
                     </div>
 
                     {/* Ambient Focus Audio Card */}
-                    <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)] flex flex-col gap-3">
+                    <div className="bg-[var(--bg-surface-1)] p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                                <Headphones size={20} className="text-secondary shrink-0" aria-hidden="true" />
-                                <h3 className="text-sm font-bold text-on-surface">
-                                    محیط صوتی تمرکز عمیق
+                                <Headphones size={17} strokeWidth={1.5} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                                    صداهای محیطی تمرکز
                                 </h3>
                             </div>
-                            <span className="text-xs text-secondary font-semibold">
+                            <span className="text-xs text-[var(--text-tertiary)] font-medium">
                                 امواج تتا
                             </span>
                         </div>
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                            افزایش ماندگاری حافظه و هماهنگی نیم‌کره‌های مغزی در جلسات پرفشار مطالعه.
+                            نویز قهوه‌ای و صداهای آرام برای حفظ تمرکز در جلسات طولانی مطالعه.
                         </p>
                         <button
                             type="button"
                             onClick={() => setIsTimerOpen(true)}
-                            className="touch-target w-full py-2.5 bg-surface-container-low hover:bg-surface-container text-on-surface font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-[var(--border-subtle)] min-h-[44px]"
+                            className="touch-target w-full py-2.5 bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer border border-[var(--border-subtle)] min-h-[42px]"
                         >
-                            <Zap size={16} className="text-secondary" aria-hidden="true" />
-                            <span>پخش نویز قهوه‌ای و امواج تتا</span>
+                            <Zap size={15} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                            <span>باز کردن تایمر و صدا</span>
                         </button>
                     </div>
                 </div>

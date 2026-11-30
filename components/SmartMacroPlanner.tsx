@@ -131,10 +131,10 @@ export default function SmartMacroPlanner() {
         <div className="bg-[var(--surface-elevated)] squircle-lg shadow-xs border border-[var(--border-subtle)] overflow-hidden">
             {step === 0 && (
                 <div className="p-6 sm:p-8 text-center">
-                    <div className="w-14 h-14 bg-primary/12 text-primary squircle-sm flex items-center justify-center mx-auto mb-3.5">
-                        <BrainCircuit size={28} aria-hidden="true" />
+                    <div className="w-14 h-14 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-primary squircle-sm flex items-center justify-center mx-auto mb-3.5">
+                        <BrainCircuit size={26} strokeWidth={1.75} aria-hidden="true" />
                     </div>
-                    <h2 className="text-lg sm:text-xl font-black text-on-surface mb-2">مشاور هوشمند برنامه</h2>
+                    <h2 className="text-lg sm:text-xl font-semibold text-on-surface mb-2">مشاور هوشمند برنامه</h2>
                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto mb-5 leading-relaxed">
                         {isAcademicStream
                             ? 'با بررسی ساعت مطالعه، روند آزمون‌ها و سطح منابع شما، یک نقشه راه اختصاصی و قابل اجرا تدوین می‌کند.'
@@ -331,8 +331,8 @@ export default function SmartMacroPlanner() {
                 <div className="p-5 sm:p-7">
                     <div className="flex justify-between items-start mb-5 pb-4 border-b border-[var(--border-subtle)]">
                         <div>
-                            <h3 className="text-base sm:text-lg font-black text-primary flex items-center gap-2 mb-1">
-                                <Sparkles size={20} className="text-amber-500" /> گزارش هوشمند شما
+                            <h3 className="text-base sm:text-lg font-semibold text-on-surface flex items-center gap-2 mb-1">
+                                <Sparkles size={18} strokeWidth={1.75} className="text-primary" /> گزارش هوشمند شما
                             </h3>
                             <p className="text-xs font-bold text-[var(--text-secondary)]">
                                 هدف: {profile.targetRank || 'ثبت نشده'} ·{' '}
@@ -389,7 +389,7 @@ export default function SmartMacroPlanner() {
                                         key={i}
                                         className="text-xs sm:text-sm font-medium text-on-surface flex items-start gap-2 bg-[var(--surface-elevated)] p-2.5 rounded-xl border border-[var(--border-subtle)]"
                                     >
-                                        <span className="w-5 h-5 rounded-full bg-amber-500/25 text-amber-700 dark:text-amber-300 flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5 tabular-nums">
+                                        <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center text-[11px] font-semibold shrink-0 mt-0.5 tabular-nums">
                                             {formatToPersianDigits(i + 1)}
                                         </span>
                                         <span>{item}</span>

@@ -217,6 +217,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
     const [shakeActive, setShakeActive] = useState(false);
     const [showAllTypes, setShowAllTypes] = useState(false);
     const [showAllSubjects, setShowAllSubjects] = useState(false);
+    const [subjectSearchQuery, setSubjectSearchQuery] = useState('');
     const [hasSmartPrefill, setHasSmartPrefill] = useState(false);
     const [isAddingSubject, setIsAddingSubject] = useState(false);
     const [newSubjectName, setNewSubjectName] = useState('');
@@ -252,6 +253,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
         setErrors({});
         setShowAllTypes(false);
         setShowAllSubjects(false);
+        setSubjectSearchQuery('');
 
         if (initialData) {
             setHasSmartPrefill(false);
@@ -548,7 +550,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                     )}
                     <span
                         aria-hidden="true"
-                        className={`relative z-10 w-4 h-4 rounded-full text-[11px] font-black inline-flex items-center justify-center shrink-0 ${
+                        className={`relative z-10 w-4 h-4 rounded-full text-[11px] font-semibold inline-flex items-center justify-center shrink-0 ${
                             tab === 'info' ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-[var(--text-secondary)]'
                         }`}
                     >
@@ -584,7 +586,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                     )}
                     <span
                         aria-hidden="true"
-                        className={`relative z-10 w-4 h-4 rounded-full text-[11px] font-black inline-flex items-center justify-center shrink-0 ${
+                        className={`relative z-10 w-4 h-4 rounded-full text-[11px] font-semibold inline-flex items-center justify-center shrink-0 ${
                             tab === 'report'
                                 ? 'bg-emerald-600 text-white'
                                 : 'bg-surface-container-high text-[var(--text-secondary)]'
@@ -999,12 +1001,18 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                     prioritizedIcons.splice(5, 0, activeEntry);
                                 }
                             }
-                            const visibleIcons = showAllSubjects ? sortedIcons : prioritizedIcons.slice(0, 6);
+                            const normalizedSubjQuery = subjectSearchQuery.trim().toLowerCase();
+                            const filteredIcons = normalizedSubjQuery
+                                ? sortedIcons.filter(([name]) => name.toLowerCase().includes(normalizedSubjQuery))
+                                : showAllSubjects
+                                  ? sortedIcons
+                                  : prioritizedIcons.slice(0, 6);
+                            const visibleIcons = filteredIcons;
 
                             return (
                                 <div>
                                     <div className="flex justify-between items-center mb-2">
-                                        <span className="text-xs font-bold text-[var(--text-secondary)]">
+                                        <span className="text-xs font-semibold text-[var(--text-secondary)]">
                                             {isExamMode ? 'انتخاب بخش‌ها / دروس آزمون' : 'انتخاب دسته‌بندی / حوزه'}
                                         </span>
                                         {!isExamMode && (
@@ -1014,7 +1022,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                                     aria-label="نمایش شبکه‌ای"
                                                     aria-pressed={viewMode === 'grid'}
                                                     onClick={() => setViewMode('grid')}
-                                                    className={`w-8 h-8 flex items-center justify-center rounded-lg transition cursor-pointer ${
+                                                    className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                                                         viewMode === 'grid'
                                                             ? 'bg-[var(--surface-elevated)] shadow-xs text-primary'
                                                             : 'text-[var(--text-secondary)]'
@@ -1027,7 +1035,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                                     aria-label="نمایش فهرستی"
                                                     aria-pressed={viewMode === 'list'}
                                                     onClick={() => setViewMode('list')}
-                                                    className={`w-8 h-8 flex items-center justify-center rounded-lg transition cursor-pointer ${
+                                                    className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                                                         viewMode === 'list'
                                                             ? 'bg-[var(--surface-elevated)] shadow-xs text-primary'
                                                             : 'text-[var(--text-secondary)]'
@@ -1038,6 +1046,24 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                             </div>
                                         )}
                                     </div>
+
+                                    {showAllSubjects && sortedIcons.length > 6 && (
+                                        <div className="relative mb-2">
+                                            <Search
+                                                size={14}
+                                                className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
+                                                aria-hidden="true"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={subjectSearchQuery}
+                                                onChange={(e) => setSubjectSearchQuery(e.target.value)}
+                                                placeholder="جستجوی سریع حوزه یا درس..."
+                                                aria-label="جستجوی حوزه یا درس"
+                                                className="w-full min-h-[38px] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl ps-9 pe-3 py-1.5 text-base sm:text-xs outline-none focus:border-primary text-on-surface"
+                                            />
+                                        </div>
+                                    )}
 
                                     {errors.examSubjects && (
                                         <p
@@ -1513,7 +1539,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                             haptics.selection();
                                             setFormData({ ...formData, isMIT: !formData.isMIT });
                                         }}
-                                        className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer ${
+                                        className={`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                                             formData.isMIT
                                                 ? 'bg-amber-500 text-white border-amber-500'
                                                 : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -1533,7 +1559,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                             <Star size={13} fill={formData.isMIT ? 'currentColor' : 'none'} aria-hidden="true" />
                                         </motion.span>
                                         <span>
-                                            اولویت کلیدی (<bdi>MIT</bdi>)
+                                            اولویت کلیدی (<bdi dir="ltr">MIT</bdi>)
                                         </span>
                                     </button>
                                 </div>
@@ -1705,7 +1731,7 @@ const TaskModal: React.FC<Props> = ({ isOpen, onClose, onSave, initialData, curr
                                             actualDuration: parseLocalizedInt(e.target.value, 0),
                                         })
                                     }
-                                    className="w-full bg-[var(--surface-elevated)] ring-1 ring-primary/25 rounded-2xl py-4 text-center font-black text-3xl text-primary outline-none focus:ring-2 focus:ring-primary transition tabular-nums"
+                                    className="w-full bg-[var(--surface-elevated)] ring-1 ring-primary/25 rounded-2xl py-4 text-center font-semibold text-3xl text-primary outline-none focus:ring-2 focus:ring-primary transition-colors tabular-nums"
                                     placeholder="0"
                                     dir="ltr"
                                 />

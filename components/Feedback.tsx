@@ -168,7 +168,7 @@ export const ConfirmModal = () => {
                         >
                             {confirmState.type === 'danger' ? <Trash2 size={26} /> : <Info size={26} />}
                         </div>
-                        <h3 id="confirm-modal-title" className="text-lg font-extrabold text-[var(--text-primary)] mb-2">
+                        <h3 id="confirm-modal-title" className="text-lg font-semibold text-[var(--text-primary)] mb-2">
                             {confirmState.title}
                         </h3>
                         <p id="confirm-modal-message" className="text-sm text-[var(--text-secondary)] leading-relaxed pretty-text">
@@ -248,17 +248,17 @@ export const LevelUpShowcase = () => {
                     >
                         <div className="w-20 h-20 rounded-[1.5rem] bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center mx-auto mb-5 relative">
                             <Sparkles size={34} aria-hidden="true" />
-                            <div className="absolute -bottom-2 -right-2 bg-amber-400 text-slate-950 font-black text-xs px-2.5 py-1 rounded-full border-2 border-[var(--surface-elevated)] tabular-nums">
+                            <div className="absolute -bottom-2 -right-2 bg-amber-400 text-slate-950 font-semibold text-xs px-2.5 py-1 rounded-full border-2 border-[var(--surface-elevated)] tabular-nums">
                                 سطح {toPersianNum(level)}
                             </div>
                         </div>
 
-                        <h2 id="levelup-title" className="text-xl font-extrabold text-[var(--text-primary)] mb-2 leading-snug">
+                        <h2 id="levelup-title" className="text-xl font-semibold text-[var(--text-primary)] mb-2 leading-snug">
                             صعود به سطح جدید
                         </h2>
                         <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
                             استمرار و تمرکزت نتیجه داد. اکنون به سطح{' '}
-                            <span className="font-extrabold text-[var(--md-primary)] tabular-nums">{toPersianNum(level)}</span>{' '}
+                            <span className="font-semibold text-[var(--md-primary)] tabular-nums">{toPersianNum(level)}</span>{' '}
                             رسیدی.
                         </p>
 

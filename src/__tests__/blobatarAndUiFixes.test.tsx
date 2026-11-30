@@ -50,7 +50,7 @@ describe('Gamified Blobatar Bot & Centerpiece Integration', () => {
             />
         );
         expect(screen.getByText(/شوالیه تمرکز/)).toBeInTheDocument();
-        expect(screen.getByText(/هم‌پای هوشمند/)).toBeInTheDocument();
+        expect(screen.getByText(/دستیار هوشمند پارسا/)).toBeInTheDocument();
         expect(screen.queryByText(/کار و پروژه/)).not.toBeInTheDocument();
     });
 });

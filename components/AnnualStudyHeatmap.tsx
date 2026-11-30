@@ -37,26 +37,29 @@ export const AnnualStudyHeatmap: React.FC = () => {
     );
 
     return (
-        <div className="deferred-section mt-6 pt-5 border-t border-gray-100 dark:border-gray-700/70 space-y-4">
+        <div className="deferred-section mt-6 pt-5 border-t border-[var(--border-subtle)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 className="text-sm font-black text-gray-800 dark:text-white flex items-center gap-2">
-                        <Calendar size={16} className="text-emerald-500" />
-                        نقشه پیوستگی ۵۲ هفته اخیر (بر اساس ساعت مبنای {String(cutoffHour).padStart(2, '0')}:۰۰ بامداد)
+                    <h3 className="text-sm font-semibold text-on-surface flex items-center gap-2">
+                        <Calendar size={16} strokeWidth={1.75} className="text-emerald-600 dark:text-emerald-400" />
+                        نقشه پیوستگی ۵۲ هفته اخیر (ساعت مبنای {formatToPersianDigits(String(cutoffHour).padStart(2, '0'))}:۰۰ بامداد)
                     </h3>
-                    <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                        {formatToPersianDigits(totalActiveDays)} روز فعال • مجموع {formatToPersianDigits(totalHours)} ساعت مطالعه ثبت‌شده
+                    <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5 tabular-nums">
+                        {formatToPersianDigits(totalActiveDays)} روز فعال · مجموع {formatToPersianDigits(totalHours)} ساعت مطالعه ثبت‌شده
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 text-xs font-black text-amber-700 dark:text-amber-300">
-                        <Flame size={15} className="text-amber-500" />
-                        استریک فعلی: {formatToPersianDigits(streakStats.currentStreak)} روز
+                <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)] tabular-nums">
+                    <div className="flex items-center gap-1.5 font-medium">
+                        <Flame size={14} strokeWidth={1.75} className="text-amber-500" />
+                        <span>استریک فعلی:</span>
+                        <span className="font-semibold text-on-surface">{formatToPersianDigits(streakStats.currentStreak)} روز</span>
                     </div>
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/40 text-xs font-black text-indigo-700 dark:text-indigo-300">
-                        <Trophy size={14} className="text-indigo-500" />
-                        رکورد: {formatToPersianDigits(streakStats.longestStreak)} روز
+                    <span className="text-[var(--border-strong)]" aria-hidden="true">|</span>
+                    <div className="flex items-center gap-1.5 font-medium">
+                        <Trophy size={14} strokeWidth={1.75} className="text-primary" />
+                        <span>رکورد:</span>
+                        <span className="font-semibold text-on-surface">{formatToPersianDigits(streakStats.longestStreak)} روز</span>
                     </div>
                 </div>
             </div>

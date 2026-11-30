@@ -14,7 +14,7 @@ import { ChatInput, ChatAttachmentPayload } from '../components/AIChat/ChatInput
 import { WelcomeScreen } from '../components/AIChat/WelcomeScreen';
 import { BlobatarBot } from '../components/ui/BlobatarBot';
 import { useOptionalFocus } from '../context/FocusContext';
-import { ChevronRight, ChevronDown, Check, X, Sparkles, History as HistoryIcon, Trash2, Plus, Loader2 } from 'lucide-react';
+import { ChevronRight, ChevronDown, Check, X, History as HistoryIcon, Trash2, Plus, Loader2 } from 'lucide-react';
 
 // --- TYPES (Internal) ---
 interface Message extends Omit<StoredChatMessage, 'pendingTasks'> {
@@ -490,7 +490,7 @@ ${calendarWindow}
             />
 
             {/* Chat Conversation Area */}
-            <section aria-label="ناحیه گفتگو" className="flex-1 flex flex-col h-full relative w-full transition-all duration-200 z-10 min-w-0">
+            <section aria-label="ناحیه گفتگو" className="flex-1 flex flex-col h-full relative w-full transition-colors duration-200 z-10 min-w-0">
                 {/* Opaque Semantic Header (Zero Glass-on-Glass) */}
                 <header
                     className={`px-3.5 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 z-20 ${
@@ -501,11 +501,11 @@ ${calendarWindow}
                         <button
                             type="button"
                             onClick={() => setIsSidebarOpen(true)}
-                            className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
+                            className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
                             title="تاریخچه گفتگوها"
                             aria-label="تاریخچه گفتگوها"
                         >
-                            <HistoryIcon size={19} />
+                            <HistoryIcon size={19} strokeWidth={1.75} />
                         </button>
 
                         {/* Model Selector */}
@@ -515,11 +515,11 @@ ${calendarWindow}
                                 onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
                                 aria-expanded={isModelDropdownOpen}
                                 aria-label="انتخاب مدل هوش مصنوعی"
-                                className="min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low text-primary hover:bg-surface-container transition border border-[var(--border-subtle)] cursor-pointer"
+                                className="min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low text-primary hover:bg-surface-container transition-colors border border-[var(--border-subtle)] cursor-pointer"
                             >
-                                <ChevronDown size={15} />
-                                <span className="text-xs font-bold">{currentModelObj.label}</span>
-                                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                                <ChevronDown size={15} strokeWidth={1.75} />
+                                <bdi dir="ltr" className="text-xs font-semibold">{currentModelObj.label}</bdi>
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />
                             </button>
 
                             {isModelDropdownOpen && (
@@ -534,9 +534,9 @@ ${calendarWindow}
                                             }}
                                             className="min-h-[40px] flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-surface-container text-start transition-colors text-xs cursor-pointer"
                                         >
-                                            <span className={selectedModel === m.id ? 'text-primary font-bold' : 'text-on-surface'}>
+                                            <bdi dir="ltr" className={selectedModel === m.id ? 'text-primary font-semibold' : 'text-on-surface'}>
                                                 {m.label}
-                                            </span>
+                                            </bdi>
                                             {selectedModel === m.id && <Check size={15} className="text-primary" />}
                                         </button>
                                     ))}

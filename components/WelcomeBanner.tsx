@@ -18,23 +18,23 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ visible, onDismiss
         <AnimatePresence>
             {visible && (
                 <motion.div
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative overflow-hidden squircle-lg bg-[var(--surface-elevated)] border border-[var(--border-subtle)] p-4 sm:p-5 shadow-xs"
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative overflow-hidden rounded-2xl bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] p-4 sm:p-5"
                 >
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 squircle-sm bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                <BrandLogo size={21} />
+                            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                <BrandLogo size={20} />
                             </div>
                             <div className="min-w-0">
-                                <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
-                                    شروع سریع فضای کار ParsaPlan
+                                <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
+                                    شروع سریع با <bdi dir="ltr">ParsaPlan</bdi>
                                 </h2>
                                 <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                                    برنامه‌های روزانه، تایم‌لاین ۲۴ ساعته و تمرکز عمیق را یکجا مدیریت کنید.
+                                    برنامه روزانه، تایم‌لاین ۲۴ ساعته و تایمر تمرکز را در یک فضا مدیریت کنید.
                                 </p>
                             </div>
                         </div>
@@ -42,24 +42,24 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ visible, onDismiss
                         <button
                             type="button"
                             onClick={onDismiss}
-                            aria-label="بستن پیام خوش‌آمدگویی"
-                            className="w-10 h-10 -mt-1 -ms-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-surface-container transition shrink-0"
+                            aria-label="بستن پیام راهنما"
+                            className="w-9 h-9 -mt-1 -ms-1 flex items-center justify-center rounded-lg text-[var(--text-tertiary)] hover:bg-[var(--bg-surface-2)] transition-colors shrink-0 cursor-pointer"
                         >
-                            <X size={17} />
+                            <X size={16} strokeWidth={1.5} />
                         </button>
                     </div>
 
-                    <div className="mt-3.5 flex flex-col sm:flex-row gap-2">
+                    <div className="mt-4 flex flex-col sm:flex-row gap-2">
                         <button
                             type="button"
                             onClick={() => {
                                 setIsAiPanelOpen(true);
                                 onDismiss();
                             }}
-                            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 min-h-[44px] bg-primary text-on-primary rounded-xl font-bold text-xs hover:opacity-95 active:scale-[0.98] transition cursor-pointer"
+                            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 min-h-[40px] bg-primary text-on-primary rounded-xl font-medium text-xs hover:opacity-95 transition-opacity cursor-pointer"
                         >
-                            <MessageSquare size={15} aria-hidden="true" />
-                            <span>ساخت برنامه با هوش مصنوعی</span>
+                            <MessageSquare size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>چیدن برنامه با دستیار</span>
                         </button>
                         <button
                             type="button"
@@ -67,10 +67,10 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ visible, onDismiss
                                 navigate('/planner');
                                 onDismiss();
                             }}
-                            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 min-h-[44px] bg-surface-container-low dark:bg-slate-800 text-[var(--text-primary)] rounded-xl font-bold text-xs border border-[var(--border-subtle)] hover:bg-surface-container active:scale-[0.98] transition cursor-pointer"
+                            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 min-h-[40px] bg-[var(--bg-surface-2)] text-[var(--text-primary)] rounded-xl font-medium text-xs border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
                         >
-                            <Plus size={15} aria-hidden="true" />
-                            <span>برنامه‌ریزی در تایم‌لاین</span>
+                            <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>باز کردن تایم‌لاین</span>
                         </button>
                     </div>
                 </motion.div>

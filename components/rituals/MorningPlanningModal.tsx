@@ -40,7 +40,7 @@ export const MorningPlanningModal: React.FC = () => {
 
     const handleToggleMit = (taskId: string, currentlyMit?: boolean) => {
         if (!currentlyMit && mitCount >= 3) {
-            showToast('حداکثر ۳ اولویت طلایی (MIT) برای هر روز توصیه می‌شود!', 'warning');
+            showToast('حداکثر ۳ اولویت طلایی (MIT) برای هر روز توصیه می‌شود', 'warning');
             return;
         }
         toggleTaskMIT(taskId);
@@ -60,11 +60,11 @@ export const MorningPlanningModal: React.FC = () => {
                 {/* Calm Native Header (Banner Blindness + Continuity) */}
                 <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 squircle-sm bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <Sunrise size={22} aria-hidden="true" />
+                        <div className="w-10 h-10 squircle-sm bg-surface-container border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
+                            <Sunrise size={20} strokeWidth={1.75} aria-hidden="true" />
                         </div>
                         <div>
-                            <h2 id="morning-planning-title" className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
+                            <h2 id="morning-planning-title" className="text-base sm:text-lg font-semibold text-[var(--text-primary)]">
                                 آیین شروع صبح و انتخاب ۳ اولویت طلایی
                             </h2>
                             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{getFullShamsiDate(todayLogical)}</p>
@@ -74,9 +74,9 @@ export const MorningPlanningModal: React.FC = () => {
                         type="button"
                         onClick={() => setMorningModalOpen(false)}
                         aria-label="بستن"
-                        className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
                     >
-                        <X size={20} aria-hidden="true" />
+                        <X size={19} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -86,16 +86,16 @@ export const MorningPlanningModal: React.FC = () => {
                     <div
                         className={`p-4 rounded-2xl border ${
                             isOverloaded
-                                ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/50'
-                                : 'bg-sky-50 dark:bg-sky-950/20 border-sky-200 dark:border-sky-800/40'
+                                ? 'bg-rose-500/8 border-rose-500/30'
+                                : 'bg-surface-container-low border-[var(--border-subtle)]'
                         }`}
                     >
-                        <div className="flex items-center justify-between text-xs font-black mb-2">
-                            <span className="flex items-center gap-1.5 text-gray-800 dark:text-gray-100">
-                                {isOverloaded && <AlertTriangle size={15} className="text-rose-500" aria-hidden="true" />}
+                        <div className="flex items-center justify-between text-xs font-semibold mb-2">
+                            <span className="flex items-center gap-1.5 text-on-surface">
+                                {isOverloaded && <AlertTriangle size={15} strokeWidth={1.75} className="text-rose-500" aria-hidden="true" />}
                                 ظرفیت برنامه‌ریزی امروز
                             </span>
-                            <span className={isOverloaded ? 'text-rose-600 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-300'}>
+                            <span className={`tabular-nums ${isOverloaded ? 'text-rose-600 dark:text-rose-400' : 'text-primary'}`}>
                                 {formatToPersianDigits(totalPlannedMinutes)} / {formatToPersianDigits(dailyCapacity)} دقیقه
                             </span>
                         </div>
@@ -105,15 +105,15 @@ export const MorningPlanningModal: React.FC = () => {
                             aria-valuenow={capacityRatio}
                             aria-valuemin={0}
                             aria-valuemax={100}
-                            className="h-2.5 rounded-full bg-white dark:bg-gray-800 overflow-hidden"
+                            className="h-2 rounded-full bg-surface-container overflow-hidden"
                         >
                             <div
-                                className={`h-full transition-all duration-500 ${isOverloaded ? 'bg-rose-500' : 'bg-indigo-600'}`}
+                                className={`h-full transition-[width] duration-300 ${isOverloaded ? 'bg-rose-500' : 'bg-primary'}`}
                                 style={{ width: `${capacityRatio}%` }}
                             />
                         </div>
                         {isOverloaded && (
-                            <p className="text-[11px] text-rose-600 dark:text-rose-300 font-bold mt-2">
+                            <p className="text-[11px] text-rose-600 dark:text-rose-300 font-medium mt-2">
                                 حجم تسک‌های امروز از ظرفیت هدف روزانه شما بیشتر است؛ ۳ تسک کلیدی را ستاره‌دار کنید و بقیه را در صورت نیاز جابه‌جا کنید.
                             </p>
                         )}
@@ -122,14 +122,14 @@ export const MorningPlanningModal: React.FC = () => {
                     {/* Today tasks MIT selection */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-xs font-black text-gray-700 dark:text-gray-200">
+                            <h3 className="text-xs font-semibold text-on-surface tabular-nums">
                                 تسک‌های امروز ({formatToPersianDigits(todayTasks.length)}) — انتخاب ستاره MIT ({formatToPersianDigits(mitCount)}/۳)
                             </h3>
                         </div>
 
                         {todayTasks.length === 0 ? (
-                            <div className="text-center py-8 bg-gray-50 dark:bg-gray-800/60 rounded-2xl text-xs text-[var(--text-tertiary)] font-bold">
-                                برای امروز تسک معلقی ثبت نشده است! می‌توانید از بخش تخلیه ذهن یا برنامه دروس اضافه کنید.
+                            <div className="text-center py-8 bg-surface-container-low border border-[var(--border-subtle)] rounded-2xl text-xs text-[var(--text-secondary)] font-medium">
+                                برای امروز تسک معلقی ثبت نشده است. می‌توانید از بخش تخلیه ذهن یا برنامه دروس اضافه کنید.
                             </div>
                         ) : (
                             <div className="space-y-2">
@@ -138,21 +138,21 @@ export const MorningPlanningModal: React.FC = () => {
                                     return (
                                         <div
                                             key={t.id}
-                                            className={`flex items-center justify-between p-3 rounded-2xl border transition ${
+                                            className={`flex items-center justify-between p-3 rounded-2xl border transition-colors ${
                                                 t.isMIT
-                                                    ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/50'
-                                                    : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'
+                                                    ? 'bg-amber-500/8 border-amber-500/35'
+                                                    : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)]'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0">
                                                 <span className="text-lg">{st.icon}</span>
                                                 <div className="min-w-0">
-                                                    <div className="text-xs font-black text-gray-800 dark:text-white truncate">
+                                                    <div className="text-xs font-semibold text-on-surface truncate">
                                                         {t.topic}
                                                     </div>
-                                                    <div className="text-[11px] text-[var(--text-tertiary)]">
-                                                        {t.subject} • {formatToPersianDigits(t.durationMinutes ?? 60)} دقیقه
-                                                        {t.startTime ? ` • ساعت ${t.startTime}` : ''}
+                                                    <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                                                        {t.subject} · {formatToPersianDigits(t.durationMinutes ?? 60)} دقیقه
+                                                        {t.startTime ? ` · ساعت ${t.startTime}` : ''}
                                                     </div>
                                                 </div>
                                             </div>
@@ -161,10 +161,10 @@ export const MorningPlanningModal: React.FC = () => {
                                                 onClick={() => handleToggleMit(t.id, t.isMIT)}
                                                 aria-pressed={Boolean(t.isMIT)}
                                                 aria-label={t.isMIT ? `حذف «${t.topic}» از اولویت طلایی` : `انتخاب «${t.topic}» به عنوان اولویت طلایی`}
-                                                className={`p-2 rounded-xl transition ${
+                                                className={`p-2 rounded-xl transition-colors cursor-pointer ${
                                                     t.isMIT
-                                                        ? 'bg-amber-400 text-amber-950 shadow-sm'
-                                                        : 'bg-gray-100 dark:bg-gray-700 text-[var(--text-tertiary)] hover:text-amber-500'
+                                                        ? 'bg-amber-500 text-white'
+                                                        : 'bg-surface-container text-[var(--text-tertiary)] hover:text-amber-500'
                                                 }`}
                                                 title="انتخاب به عنوان اولویت طلایی"
                                             >
@@ -180,7 +180,7 @@ export const MorningPlanningModal: React.FC = () => {
                     {/* Overdue quick pull */}
                     {overdueTasks.length > 0 && (
                         <div>
-                            <h3 className="text-xs font-black text-amber-600 dark:text-amber-400 mb-2">
+                            <h3 className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-2">
                                 تسک‌های جاافتاده روزهای قبل (برای آوردن به امروز کلیک کنید)
                             </h3>
                             <div className="flex flex-wrap gap-2">
@@ -192,7 +192,7 @@ export const MorningPlanningModal: React.FC = () => {
                                             moveTaskToDate(t.id, todayLogical);
                                             showToast(`«${t.topic}» به امروز منتقل شد.`, 'success');
                                         }}
-                                        className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 transition"
+                                        className="text-[11px] font-medium px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-200 border border-amber-500/25 hover:bg-amber-500/15 transition-colors cursor-pointer"
                                     >
                                         + {t.subject}: {t.topic}
                                     </button>
@@ -203,13 +203,13 @@ export const MorningPlanningModal: React.FC = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 flex items-center justify-between gap-3">
+                <div className="p-4 border-t border-[var(--border-subtle)] bg-surface-container-low flex items-center justify-between gap-3">
                     <button
                         type="button"
                         onClick={() => setMorningModalOpen(false)}
-                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs font-bold border border-gray-200 dark:border-gray-700 flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-xl bg-[var(--surface-elevated)] text-on-surface text-xs font-medium border border-[var(--border-subtle)] flex items-center gap-1.5 cursor-pointer"
                     >
-                        <CheckCircle2 size={15} /> آماده شروعم
+                        <CheckCircle2 size={15} strokeWidth={1.75} /> آماده شروعم
                     </button>
 
                     {firstMit && (
@@ -219,7 +219,7 @@ export const MorningPlanningModal: React.FC = () => {
                                 setMorningModalOpen(false);
                                 startFocusForTask(firstMit);
                             }}
-                            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-md transition"
+                            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-primary hover:brightness-110 text-on-primary text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
                         >
                             <Play size={15} fill="currentColor" />
                             شروع تمرکز روی «{firstMit.topic}»

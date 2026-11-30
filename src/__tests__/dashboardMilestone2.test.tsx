@@ -108,8 +108,8 @@ describe('Milestone 2 - Dashboard Restructuring Acceptance Tests', () => {
     it('R2.1: Merges deep focus card with greeting into Hero Bento Banner', () => {
         renderDashboard();
 
-        // Greeting and concise stat cards
-        expect(screen.getAllByText(/(صبح بخیر|ظهر بخیر|عصر بخیر|شب بخیر)، کاربر تست/).length).toBeGreaterThanOrEqual(1);
+        // Contextual title and concise stat cards
+        expect(screen.getAllByText(/برنامه امروز/).length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('تمرکز عمیق')).toBeInTheDocument();
         expect(screen.getByText('پیشرفت تسک‌ها')).toBeInTheDocument();
 

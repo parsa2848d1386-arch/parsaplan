@@ -50,12 +50,12 @@ const WeeklyView = () => {
     }, [activeIso, weekOffset]);
 
     return (
-        <div className="bg-white dark:bg-gray-800 rounded-[2.5rem] p-5 shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <div className="bg-[var(--surface-elevated)] rounded-[24px] p-5 shadow-xs border border-[var(--border-subtle)] overflow-hidden">
             <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-                <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-                    <Calendar size={20} />
+                <div className="flex items-center gap-2 text-on-surface">
+                    <Calendar size={18} strokeWidth={1.75} className="text-primary" />
                     <div>
-                        <h2 className="font-bold text-sm md:text-base">
+                        <h2 className="font-semibold text-sm md:text-base">
                             نمای هفته ({weekDays[0].dateShamsi} تا {weekDays[6].dateShamsi})
                         </h2>
                     </div>
@@ -66,7 +66,7 @@ const WeeklyView = () => {
                         <button
                             type="button"
                             onClick={() => setWeekOffset(0)}
-                            className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 text-xs font-black transition"
+                            className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                             هفته جاری
                         </button>
@@ -75,7 +75,7 @@ const WeeklyView = () => {
                         type="button"
                         onClick={() => setWeekOffset((w) => w - 1)}
                         aria-label="هفته قبل"
-                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-gray-600 dark:text-gray-200 transition"
+                        className="p-2 rounded-xl bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] text-[var(--text-secondary)] hover:text-on-surface transition-colors cursor-pointer"
                     >
                         <ChevronRight size={16} />
                     </button>
@@ -83,7 +83,7 @@ const WeeklyView = () => {
                         type="button"
                         onClick={() => setWeekOffset((w) => w + 1)}
                         aria-label="هفته بعد"
-                        className="p-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-gray-600 dark:text-gray-200 transition"
+                        className="p-2 rounded-xl bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-3)] text-[var(--text-secondary)] hover:text-on-surface transition-colors cursor-pointer"
                     >
                         <ChevronLeft size={16} />
                     </button>
@@ -101,28 +101,28 @@ const WeeklyView = () => {
                             id={`day-element-${day.dateIso}`}
                             className={`min-w-[240px] sm:min-w-[200px] md:min-w-[220px] lg:min-w-0 lg:flex-1 p-3 rounded-2xl border ${
                                 day.isToday
-                                    ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/30 ring-1 ring-indigo-200 dark:ring-indigo-500/30'
+                                    ? 'bg-primary/6 border-primary/30'
                                     : day.isSelected
-                                      ? 'bg-slate-50 dark:bg-gray-800/80 border-indigo-200/70 dark:border-indigo-700/50'
-                                      : 'bg-gray-50 dark:bg-gray-800 border-gray-100 dark:border-gray-700'
-                            } flex flex-col gap-2 snap-center transition-all duration-300`}
+                                      ? 'bg-[var(--bg-surface-2)] border-primary/25'
+                                      : 'bg-[var(--bg-surface-2)]/60 border-[var(--border-subtle)]'
+                            } flex flex-col gap-2 snap-center transition-colors`}
                         >
-                            <div className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-2">
+                            <div className="flex justify-between items-center border-b border-[var(--border-subtle)] pb-2">
                                 <div className="flex items-center gap-1.5">
                                     <span
-                                        className={`text-xs font-black ${
-                                            day.isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-700 dark:text-gray-200'
+                                        className={`text-xs font-semibold ${
+                                            day.isToday ? 'text-primary' : 'text-on-surface'
                                         }`}
                                     >
                                         {day.weekdayName}
                                     </span>
                                     {day.isToday && (
-                                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-indigo-600 text-white font-black">
-                                            امروز
+                                        <span className="text-[11px] text-primary font-medium">
+                                            · امروز
                                         </span>
                                     )}
                                 </div>
-                                <span className="text-[11px] font-bold text-[var(--text-tertiary)]">{day.dateShamsi}</span>
+                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] tabular-nums">{day.dateShamsi}</span>
                             </div>
 
                             <div className="flex-1 space-y-1.5 min-h-[140px] max-h-[200px] overflow-y-auto custom-scrollbar pe-1">

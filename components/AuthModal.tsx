@@ -5,7 +5,7 @@ import {
     EyeOff,
     LogIn,
     UserPlus,
-    Sparkles,
+    User,
     Ghost,
     CloudOff,
     X,
@@ -359,48 +359,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                 transition={TRANSITION_SHAKE}
             >
             {/* Brand Header */}
-            <div
-                className={`relative overflow-hidden transition-colors duration-300 ${
-                    isLogin ? 'bg-indigo-600' : 'bg-violet-600'
-                }`}
-            >
+            <div className="relative overflow-hidden bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)]">
                 <button
                     type="button"
                     onClick={onClose}
                     disabled={isBusy}
                     aria-label="بستن پنجره ورود"
-                    className="absolute top-3 left-3 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white transition disabled:opacity-50 cursor-pointer"
+                    className="absolute top-3 left-3 z-20 w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                    <X size={18} />
+                    <X size={18} strokeWidth={1.75} />
                 </button>
 
                 <div className="relative flex items-center justify-between px-6 pt-6 pb-4">
                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <div className="w-7 h-7 bg-white/20 rounded-xl flex items-center justify-center">
-                                {isLogin ? (
-                                    <LogIn size={14} className="text-white" aria-hidden="true" />
-                                ) : (
-                                    <UserPlus size={14} className="text-white" aria-hidden="true" />
-                                )}
-                            </div>
-                            <span className="text-white/90 text-xs font-semibold">
-                                {isResetMode ? 'بازیابی رمز عبور' : isLogin ? 'خوش اومدی!' : 'عضویت ابری'}
+                        <div className="flex items-center gap-2 mb-1.5">
+                            <span className="text-[var(--text-secondary)] text-xs font-medium">
+                                {isResetMode ? 'بازیابی رمز عبور' : isLogin ? 'حساب کاربری' : 'عضویت ابری'}
                             </span>
                         </div>
-                        <h2 className="text-2xl font-black text-white leading-tight">
-                            {isResetMode ? 'بازیابی حساب' : isLogin ? 'ورود به' : 'ثبت‌نام در'}
-                            <br />
-                            <bdi className="text-white/95">ParsaPlan</bdi>
+                        <h2 className="text-xl font-semibold text-on-surface leading-tight">
+                            {isResetMode ? 'بازیابی حساب' : isLogin ? 'ورود به' : 'ثبت‌نام در'}{' '}
+                            <bdi dir="ltr" className="text-primary">ParsaPlan</bdi>
                         </h2>
                     </div>
-                    <div className="w-24 h-24 -mt-2 -mb-2 flex-shrink-0">
+                    <div className="w-20 h-20 -mt-1 -mb-1 flex-shrink-0">
                         <StudentIllustration mode={mode} />
                     </div>
                 </div>
 
                 {/* Accessible Tab Switcher */}
-                <div className="mx-5 mb-5">
+                <div className="mx-5 mb-4">
                     <div
                         role="tablist"
                         aria-label="حالت احراز هویت"
@@ -410,7 +398,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                                 switchMode(isLogin ? 'register' : 'login');
                             }
                         }}
-                        className="bg-white/15 rounded-2xl p-1 flex gap-1"
+                        className="bg-surface-container rounded-xl p-1 flex gap-1 border border-[var(--border-subtle)]"
                     >
                         <button
                             type="button"
@@ -418,13 +406,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             aria-selected={isLogin}
                             onClick={() => switchMode('login')}
                             disabled={isBusy}
-                            className={`flex-1 min-h-[42px] flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            className={`flex-1 min-h-[40px] flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                                 isLogin
-                                    ? 'bg-white text-indigo-700 shadow-sm'
-                                    : 'text-white/90 hover:text-white hover:bg-white/10'
+                                    ? 'bg-[var(--surface-elevated)] text-primary shadow-xs'
+                                    : 'text-[var(--text-secondary)] hover:text-on-surface'
                             }`}
                         >
-                            <LogIn size={13} aria-hidden="true" /> ورود
+                            <LogIn size={13} strokeWidth={1.75} aria-hidden="true" /> ورود
                         </button>
                         <button
                             type="button"
@@ -432,13 +420,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             aria-selected={!isLogin}
                             onClick={() => switchMode('register')}
                             disabled={isBusy}
-                            className={`flex-1 min-h-[42px] flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            className={`flex-1 min-h-[40px] flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                                 !isLogin
-                                    ? 'bg-white text-violet-700 shadow-sm'
-                                    : 'text-white/90 hover:text-white hover:bg-white/10'
+                                    ? 'bg-[var(--surface-elevated)] text-primary shadow-xs'
+                                    : 'text-[var(--text-secondary)] hover:text-on-surface'
                             }`}
                         >
-                            <UserPlus size={13} aria-hidden="true" /> ثبت‌نام
+                            <UserPlus size={13} strokeWidth={1.75} aria-hidden="true" /> ثبت‌نام
                         </button>
                     </div>
                 </div>
@@ -575,13 +563,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                         <button
                             type="submit"
                             disabled={isBusy}
-                            className="w-full min-h-[48px] py-3 rounded-2xl bg-primary hover:brightness-110 text-on-primary font-black text-sm shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
+                            className="w-full min-h-[48px] py-3 rounded-xl bg-primary hover:brightness-110 text-on-primary font-semibold text-sm shadow-xs active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
                         >
                             {loadingAction === 'login' ? (
                                 <LoadingSpinnerInline />
                             ) : (
                                 <>
-                                    <LogIn size={16} aria-hidden="true" /> ورود به حساب
+                                    <LogIn size={16} strokeWidth={1.75} aria-hidden="true" /> ورود به حساب
                                 </>
                             )}
                         </button>
@@ -598,7 +586,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             autoFocusField
                             error={regErr.displayName?.message}
                             register={regRegister('displayName')}
-                            rightIcon={<Sparkles size={15} />}
+                            rightIcon={<User size={15} strokeWidth={1.75} />}
                         />
                         <FloatingInput
                             id="reg-user"
@@ -612,7 +600,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             autoCorrect="off"
                             error={regErr.username?.message}
                             register={regRegister('username')}
-                            rightIcon={<Mail size={15} />}
+                            rightIcon={<Mail size={15} strokeWidth={1.75} />}
                         />
                         <FloatingInput
                             id="reg-pass"
@@ -624,14 +612,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                             spellCheck={false}
                             error={regErr.password?.message}
                             register={regRegister('password')}
-                            rightIcon={<KeyRound size={15} />}
+                            rightIcon={<KeyRound size={15} strokeWidth={1.75} />}
                             leftSlot={
                                 <button
                                     type="button"
                                     onClick={() => setShowPass(!showPass)}
                                     aria-label={showPass ? 'مخفی کردن رمز' : 'نمایش رمز'}
                                     aria-pressed={showPass}
-                                    className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface transition cursor-pointer"
+                                    className="w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-on-surface transition-colors cursor-pointer"
                                 >
                                     {showPass ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                                 </button>
@@ -640,13 +628,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                         <button
                             type="submit"
                             disabled={isBusy}
-                            className="w-full min-h-[48px] py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2 mt-1 disabled:opacity-70 cursor-pointer"
+                            className="w-full min-h-[48px] py-3 rounded-xl bg-primary hover:brightness-110 text-on-primary font-semibold text-sm shadow-xs active:scale-[0.98] transition flex items-center justify-center gap-2 mt-1 disabled:opacity-70 cursor-pointer"
                         >
                             {loadingAction === 'register' ? (
                                 <LoadingSpinnerInline />
                             ) : (
                                 <>
-                                    <Sparkles size={16} aria-hidden="true" /> ساخت حساب کاربری
+                                    <UserPlus size={16} strokeWidth={1.75} aria-hidden="true" /> ساخت حساب کاربری
                                 </>
                             )}
                         </button>
@@ -688,14 +676,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
 
                 {/* Footer */}
                 <p className="text-center text-xs text-[var(--text-secondary)] pt-1">
-                    {isLogin ? 'حساب نداری؟ ' : 'حساب داری؟ '}
+                    {isLogin ? 'حساب ندارید؟ ' : 'حساب دارید؟ '}
                     <button
                         type="button"
                         onClick={() => switchMode(isLogin ? 'register' : 'login')}
                         disabled={isBusy}
-                        className="font-extrabold underline-offset-2 underline text-primary cursor-pointer px-1 py-1"
+                        className="font-semibold underline-offset-2 underline text-primary cursor-pointer px-1 py-1"
                     >
-                        {isLogin ? 'ثبت‌نام کن' : 'وارد شو'}
+                        {isLogin ? 'ثبت‌نام کنید' : 'وارد شوید'}
                     </button>
                 </p>
             </div>

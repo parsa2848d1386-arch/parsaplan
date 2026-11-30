@@ -154,20 +154,17 @@ export const BlobatarStudio: React.FC = () => {
                         streak={streakStats?.currentStreak ?? 0}
                         interactiveGaze
                         showLevelBadge
-                        showAura
                     />
 
                     <div className="space-y-1">
-                        <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                            <span className="text-sm font-black text-on-surface">{effectiveSeed}</span>
-                            <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-bold bg-gradient-to-l ${rank.badgeBg}`}
-                            >
+                        <div className="flex items-center justify-center gap-2 flex-wrap">
+                            <span className="text-sm font-semibold text-on-surface">{effectiveSeed}</span>
+                            <span className="text-[11px] font-medium text-[var(--text-secondary)]">
                                 {rank.title}
                             </span>
                         </div>
                         <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                            سطح {formatToPersianDigits(level)} • {formatToPersianDigits(xp)} XP • زنجیره{' '}
+                            سطح {formatToPersianDigits(level)} · <bdi dir="ltr">{formatToPersianDigits(xp)} XP</bdi> · زنجیره{' '}
                             {formatToPersianDigits(streakStats?.currentStreak ?? 0)} روز
                         </p>
                         <p className="text-[11px] font-mono text-[var(--text-tertiary)] truncate max-w-[230px]" dir="ltr">

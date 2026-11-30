@@ -1,8 +1,18 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, LayoutGroup, useReducedMotion, useDragControls, PanInfo } from 'framer-motion';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import {
+    motion,
+    AnimatePresence,
+    LayoutGroup,
+    useReducedMotion,
+    useDragControls,
+    useMotionValue,
+    useTransform,
+    animate,
+    PanInfo,
+} from 'framer-motion';
 import {
     Home, CalendarClock, BookOpen, Settings, BarChart2, Trophy,
     Search, X, LogIn, LogOut, Sparkles,
@@ -28,8 +38,9 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { haptics } from '../utils/haptics';
-import { SPRING_SHEET, SPRING_SNAPPY } from '../utils/motionPresets';
+import { SPRING_SHEET, SPRING_SNAPPY, resolveSheetDetent } from '../utils/motionPresets';
 import { prefetchRoute, prefetchCoreRoutesOnIdle } from '../utils/routePrefetch';
+import { NativeEdgeBackSwipe } from './ui/NativeEdgeBackSwipe';
 
 const PAGE_TITLES: Record<string, { title: string; shortTitle?: string; breadcrumb: string; isSubRoute?: boolean }> = {
     '/': { title: 'داشبورد', breadcrumb: 'داشبورد' },
@@ -45,12 +56,35 @@ const PAGE_TITLES: Record<string, { title: string; shortTitle?: string; breadcru
 const Layout = () => {
     const prefersReducedMotion = useReducedMotion();
     const aiDragControls = useDragControls();
+    const aiSheetY = useMotionValue(0);
+    const aiBackdropOpacity = useTransform(aiSheetY, [0, 480], [1, 0]);
+    const isAiDismissingRef = useRef(false);
     useProactiveAI();
     useBioperformance();
 
     const location = useLocation();
     const navigate = useNavigate();
+    const navigationType = useNavigationType();
     const isMobile = useMediaQuery('(max-width: 767px)');
+
+    // Track in-app navigation stack so interactive edge-back swipe knows when back navigation is available
+    const navHistoryStackRef = useRef<string[]>([location.pathname]);
+    const [navHistoryDepth, setNavHistoryDepth] = useState(1);
+
+    useEffect(() => {
+        const stack = navHistoryStackRef.current;
+        const top = stack[stack.length - 1];
+        if (navigationType === 'POP') {
+            if (stack.length > 1) {
+                stack.pop();
+            }
+        } else if (navigationType === 'REPLACE') {
+            stack[stack.length - 1] = location.pathname;
+        } else if (top !== location.pathname) {
+            stack.push(location.pathname);
+        }
+        setNavHistoryDepth(stack.length);
+    }, [location.pathname, navigationType]);
 
     const {
         darkMode, level, xp, currentLevelXp, xpForNextLevel, streakStats,
@@ -135,6 +169,16 @@ const Layout = () => {
     // Connect full-screen mobile AI drawer to browser Back button (Baymard 2026)
     const closeAiDrawer = useCallback(() => setIsAiPanelOpen(false), [setIsAiPanelOpen]);
     useOverlayHistory(isMobile && isAiPanelOpen, closeAiDrawer, 'ai-drawer');
+
+    useEffect(() => {
+        if (!isAiPanelOpen) {
+            isAiDismissingRef.current = false;
+            aiSheetY.set(0);
+        } else {
+            isAiDismissingRef.current = false;
+            aiSheetY.set(0);
+        }
+    }, [isAiPanelOpen, aiSheetY]);
 
     const streakCount = streakStats?.currentStreak ?? 0;
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -222,13 +266,68 @@ const Layout = () => {
         }
     };
 
-    const handleMobileBack = () => {
-        if (window.history.length > 1) {
+    const scrollCurrentViewToTop = useCallback(() => {
+        const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+        const mainEl = document.getElementById('main-content');
+        let didScroll = false;
+
+        if (mainEl) {
+            if (mainEl.scrollTop > 0) {
+                didScroll = true;
+            }
+            if (typeof mainEl.scrollTo === 'function') {
+                mainEl.scrollTo({ top: 0, behavior });
+            } else {
+                mainEl.scrollTop = 0;
+            }
+
+            const nestedScrollables = mainEl.querySelectorAll<HTMLElement>(
+                '[data-scroll-top-target="true"], .overflow-y-auto'
+            );
+            nestedScrollables.forEach((el) => {
+                if (el.scrollTop > 0) {
+                    didScroll = true;
+                    if (typeof el.scrollTo === 'function') {
+                        el.scrollTo({ top: 0, behavior });
+                    } else {
+                        el.scrollTop = 0;
+                    }
+                }
+            });
+        }
+
+        if (typeof window !== 'undefined' && window.scrollY > 0) {
+            didScroll = true;
+            if (typeof window.scrollTo === 'function') {
+                window.scrollTo({ top: 0, behavior });
+            }
+        }
+
+        lastScrollTopRef.current = 0;
+        expandBottomNav();
+        if (didScroll) {
+            haptics.light();
+        } else {
+            haptics.selection();
+        }
+    }, [prefersReducedMotion, expandBottomNav]);
+
+    const handleMobileBack = useCallback(() => {
+        if (isAiPanelOpen) {
+            setIsAiPanelOpen(false);
+            return;
+        }
+        if (navHistoryDepth > 1 || window.history.length > 1) {
             navigate(-1);
         } else {
             navigate('/');
         }
-    };
+    }, [isAiPanelOpen, setIsAiPanelOpen, navHistoryDepth, navigate]);
+
+    const canEdgeSwipeBack =
+        isMobile &&
+        !isAiPanelOpen &&
+        (currentPage.isSubRoute || location.pathname !== '/' || navHistoryDepth > 1);
 
     return (
         <div data-color-scheme={darkMode ? 'dark' : 'light'} data-dynamic-island-host="true">
@@ -289,10 +388,10 @@ const Layout = () => {
                             </motion.button>
                             {!sidebarCollapsed && (
                                 <div className="flex flex-col min-w-0 pe-2 leading-tight overflow-hidden">
-                                    <span className="font-headline-md text-[14px] text-on-surface dark:text-white font-extrabold truncate">
+                                    <span className="text-[14px] text-[var(--text-primary)] font-semibold truncate">
                                         پارساپلان
                                     </span>
-                                    <span className="text-[10.5px] text-[var(--text-secondary)] font-semibold tabular-nums truncate">
+                                    <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums truncate">
                                         هدف امروز · {dailyGoalLabel}
                                     </span>
                                 </div>
@@ -312,21 +411,32 @@ const Layout = () => {
                             >
                                 {mainNavItems.map((item) => {
                                     const tipId = `sidebar-tip-${item.to === '/' ? 'home' : item.to.slice(1)}`;
+                                    const isSidebarItemActive =
+                                        item.to === '/'
+                                            ? location.pathname === '/'
+                                            : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
                                     return (
                                     <NavLink
                                         key={item.to}
                                         to={item.to}
                                         end={item.to === '/'}
                                         aria-describedby={sidebarCollapsed ? tipId : undefined}
-                                        onClick={() => haptics.selection()}
+                                        onClick={(e) => {
+                                            if (isSidebarItemActive) {
+                                                e.preventDefault();
+                                                scrollCurrentViewToTop();
+                                                return;
+                                            }
+                                            haptics.selection();
+                                        }}
                                         onMouseEnter={() => prefetchRoute(item.to)}
                                         onFocus={() => prefetchRoute(item.to)}
                                         title={sidebarCollapsed ? item.label : undefined}
                                         className={({ isActive }) =>
-                                            `group relative flex items-center w-full h-[38px] rounded-full transition-colors duration-150 active:scale-[0.97] text-[12.5px] ${
+                                            `group relative flex items-center w-full h-[38px] rounded-full transition-colors duration-150 active:scale-[0.97] text-[13px] ${
                                                 isActive
-                                                    ? 'text-on-primary-fixed font-extrabold'
-                                                    : 'text-on-surface/75 dark:text-slate-300 hover:bg-white/45 dark:hover:bg-white/8 hover:text-on-surface dark:hover:text-white font-medium'
+                                                    ? 'text-on-primary-fixed font-semibold'
+                                                    : 'text-[var(--text-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] font-medium'
                                             }`
                                         }
                                     >
@@ -341,14 +451,13 @@ const Layout = () => {
                                                                 : { type: 'spring', stiffness: 360, damping: 24, mass: 0.85 }
                                                         }
                                                         aria-hidden="true"
-                                                        className="absolute inset-0 rounded-full bg-primary-fixed/85 dark:bg-[#2a2f6c]/90 shadow-xs ring-1 ring-primary/20 dark:ring-primary/40"
+                                                        className="absolute inset-0 rounded-full bg-primary-fixed dark:bg-primary-fixed/90 ring-1 ring-primary/15"
                                                     />
                                                 )}
                                                 <span className="relative z-10 w-[42px] h-[38px] flex items-center justify-center shrink-0">
                                                     <item.icon
-                                                        size={isActive ? 18 : 17}
-                                                        strokeWidth={isActive ? 2.3 : 1.85}
-                                                        className="transition-transform duration-200 group-hover:scale-105"
+                                                        size={17}
+                                                        strokeWidth={isActive ? 1.9 : 1.5}
                                                         aria-hidden="true"
                                                     />
                                                 </span>
@@ -360,7 +469,7 @@ const Layout = () => {
                                                     <span
                                                         id={tipId}
                                                         role="tooltip"
-                                                        className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-bold text-on-surface dark:text-white whitespace-nowrap z-50 shadow-lg"
+                                                        className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap z-50"
                                                     >
                                                         {item.label}
                                                     </span>
@@ -374,47 +483,46 @@ const Layout = () => {
                         </LayoutGroup>
                     </div>
 
-                    {/* Separate Floating AI Assistant Orb / Pill — Fixed 50px height in both states to keep vertical center invariant */}
+                    {/* Separate Floating AI Assistant Orb / Pill — Fixed 50px height in both states */}
                     <motion.button
                         type="button"
                         onClick={handleToggleAiPanel}
                         onPointerEnter={() => prefetchRoute('/ai-chat')}
-                        animate={prefersReducedMotion ? undefined : { scale: isAiPanelOpen ? 1.03 : 1 }}
-                        whileHover={prefersReducedMotion ? undefined : { scale: 1.03 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                        whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
                         transition={SPRING_SNAPPY}
                         aria-label={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
                         aria-describedby={sidebarCollapsed ? 'sidebar-tip-ai' : undefined}
                         title={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
-                        className={`pointer-events-auto group relative shrink-0 h-[50px] rounded-full border flex items-center cursor-pointer transition-[width,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`pointer-events-auto group relative shrink-0 h-[50px] rounded-full border flex items-center cursor-pointer transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm ${
                             sidebarCollapsed ? 'w-[50px] justify-center' : 'w-full pe-3'
                         } ${
                             isAiPanelOpen
-                                ? 'bg-primary text-on-primary border-primary/60 shadow-[0_12px_30px_-6px_rgba(70,72,212,0.58)]'
-                                : 'bg-gradient-to-br from-indigo-500 via-primary to-violet-600 text-white border-white/40 dark:border-indigo-300/35 shadow-[0_12px_28px_-6px_rgba(79,70,229,0.5)] dark:shadow-[0_12px_30px_-6px_rgba(129,140,248,0.42)]'
+                                ? 'bg-[var(--text-primary)] text-[var(--bg-surface-1)] border-transparent'
+                                : 'bg-primary text-on-primary border-primary/20'
                         }`}
                     >
                         <span className="w-[50px] h-[50px] flex items-center justify-center shrink-0">
-                            <Sparkles size={19} aria-hidden="true" />
+                            <Sparkles size={18} strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         {!sidebarCollapsed && (
                             <span className="flex-1 flex items-center justify-between gap-2 min-w-0 overflow-hidden">
-                                <span className="text-[12.5px] font-extrabold whitespace-nowrap truncate">
+                                <span className="text-[13px] font-semibold whitespace-nowrap truncate">
                                     {isAiPanelOpen ? 'بستن دستیار' : 'دستیار هوشمند'}
                                 </span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/18 text-white/95 whitespace-nowrap shrink-0">
+                                <bdi dir="ltr" className="text-[11px] font-medium opacity-80 whitespace-nowrap shrink-0">
                                     {isAiPanelOpen ? 'فعال' : 'AI'}
-                                </span>
+                                </bdi>
                             </span>
                         )}
                         {!isAiPanelOpen && settings?.hasUnreadAiMessage && (
-                            <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" aria-hidden="true" />
+                            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[var(--bg-surface-1)]" aria-hidden="true" />
                         )}
                         {sidebarCollapsed && (
                             <span
                                 id="sidebar-tip-ai"
                                 role="tooltip"
-                                className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-bold text-on-surface dark:text-white whitespace-nowrap z-50 shadow-lg"
+                                className="pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-150 absolute end-[calc(100%+0.65rem)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap z-50"
                             >
                                 {isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
                             </span>
@@ -572,24 +680,23 @@ const Layout = () => {
                                                         size="sm"
                                                     />
                                                     <div className="flex flex-col min-w-0 flex-1">
-                                                        <span className="text-sm font-extrabold text-on-surface dark:text-white truncate">
+                                                        <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
                                                             {getDisplayName()}
                                                         </span>
-                                                        <span className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-                                                            {user ? (user.email || 'حساب ابری متصل') : 'حالت مهمان (ذخیره محلی)'}
+                                                        <span className="text-[11px] font-normal text-[var(--text-secondary)] truncate">
+                                                            {user ? (user.email || 'حساب ابری متصل') : 'حالت مهمان · ذخیره محلی'}
                                                         </span>
                                                     </div>
                                                 </div>
 
-                                                {/* Level & XP Progress Pill */}
-                                                <div className="ms-2 rounded-2xl bg-white/60 dark:bg-white/8 border border-[var(--border-subtle)] p-2.5 space-y-1.5">
-                                                    <div className="flex items-center justify-between text-xs font-bold">
-                                                        <span className="text-primary dark:text-indigo-300 flex items-center gap-1">
-                                                            <Sparkles size={13} aria-hidden="true" />
+                                                {/* Level & XP Progress */}
+                                                <div className="ms-2 rounded-xl bg-[var(--bg-surface-2)]/70 border border-[var(--border-subtle)] p-2.5 space-y-1.5">
+                                                    <div className="flex items-center justify-between text-xs font-medium">
+                                                        <span className="text-[var(--text-primary)]">
                                                             سطح {formatToPersianDigits(level ?? 1)}
                                                         </span>
                                                         <span className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                                                            {formatToPersianDigits(xp ?? 0)} XP
+                                                            {formatToPersianDigits(xp ?? 0)} <bdi dir="ltr">XP</bdi>
                                                         </span>
                                                     </div>
                                                     {(() => {
@@ -609,7 +716,7 @@ const Layout = () => {
                                                                 className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
                                                             >
                                                                 <div
-                                                                    className="h-full rounded-full bg-gradient-to-l from-primary to-violet-500 transition-all duration-300"
+                                                                    className="h-full rounded-full bg-primary transition-[width] duration-300"
                                                                     style={{ width: `${xpPct}%` }}
                                                                 />
                                                             </div>
@@ -636,18 +743,21 @@ const Layout = () => {
                                                     </NavLink>
 
                                                     {user ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={async () => {
-                                                                haptics.medium();
-                                                                setIsProfileChipExpanded(false);
-                                                                await logout?.();
-                                                            }}
-                                                            className="w-full min-h-[40px] px-3 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-xs font-bold flex items-center gap-2 transition cursor-pointer"
-                                                        >
-                                                            <LogOut size={15} aria-hidden="true" />
-                                                            <span>خروج از حساب کاربری</span>
-                                                        </button>
+                                                        <>
+                                                            <div className="h-px bg-[var(--border-subtle)] my-0.5" role="separator" />
+                                                            <button
+                                                                type="button"
+                                                                onClick={async () => {
+                                                                    haptics.medium();
+                                                                    setIsProfileChipExpanded(false);
+                                                                    await logout?.();
+                                                                }}
+                                                                className="w-full min-h-[40px] px-3 rounded-2xl hover:bg-rose-500/12 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                                            >
+                                                                <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+                                                                <span>خروج از حساب کاربری</span>
+                                                            </button>
+                                                        </>
                                                     ) : (
                                                         <button
                                                             type="button"
@@ -715,43 +825,48 @@ const Layout = () => {
                         </motion.div>
                     </header>
 
-                    {/* Page Content — Never hidden when mobile AI drawer opens so scroll position is preserved */}
-                    <div
-                        id="main-content"
-                        tabIndex={-1}
-                        onScroll={(e) => {
-                            if (!isMobile) return;
-                            const st = e.currentTarget.scrollTop;
-                            if (st > lastScrollTopRef.current + 18 && st > 40) {
-                                setIsBottomNavCompact(true);
-                            } else if (st < lastScrollTopRef.current - 20 || st < 20) {
-                                expandBottomNav();
-                            }
-                            lastScrollTopRef.current = st;
-                        }}
-                        className="flex-1 overflow-y-auto relative custom-scrollbar overflow-x-hidden outline-none bg-[var(--surface-canvas)] scroll-pt-24 scroll-pb-28 md:scroll-pt-20 md:scroll-pb-6"
+                    {/* Page Content — Wrapped in 1:1 Interactive Left-Edge Back Swipe on Mobile */}
+                    <NativeEdgeBackSwipe
+                        enabled={canEdgeSwipeBack}
+                        onNavigateBack={handleMobileBack}
                     >
-                        <div className="top-nav-spacer" />
-                        <RubberBandScrollContainer
-                            scrollContainerId="main-content"
-                            className="min-h-[calc(100%-4.25rem)] md:min-h-[calc(100%-4rem)] w-full md:px-12"
+                        <div
+                            id="main-content"
+                            tabIndex={-1}
+                            onScroll={(e) => {
+                                if (!isMobile) return;
+                                const st = e.currentTarget.scrollTop;
+                                if (st > lastScrollTopRef.current + 18 && st > 40) {
+                                    setIsBottomNavCompact(true);
+                                } else if (st < lastScrollTopRef.current - 20 || st < 20) {
+                                    expandBottomNav();
+                                }
+                                lastScrollTopRef.current = st;
+                            }}
+                            className="flex-1 overflow-y-auto relative custom-scrollbar overflow-x-hidden outline-none bg-[var(--surface-canvas)] scroll-pt-24 scroll-pb-28 md:scroll-pt-20 md:scroll-pb-6"
                         >
-                            <motion.div
-                                key={location.pathname}
-                                initial={prefersReducedMotion ? false : { opacity: 0.85 }}
-                                animate={{ opacity: 1 }}
-                                transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
-                                className="max-app-container mx-auto w-full"
+                            <div className="top-nav-spacer" />
+                            <RubberBandScrollContainer
+                                scrollContainerId="main-content"
+                                className="min-h-[calc(100%-4.25rem)] md:min-h-[calc(100%-4rem)] w-full md:px-12"
                             >
-                                <ErrorBoundary>
-                                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
-                                        <Outlet />
-                                    </Suspense>
-                                </ErrorBoundary>
-                                <div className="bottom-nav-spacer md:h-0" />
-                            </motion.div>
-                        </RubberBandScrollContainer>
-                    </div>
+                                <motion.div
+                                    key={location.pathname}
+                                    initial={prefersReducedMotion ? false : { opacity: 0.85 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
+                                    className="max-app-container mx-auto w-full"
+                                >
+                                    <ErrorBoundary>
+                                        <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
+                                            <Outlet />
+                                        </Suspense>
+                                    </ErrorBoundary>
+                                    <div className="bottom-nav-spacer md:h-0" />
+                                </motion.div>
+                            </RubberBandScrollContainer>
+                        </div>
+                    </NativeEdgeBackSwipe>
 
                     {/* Progressive Top & Bottom Scroll Fade Veils (underneath z-40 floating bars) */}
                     <div aria-hidden="true" className="scroll-edge-fade-top" />
@@ -776,12 +891,20 @@ const Layout = () => {
                                         { to: '/leaderboard', end: false, icon: Trophy, label: 'لیگ' },
                                     ].map((tab) => {
                                         const Icon = tab.icon;
+                                        const isTabActive = tab.end
+                                            ? location.pathname === tab.to
+                                            : location.pathname === tab.to || location.pathname.startsWith(`${tab.to}/`);
                                         return (
                                             <NavLink
                                                 key={tab.to}
                                                 to={tab.to}
                                                 end={tab.end}
-                                                onClick={() => {
+                                                onClick={(e) => {
+                                                    if (isTabActive) {
+                                                        e.preventDefault();
+                                                        scrollCurrentViewToTop();
+                                                        return;
+                                                    }
                                                     haptics.selection();
                                                     expandBottomNav();
                                                 }}
@@ -792,11 +915,11 @@ const Layout = () => {
                                                     `relative min-w-0 flex flex-col items-center justify-center h-[50px] rounded-full transition-[flex,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] overflow-hidden ${
                                                         isActive
                                                             ? isBottomNavCompact
-                                                                ? 'flex-[0.82] px-1 text-on-primary-fixed font-extrabold'
-                                                                : 'flex-[1.05] px-1.5 text-on-primary-fixed font-extrabold'
+                                                                ? 'flex-[0.82] px-1 text-on-primary-fixed font-semibold'
+                                                                : 'flex-[1.05] px-1.5 text-on-primary-fixed font-semibold'
                                                             : isBottomNavCompact
-                                                              ? 'flex-[0.36] px-0 text-on-surface/70 dark:text-slate-300'
-                                                              : 'flex-[0.88] px-0.5 text-on-surface/75 dark:text-slate-300 hover:text-on-surface dark:hover:text-white font-medium'
+                                                              ? 'flex-[0.36] px-0 text-[var(--text-secondary)]'
+                                                              : 'flex-[0.88] px-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium'
                                                     }`
                                                 }
                                             >
@@ -811,22 +934,22 @@ const Layout = () => {
                                                                         : { type: 'spring', stiffness: 360, damping: 24, mass: 0.85 }
                                                                 }
                                                                 aria-hidden="true"
-                                                                className="absolute inset-y-[3px] inset-x-1 rounded-full bg-primary-fixed/85 dark:bg-[#2a2f6c]/90 shadow-xs ring-1 ring-primary/20 dark:ring-primary/40"
+                                                                className="absolute inset-y-[3px] inset-x-1 rounded-full bg-primary-fixed dark:bg-primary-fixed/90 ring-1 ring-primary/15"
                                                             />
                                                         )}
                                                         <span className="relative z-10 flex flex-col items-center justify-center gap-0.5 max-w-full">
                                                             <Icon
-                                                                size={isActive ? 19 : 17}
-                                                                strokeWidth={isActive ? 2.3 : 1.85}
+                                                                size={18}
+                                                                strokeWidth={isActive ? 1.9 : 1.5}
                                                                 aria-hidden="true"
-                                                                className="shrink-0 transition-transform duration-200"
+                                                                className="shrink-0"
                                                             />
                                                             <span
                                                                 className={`leading-none truncate max-w-full transition-[opacity,max-height] duration-250 ease-out ${
                                                                     isBottomNavCompact && !isActive
                                                                         ? 'max-h-0 opacity-0 pointer-events-none'
                                                                         : isActive
-                                                                          ? 'max-h-4 opacity-100 text-[11px] font-extrabold'
+                                                                          ? 'max-h-4 opacity-100 text-[11px] font-semibold'
                                                                           : 'max-h-4 opacity-85 text-[11px]'
                                                                 }`}
                                                             >
@@ -842,28 +965,27 @@ const Layout = () => {
                             </LayoutGroup>
                         </nav>
 
-                        {/* Separate Circular AI Assistant Button — Distinct inviting accent tint */}
+                        {/* Separate Circular AI Assistant Button — Solid accent, zero glow */}
                         <motion.button
                             layout
                             type="button"
                             onClick={handleToggleAiPanel}
                             onPointerEnter={() => prefetchRoute('/ai-chat')}
                             onTouchStart={() => prefetchRoute('/ai-chat')}
-                            animate={prefersReducedMotion ? undefined : { scale: isAiPanelOpen ? 1.06 : 1 }}
-                            whileHover={prefersReducedMotion ? undefined : { scale: 1.05 }}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                            whileHover={prefersReducedMotion ? undefined : { scale: 1.03 }}
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
                             transition={SPRING_SNAPPY}
                             aria-label={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
                             title="دستیار هوشمند"
-                            className={`pointer-events-auto relative w-[58px] h-[58px] rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-all ${
+                            className={`pointer-events-auto relative w-[58px] h-[58px] rounded-full border flex items-center justify-center shrink-0 cursor-pointer shadow-sm transition-colors duration-150 ${
                                 isAiPanelOpen
-                                    ? 'bg-primary text-on-primary border-primary/60 shadow-[0_12px_30px_-6px_rgba(70,72,212,0.6)]'
-                                    : 'bg-gradient-to-br from-indigo-500 via-primary to-violet-600 text-white border-white/40 dark:border-indigo-300/35 shadow-[0_12px_28px_-6px_rgba(79,70,229,0.52)] dark:shadow-[0_12px_30px_-6px_rgba(129,140,248,0.45)]'
+                                    ? 'bg-[var(--text-primary)] text-[var(--bg-surface-1)] border-transparent'
+                                    : 'bg-primary text-on-primary border-primary/20'
                             }`}
                         >
-                            <Sparkles size={22} aria-hidden="true" />
+                            <Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />
                             {!isAiPanelOpen && settings?.hasUnreadAiMessage && (
-                                <span className="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+                                <span className="absolute top-3 right-3 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[var(--bg-surface-1)]" />
                             )}
                         </motion.button>
                     </div>
@@ -899,51 +1021,94 @@ const Layout = () => {
                                 <div className="h-10 w-0.5 bg-[var(--border-strong)] group-hover:bg-primary rounded-full" />
                             </div>
 
+                            {isMobile && (
+                                <motion.div
+                                    aria-hidden="true"
+                                    initial={prefersReducedMotion ? false : { opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    style={!prefersReducedMotion ? { opacity: aiBackdropOpacity } : undefined}
+                                    onClick={() => setIsAiPanelOpen(false)}
+                                    className="fixed inset-0 z-[54] bg-slate-950/55 dark:bg-black/70 backdrop-blur-[6px] md:hidden"
+                                />
+                            )}
+
                             <motion.aside
                                 ref={sidebarRef}
                                 aria-label="دستیار هوشمند"
                                 initial={
                                     prefersReducedMotion
                                         ? false
-                                        : { opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? 28 : 0, scale: isMobile ? 0.94 : 1 }
+                                        : isMobile
+                                          ? { y: '100%' }
+                                          : { opacity: 0, x: 40 }
                                 }
-                                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                                animate={isMobile ? { y: 0 } : { opacity: 1, x: 0 }}
                                 exit={
                                     prefersReducedMotion
                                         ? { opacity: 0 }
-                                        : { opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? 28 : 0, scale: isMobile ? 0.95 : 1 }
+                                        : isMobile
+                                          ? { y: '100%', transition: { type: 'spring', stiffness: 380, damping: 38 } }
+                                          : { opacity: 0, x: 40 }
                                 }
                                 transition={prefersReducedMotion ? { duration: 0 } : SPRING_SHEET}
                                 drag={isMobile && !prefersReducedMotion ? 'y' : false}
                                 dragControls={aiDragControls}
                                 dragListener={false}
-                                dragConstraints={{ top: 0, bottom: 0 }}
-                                dragElastic={{ top: 0, bottom: 0.45 }}
+                                dragConstraints={isMobile ? { top: 0 } : undefined}
+                                dragElastic={isMobile ? { top: 0.06, bottom: 0 } : undefined}
+                                dragMomentum={false}
                                 onDragEnd={(_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-                                    if (isMobile && (info.offset.y > 90 || info.velocity.y > 480)) {
+                                    if (!isMobile || isAiDismissingRef.current) return;
+                                    const sheetHeight =
+                                        sidebarRef.current?.offsetHeight ||
+                                        (typeof window !== 'undefined' ? window.innerHeight : 720);
+                                    const result = resolveSheetDetent({
+                                        currentY: Math.max(0, aiSheetY.get()),
+                                        velocityY: info.velocity.y,
+                                        sheetHeight,
+                                        detents: ['medium', 'large'],
+                                    });
+                                    if (result.action === 'dismiss') {
+                                        isAiDismissingRef.current = true;
                                         haptics.selection();
-                                        setIsAiPanelOpen(false);
+                                        animate(aiSheetY, result.targetY, {
+                                            type: 'spring',
+                                            stiffness: 380,
+                                            damping: 36,
+                                            velocity: Math.max(info.velocity.y, 260),
+                                        }).then(() => {
+                                            isAiDismissingRef.current = false;
+                                            setIsAiPanelOpen(false);
+                                        });
+                                    } else {
+                                        haptics.selection();
+                                        animate(aiSheetY, result.targetY, {
+                                            ...SPRING_SHEET,
+                                            velocity: info.velocity.y,
+                                        });
                                     }
                                 }}
                                 className={
                                     isMobile
-                                        ? 'fixed inset-0 z-[55] flex flex-col bg-[var(--surface-elevated)] pt-safe pb-safe'
+                                        ? 'fixed inset-x-0 bottom-0 top-[max(0.75rem,env(safe-area-inset-top,0px))] z-[55] flex flex-col bg-[var(--surface-elevated)] squircle-sheet border-t border-[var(--border-subtle)] shadow-2xl overflow-hidden pb-safe will-change-transform'
                                         : 'flex-shrink-0 my-3 me-3 h-[calc(100%-1.5rem)] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-lg shadow-xl overflow-hidden z-30 flex flex-col'
                                 }
                                 style={{
-                                    transformOrigin: isMobile ? 'bottom left' : 'center left',
+                                    ...(isMobile && !prefersReducedMotion ? { y: aiSheetY } : {}),
                                     ...(isMobile ? {} : { width: `${aiPanelWidth}px` }),
                                 }}
                             >
                                 <div
+                                    data-native-press="off"
                                     onPointerDown={(e) => {
                                         if (isMobile && !prefersReducedMotion) {
                                             aiDragControls.start(e);
                                         }
                                     }}
-                                    className="md:hidden flex justify-center pt-2 pb-1 bg-[var(--surface-elevated)] shrink-0 touch-none cursor-grab active:cursor-grabbing"
+                                    className="md:hidden flex justify-center pt-3 pb-1.5 bg-[var(--surface-elevated)] shrink-0 touch-none cursor-grab active:cursor-grabbing"
                                 >
-                                    <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" aria-hidden="true" />
+                                    <span className="w-10 h-1.5 rounded-full bg-[var(--border-strong)]/90" aria-hidden="true" />
                                 </div>
                                 <Suspense fallback={<AIChatSkeleton />}>
                                     <AIChat isWidget={true} onClose={() => setIsAiPanelOpen(false)} />

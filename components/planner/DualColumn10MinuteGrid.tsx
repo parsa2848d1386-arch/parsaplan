@@ -180,32 +180,32 @@ export const DualColumn10MinuteGrid: React.FC<DualColumn10MinuteGridProps> = ({
         <div className="bg-[var(--surface-elevated)] squircle-lg border border-[var(--border-subtle)] p-3.5 md:p-5 shadow-xs space-y-3.5">
             {/* Compact 3-Metric Summary Strip */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="bg-primary-fixed/40 rounded-2xl p-2.5 sm:p-3 border border-primary/15">
-                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-primary">
-                        <Clock size={13} aria-hidden="true" />
+                <div className="bg-[var(--bg-surface-2)] rounded-2xl p-2.5 sm:p-3 border border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                        <Clock size={13} strokeWidth={1.75} className="text-primary" aria-hidden="true" />
                         <span className="truncate">زمان‌بندی شده</span>
                     </div>
-                    <div className="text-sm sm:text-lg font-extrabold text-on-surface mt-0.5 tabular-nums">
+                    <div className="text-sm sm:text-lg font-semibold text-on-surface mt-0.5 tabular-nums">
                         {formatToPersianDigits(summary.plannedMinutes)} دقیقه
                     </div>
                 </div>
 
-                <div className="bg-secondary-container/40 rounded-2xl p-2.5 sm:p-3 border border-secondary/15">
-                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-secondary">
-                        <Flame size={13} aria-hidden="true" />
+                <div className="bg-[var(--bg-surface-2)] rounded-2xl p-2.5 sm:p-3 border border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                        <Flame size={13} strokeWidth={1.75} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                         <span className="truncate">مطالعه واقعی</span>
                     </div>
-                    <div className="text-sm sm:text-lg font-extrabold text-on-surface mt-0.5 tabular-nums">
+                    <div className="text-sm sm:text-lg font-semibold text-on-surface mt-0.5 tabular-nums">
                         {formatToPersianDigits(summary.actualMinutes)} دقیقه
                     </div>
                 </div>
 
-                <div className="bg-tertiary-fixed/30 rounded-2xl p-2.5 sm:p-3 border border-tertiary/15">
-                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-tertiary">
-                        <Target size={13} aria-hidden="true" />
+                <div className="bg-[var(--bg-surface-2)] rounded-2xl p-2.5 sm:p-3 border border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                        <Target size={13} strokeWidth={1.75} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
                         <span className="truncate">انطباق</span>
                     </div>
-                    <div className="text-sm sm:text-lg font-extrabold text-on-surface mt-0.5 tabular-nums">
+                    <div className="text-sm sm:text-lg font-semibold text-on-surface mt-0.5 tabular-nums">
                         {formatToPersianDigits(summary.adherencePercent)}٪
                     </div>
                 </div>
@@ -298,7 +298,7 @@ export const DualColumn10MinuteGrid: React.FC<DualColumn10MinuteGridProps> = ({
                                                             ? `${timeStr} | برنامه: ${task.subject} - ${task.topic}`
                                                             : `${timeStr} | کلیک برای زمان‌بندی تسک`
                                                     }
-                                                    className={`h-8 sm:h-7 rounded-md border transition-all cursor-pointer ${
+                                                    className={`h-8 sm:h-7 rounded-md border transition-colors cursor-pointer ${
                                                         task
                                                             ? 'border-transparent shadow-xs hover:brightness-110'
                                                             : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)] hover:border-primary'
@@ -330,7 +330,7 @@ export const DualColumn10MinuteGrid: React.FC<DualColumn10MinuteGridProps> = ({
                                                               ? `${timeStr} | مطالعه واقعی: ${slot.subjectName}${slot.taskTitle ? ` (${slot.taskTitle})` : ''}`
                                                               : `${timeStr} | بدون جلسه ثبت‌شده`
                                                     }
-                                                    className={`h-5 sm:h-7 rounded-md border transition-all ${
+                                                    className={`h-5 sm:h-7 rounded-md border transition-colors ${
                                                         isLiveSlot
                                                             ? 'ring-2 ring-primary border-white'
                                                             : slot

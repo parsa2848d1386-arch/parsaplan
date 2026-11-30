@@ -43,10 +43,10 @@ const PrintableSchedule = () => {
             <div className="h-screen flex flex-col justify-center items-center p-8 page-break-after">
                 <div className="text-center">
                     <div className="w-24 h-24 mx-auto mb-6 bg-indigo-600 rounded-2xl flex items-center justify-center">
-                        <span className="text-white text-4xl font-black">PP</span>
+                        <span className="text-white text-4xl font-semibold">PP</span>
                     </div>
-                    <h1 className="text-4xl font-black mb-4">برنامه‌ریزی شخصی و کارها</h1>
-                    <h2 className="text-2xl font-bold text-gray-600 mb-8">پارسا پلن</h2>
+                    <h1 className="text-4xl font-semibold mb-4">برنامه‌ریزی شخصی و کارها</h1>
+                    <h2 className="text-2xl font-medium text-gray-600 mb-8">پارسا پلن</h2>
 
                     <div className="border-t-2 border-b-2 border-gray-300 py-6 my-8">
                         <div className="grid grid-cols-2 gap-8 text-right max-w-md mx-auto">
@@ -99,10 +99,10 @@ const PrintableSchedule = () => {
                         <div className="flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-800">
                             <div className="flex items-center gap-4">
                                 <div className="w-16 h-16 bg-gray-900 text-white rounded-xl flex items-center justify-center">
-                                    <span className="text-2xl font-black">{dayId}</span>
+                                    <span className="text-2xl font-semibold">{dayId}</span>
                                 </div>
                                 <div>
-                                    <h2 className="text-2xl font-black">روز {dayId}</h2>
+                                    <h2 className="text-2xl font-semibold">روز {dayId}</h2>
                                     <p className="text-lg text-gray-600">{date}</p>
                                 </div>
                             </div>

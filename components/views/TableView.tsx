@@ -175,7 +175,7 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                                                 onClick={(e) => onEdit(e, task)}
                                                 className="min-w-0 flex-1 text-start cursor-pointer"
                                             >
-                                                <div className="flex items-center gap-1.5 text-xs font-extrabold text-on-surface">
+                                                <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
                                                     <span>{style.icon}</span>
                                                     <span className="truncate">{task.subject}</span>
                                                     {task.isMIT && <Star size={12} className="text-amber-500 fill-amber-500 shrink-0" />}
@@ -285,7 +285,7 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                     <table className="w-full text-start border-collapse min-w-[820px]">
                         <caption className="visually-hidden">جدول تسک‌های برنامه‌ریزی‌شده، زمان مطالعه و وضعیت تست</caption>
                         <thead>
-                            <tr className="bg-surface-container-low text-[11px] font-black text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
+                            <tr className="bg-surface-container-low text-[11px] font-semibold text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
                                 <th scope="col" className="p-3 w-10 text-center">✓</th>
                                 <th scope="col" className="p-3">درس</th>
                                 <th scope="col" className="p-3">مبحث (کلیک برای ویرایش)</th>
@@ -501,7 +501,7 @@ export const TableView: React.FC<TableViewProps> = ({ tasks, onEdit, onDelete })
                         </tbody>
                         {/* Rollup Footer */}
                         <tfoot>
-                            <tr className="bg-primary/6 border-t border-[var(--border-subtle)] text-[11px] font-black text-primary">
+                            <tr className="bg-primary/6 border-t border-[var(--border-subtle)] text-[11px] font-semibold text-primary">
                                 <td className="p-3 text-center tabular-nums">
                                     {totals.completedCount}/{filtered.length}
                                 </td>

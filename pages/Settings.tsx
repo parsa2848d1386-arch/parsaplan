@@ -267,16 +267,16 @@ const GeminiModelSettings = () => {
                         key={m.id}
                         type="button"
                         onClick={() => updateSettings({ geminiModel: m.id })}
-                        className={`p-3 min-h-[44px] squircle-sm border text-start transition-all cursor-pointer ${
+                        className={`p-3 min-h-[44px] squircle-sm border text-start transition-colors cursor-pointer ${
                             activeModel === m.id
                                 ? 'bg-primary-fixed/45 border-primary ring-1 ring-primary/30'
                                 : 'bg-surface-container-low border-[var(--border-subtle)] hover:border-primary/40'
                         }`}
                     >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-xs font-extrabold text-on-surface" dir="ltr">{m.title}</span>
+                            <span className="text-xs font-semibold text-on-surface" dir="ltr">{m.title}</span>
                             {m.badge && (
-                                <span className="px-2 py-0.5 rounded-md bg-primary text-on-primary text-[11px] font-bold">
+                                <span className="text-[11px] font-medium text-primary">
                                     {m.badge}
                                 </span>
                             )}
@@ -289,15 +289,15 @@ const GeminiModelSettings = () => {
             {/* Free User BYOK Gemini API Key Guide */}
             <div className="p-3.5 rounded-2xl bg-surface-container-low border border-[var(--border-subtle)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-extrabold text-on-surface flex items-center gap-1.5">
-                        <Lock size={14} className="text-primary" aria-hidden="true" />
-                        کلید اختصاصی جمینای (<bdi>Gemini API Key</bdi>)
+                    <span className="text-xs font-semibold text-on-surface flex items-center gap-1.5">
+                        <Lock size={14} strokeWidth={1.75} className="text-primary" aria-hidden="true" />
+                        کلید اختصاصی جمینای (<bdi dir="ltr">Gemini API Key</bdi>)
                     </span>
                     <a
                         href="https://aistudio.google.com/apikey"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] font-extrabold text-primary hover:underline"
+                        className="text-[11px] font-medium text-primary hover:underline"
                     >
                         دریافت کلید رایگان از Google AI Studio ↗
                     </a>
@@ -484,7 +484,7 @@ const FirebaseSettings = () => {
                                 className="min-h-[36px] px-3 py-1 rounded-lg bg-amber-600 text-white font-bold text-[11px] flex items-center gap-1.5 cursor-pointer"
                             >
                                 {copiedRules ? <Check size={13} /> : <Copy size={13} />}
-                                {copiedRules ? 'کپی شد!' : 'کپی قوانین Firestore Rules'}
+                                {copiedRules ? 'کپی شد' : 'کپی قوانین Firestore Rules'}
                             </button>
                             <button
                                 type="button"
@@ -515,20 +515,21 @@ const FirebaseSettings = () => {
                     </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="space-y-2">
                     <button
                         type="button"
                         onClick={() => setIsEditing(true)}
-                        className="flex-1 min-h-[40px] py-2 text-xs font-bold text-on-surface bg-surface-container-low hover:bg-surface-container rounded-xl border border-[var(--border-subtle)] transition cursor-pointer"
+                        className="w-full min-h-[40px] py-2 text-xs font-semibold text-on-surface bg-surface-container-low hover:bg-surface-container rounded-xl border border-[var(--border-subtle)] transition-colors cursor-pointer"
                     >
                         ویرایش اتصال
                     </button>
+                    <div className="h-px bg-[var(--border-subtle)]" role="separator" />
                     <button
                         type="button"
                         onClick={removeFirebaseConfig}
-                        className="flex-1 min-h-[40px] py-2 text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 rounded-xl transition cursor-pointer"
+                        className="w-full min-h-[40px] py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
                     >
-                        حذف اتصال
+                        حذف اتصال ابری
                     </button>
                 </div>
             </div>
@@ -742,6 +743,8 @@ const Settings = () => {
     const [activeTab, setActiveTab] = useState<SettingsTabId>('plan');
     const [isBlobStudioOpen, setIsBlobStudioOpen] = useState(false);
     const [isAdvancedCloudOpen, setIsAdvancedCloudOpen] = useState(false);
+    const [isAdvancedAppearanceOpen, setIsAdvancedAppearanceOpen] = useState(false);
+    const [isDdayOpen, setIsDdayOpen] = useState(() => Boolean(settings?.targetExamTitle));
     const [isCustomRhythmOpen, setIsCustomRhythmOpen] = useState(false);
     const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
     const [archiveTitleInput, setArchiveTitleInput] = useState('');
@@ -773,12 +776,13 @@ const Settings = () => {
             {/* Capsule-Aligned Compact Header */}
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-black text-on-surface">تنظیمات</h1>
-                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                        ذخیره خودکار · نسخه ۲.۴ پلاس
+                    <h1 className="text-xl sm:text-2xl font-semibold text-on-surface">تنظیمات</h1>
+                    <p className="text-xs text-[var(--text-secondary)] mt-0.5 tabular-nums">
+                        ذخیره خودکار · نسخه ۲.۴
                     </p>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <span className={`w-1.5 h-1.5 rounded-full ${user ? 'bg-[var(--color-success)]' : 'bg-[var(--text-tertiary)]'}`} aria-hidden="true" />
                     {user ? 'همگام ابری' : 'حالت محلی'}
                 </span>
             </div>
@@ -830,9 +834,9 @@ const Settings = () => {
                             </div>
                             <div className="grid grid-cols-3 gap-2">
                                 {[
-                                    { label: 'کلاسیک', work: 25, rest: 5 },
-                                    { label: 'عمیق', work: 50, rest: 10 },
-                                    { label: 'ماراتن', work: 90, rest: 15 },
+                                    { label: 'کلاسیک', work: 25, rest: 5, recommended: true },
+                                    { label: 'عمیق', work: 50, rest: 10, recommended: false },
+                                    { label: 'ماراتن', work: 90, rest: 15, recommended: false },
                                 ].map((preset) => {
                                     const active =
                                         (settings?.pomodoroWorkMinutes ?? 25) === preset.work &&
@@ -848,14 +852,19 @@ const Settings = () => {
                                                     pomodoroBreakMinutes: preset.rest,
                                                 });
                                             }}
-                                            className={`min-h-[54px] p-2.5 rounded-2xl border text-center transition cursor-pointer ${
+                                            className={`min-h-[54px] p-2.5 rounded-2xl border text-center transition-colors cursor-pointer ${
                                                 active
                                                     ? 'bg-primary/10 border-primary ring-1 ring-primary/30 text-primary'
                                                     : 'bg-surface-container-low border-[var(--border-subtle)] text-on-surface hover:border-primary/35'
                                             }`}
                                         >
-                                            <div className="text-xs font-extrabold">{preset.label}</div>
-                                            <div className="text-[11px] font-bold opacity-80 tabular-nums mt-0.5">
+                                            <div className="text-xs font-semibold flex items-center justify-center gap-1">
+                                                <span>{preset.label}</span>
+                                                {preset.recommended && (
+                                                    <span className="text-[10px] font-medium text-primary">(پیشنهادی)</span>
+                                                )}
+                                            </div>
+                                            <div className="text-[11px] font-medium opacity-80 tabular-nums mt-0.5">
                                                 {formatToPersianDigits(preset.work)} / {formatToPersianDigits(preset.rest)} دقیقه
                                             </div>
                                         </button>
@@ -937,8 +946,8 @@ const Settings = () => {
                         {/* Daily Focus Target */}
                         <div className="space-y-2 pt-3 border-t border-[var(--border-subtle)]">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-[var(--text-secondary)]">هدف تمرکز روزانه</span>
-                                <span className="text-xs font-black text-primary tabular-nums">
+                                <span className="text-xs font-medium text-[var(--text-secondary)]">هدف تمرکز روزانه</span>
+                                <span className="text-xs font-semibold text-primary tabular-nums">
                                     {formatToPersianDigits(Math.round(((settings?.dailyCapacityMinutes ?? 360) / 60) * 10) / 10)} ساعت در روز
                                 </span>
                             </div>
@@ -954,10 +963,10 @@ const Settings = () => {
                                                 haptics.light();
                                                 updateSettings({ dailyCapacityMinutes: mins });
                                             }}
-                                            className={`min-h-[42px] rounded-xl border text-xs font-extrabold tabular-nums transition cursor-pointer ${
+                                            className={`min-h-[42px] rounded-xl border text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                                                 active
-                                                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
-                                                    : 'bg-surface-container-low text-on-surface border-[var(--border-subtle)] hover:border-emerald-500/40'
+                                                    ? 'bg-primary text-on-primary border-primary shadow-xs'
+                                                    : 'bg-surface-container-low text-on-surface border-[var(--border-subtle)] hover:border-primary/40'
                                             }`}
                                         >
                                             {formatToPersianDigits(hrs)} ساعت
@@ -968,44 +977,64 @@ const Settings = () => {
                         </div>
                     </div>
 
-                    {/* Optional D-Day Target Card */}
-                    <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)] space-y-4">
-                        <div className="flex items-center gap-2 text-amber-500">
-                            <Target size={18} aria-hidden="true" />
-                            <div>
-                                <h3 className="font-bold text-sm text-on-surface">
-                                    رویداد یا هدف مهم (<bdi>D-Day</bdi> اختیاری)
-                                </h3>
-                                <p className="text-[11px] text-[var(--text-secondary)]">
-                                    در صورت ثبت، شمارش معکوس روی هدر بالای اپ نمایش داده می‌شود
-                                </p>
+                    {/* Collapsible Advanced Plan Settings (Optional D-Day Target) */}
+                    <div className="bg-[var(--surface-elevated)] squircle-lg shadow-xs border border-[var(--border-subtle)] overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                haptics.selection();
+                                setIsDdayOpen((v) => !v);
+                            }}
+                            aria-expanded={isDdayOpen}
+                            className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-start hover:bg-surface-container-low/60 transition-colors cursor-pointer"
+                        >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <Target size={18} strokeWidth={1.75} className="text-amber-500 shrink-0" aria-hidden="true" />
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold text-sm text-on-surface">
+                                        تنظیمات پیشرفته: رویداد یا هدف مهم (<bdi dir="ltr">D-Day</bdi>)
+                                    </h3>
+                                    <p className="text-xs text-[var(--text-secondary)] truncate">
+                                        {settings?.targetExamTitle
+                                            ? `فعال: ${settings.targetExamTitle}`
+                                            : 'اختیاری · نمایش شمارش معکوس روی هدر بالای اپ'}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                            <ChevronDown
+                                size={16}
+                                className={`text-[var(--text-secondary)] shrink-0 transition-transform ${
+                                    isDdayOpen ? 'rotate-180' : ''
+                                }`}
+                            />
+                        </button>
 
-                        <div className="grid md:grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="settings-target-exam-title" className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
-                                    عنوان رویداد یا هدف
-                                </label>
-                                <input
-                                    id="settings-target-exam-title"
-                                    type="text"
-                                    value={settings?.targetExamTitle ?? ''}
-                                    onChange={(e) => updateSettings({ targetExamTitle: e.target.value })}
-                                    placeholder="مثلاً: آزمون اصلی، ارائه پروژه یا سفر..."
-                                    className="w-full min-h-[44px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-sm outline-none focus:border-primary text-on-surface"
-                                />
+                        {isDdayOpen && (
+                            <div className="p-4 sm:p-5 border-t border-[var(--border-subtle)] grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label htmlFor="settings-target-exam-title" className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5 block">
+                                        عنوان رویداد یا هدف
+                                    </label>
+                                    <input
+                                        id="settings-target-exam-title"
+                                        type="text"
+                                        value={settings?.targetExamTitle ?? ''}
+                                        onChange={(e) => updateSettings({ targetExamTitle: e.target.value })}
+                                        placeholder="مثلاً: آزمون اصلی، ارائه پروژه یا سفر..."
+                                        className="w-full min-h-[44px] bg-surface-container-low border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-base sm:text-sm outline-none focus:border-primary text-on-surface"
+                                    />
+                                </div>
+                                <div>
+                                    <span id="settings-target-exam-date-label" className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5 block">
+                                        تاریخ رویداد (شمسی)
+                                    </span>
+                                    <ShamsiDatePicker
+                                        date={settings?.targetExamDate || startDate}
+                                        onChange={(val) => updateSettings({ targetExamDate: val })}
+                                    />
+                                </div>
                             </div>
-                            <div>
-                                <span id="settings-target-exam-date-label" className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 block">
-                                    تاریخ رویداد (شمسی)
-                                </span>
-                                <ShamsiDatePicker
-                                    date={settings?.targetExamDate || startDate}
-                                    onChange={(val) => updateSettings({ targetExamDate: val })}
-                                />
-                            </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -1066,9 +1095,9 @@ const Settings = () => {
                             <div role="group" aria-label="انتخاب پالت رنگی" className="grid grid-cols-3 gap-2">
                                 {(
                                     [
-                                        { id: 'indigo', name: 'نیلی نئونی', color: 'from-indigo-500 to-indigo-700' },
-                                        { id: 'forest', name: 'جنگل آرام', color: 'from-emerald-500 to-green-600' },
-                                        { id: 'rosegold', name: 'رز گلد لوکس', color: 'from-rose-400 to-rose-600' },
+                                        { id: 'indigo', name: 'نیلی', swatch: 'bg-[#4f46e5]', recommended: true },
+                                        { id: 'forest', name: 'جنگل آرام', swatch: 'bg-[#15803d]', recommended: false },
+                                        { id: 'rosegold', name: 'رز گلد', swatch: 'bg-[#be123c]', recommended: false },
                                     ] as const
                                 ).map((theme) => (
                                     <button
@@ -1076,16 +1105,21 @@ const Settings = () => {
                                         type="button"
                                         aria-pressed={themePalette === theme.id}
                                         onClick={() => setThemePalette(theme.id)}
-                                        className={`p-3 squircle-sm border text-center transition flex flex-col items-center gap-1.5 cursor-pointer ${
+                                        className={`p-3 squircle-sm border text-center transition-colors flex flex-col items-center gap-1.5 cursor-pointer ${
                                             themePalette === theme.id
                                                 ? 'bg-[var(--surface-elevated)] border-primary shadow-xs ring-1 ring-primary/30'
                                                 : 'bg-transparent border-[var(--border-subtle)] hover:bg-[var(--surface-elevated)]/60'
                                         }`}
                                     >
-                                        <div className={`w-6 h-6 rounded-full bg-gradient-to-tr ${theme.color} flex items-center justify-center`} aria-hidden="true">
+                                        <div className={`w-6 h-6 rounded-full ${theme.swatch} flex items-center justify-center`} aria-hidden="true">
                                             {themePalette === theme.id && <Check size={13} className="text-white" aria-hidden="true" />}
                                         </div>
-                                        <span className="text-xs font-bold text-on-surface">{theme.name}</span>
+                                        <span className="text-xs font-medium text-on-surface">
+                                            {theme.name}
+                                            {theme.recommended && (
+                                                <span className="text-[10px] text-primary ms-1">(پیشنهادی)</span>
+                                            )}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
@@ -1134,51 +1168,80 @@ const Settings = () => {
                                     </>
                                 }
                             />
-                            <AnimatedSwitch
-                                checked={Boolean(settings?.bioTheme)}
-                                onChange={() => updateSettings({ bioTheme: !settings?.bioTheme })}
-                                label={
-                                    <>
-                                        <Sun size={16} aria-hidden="true" />
-                                        <span>حالت هوشمند زمان‌بندی (<bdi>BioTheme</bdi>)</span>
-                                    </>
-                                }
-                            />
-                            <AnimatedSwitch
-                                checked={Boolean(settings?.strictLockEnabled)}
-                                onChange={() => updateSettings({ strictLockEnabled: !settings?.strictLockEnabled })}
-                                label={
-                                    <>
-                                        <Lock size={16} aria-hidden="true" />
-                                        <span>قفل تمرکز (تمام‌صفحه و تشخیص خروج)</span>
-                                    </>
-                                }
-                            />
-                            <AnimatedSwitch
-                                checked={Boolean(settings?.anonymizedLeaderboard)}
-                                onChange={() => updateSettings({ anonymizedLeaderboard: !settings?.anonymizedLeaderboard })}
-                                label={
-                                    <>
-                                        <EyeOff size={16} aria-hidden="true" />
-                                        <span>نمایش ناشناس در جدول لیگ</span>
-                                    </>
-                                }
-                            />
-                            <AnimatedSwitch
-                                checked={hapticsActive}
-                                onChange={() => {
-                                    const next = !hapticsActive;
-                                    setHapticsActive(next);
-                                    setHapticsEnabled(next);
-                                    if (next) haptics.medium();
+                        </div>
+
+                        {/* Progressive Disclosure: Advanced Appearance & Focus Toggles */}
+                        <div className="pt-2 border-t border-[var(--border-subtle)]">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    haptics.selection();
+                                    setIsAdvancedAppearanceOpen((v) => !v);
                                 }}
-                                label={
-                                    <>
-                                        <Smartphone size={16} aria-hidden="true" />
-                                        <span>بازخورد لمسی (ویبره در لمس و ژست‌ها)</span>
-                                    </>
-                                }
-                            />
+                                aria-expanded={isAdvancedAppearanceOpen}
+                                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-2 text-start transition-colors cursor-pointer"
+                            >
+                                <span className="flex items-center gap-2 text-xs font-semibold text-on-surface">
+                                    <Wrench size={15} strokeWidth={1.75} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                                    <span>تنظیمات پیشرفته ظاهر و تمرکز</span>
+                                </span>
+                                <ChevronDown
+                                    size={15}
+                                    className={`text-[var(--text-secondary)] transition-transform ${
+                                        isAdvancedAppearanceOpen ? 'rotate-180' : ''
+                                    }`}
+                                />
+                            </button>
+
+                            {isAdvancedAppearanceOpen && (
+                                <div className="space-y-2 pt-2.5">
+                                    <AnimatedSwitch
+                                        checked={Boolean(settings?.bioTheme)}
+                                        onChange={() => updateSettings({ bioTheme: !settings?.bioTheme })}
+                                        label={
+                                            <>
+                                                <Sun size={16} aria-hidden="true" />
+                                                <span>حالت هوشمند زمان‌بندی (<bdi dir="ltr">BioTheme</bdi>)</span>
+                                            </>
+                                        }
+                                    />
+                                    <AnimatedSwitch
+                                        checked={Boolean(settings?.strictLockEnabled)}
+                                        onChange={() => updateSettings({ strictLockEnabled: !settings?.strictLockEnabled })}
+                                        label={
+                                            <>
+                                                <Lock size={16} aria-hidden="true" />
+                                                <span>قفل تمرکز (تمام‌صفحه و تشخیص خروج)</span>
+                                            </>
+                                        }
+                                    />
+                                    <AnimatedSwitch
+                                        checked={Boolean(settings?.anonymizedLeaderboard)}
+                                        onChange={() => updateSettings({ anonymizedLeaderboard: !settings?.anonymizedLeaderboard })}
+                                        label={
+                                            <>
+                                                <EyeOff size={16} aria-hidden="true" />
+                                                <span>نمایش ناشناس در جدول لیگ</span>
+                                            </>
+                                        }
+                                    />
+                                    <AnimatedSwitch
+                                        checked={hapticsActive}
+                                        onChange={() => {
+                                            const next = !hapticsActive;
+                                            setHapticsActive(next);
+                                            setHapticsEnabled(next);
+                                            if (next) haptics.medium();
+                                        }}
+                                        label={
+                                            <>
+                                                <Smartphone size={16} aria-hidden="true" />
+                                                <span>بازخورد لمسی (ویبره در لمس و ژست‌ها)</span>
+                                            </>
+                                        }
+                                    />
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -1376,7 +1439,7 @@ const Settings = () => {
                                     <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-4 flex items-start gap-3">
                                         <ShieldCheck size={20} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                                         <div className="space-y-1">
-                                            <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                                            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                                                 زیرساخت ابری سراسری فعال است
                                             </div>
                                             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
@@ -1409,16 +1472,16 @@ const Settings = () => {
                                 <button
                                     type="button"
                                     onClick={exportData}
-                                    className="flex-1 min-h-[44px] bg-secondary-container text-on-secondary-container rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                    className="flex-1 min-h-[44px] bg-primary text-on-primary rounded-xl text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                    <Download size={15} /> دانلود
+                                    <Download size={15} strokeWidth={1.75} /> دانلود پشتیبان
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="flex-1 min-h-[44px] bg-primary-fixed text-on-primary-fixed rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                    className="flex-1 min-h-[44px] bg-surface-container-low hover:bg-surface-container text-on-surface border border-[var(--border-subtle)] rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                    <Upload size={15} /> بازگردانی
+                                    <Upload size={15} strokeWidth={1.75} /> بازگردانی
                                 </button>
                             </div>
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".json" />

@@ -47,8 +47,8 @@ export const FloatingPiPWidget: React.FC = () => {
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     className={
                         isMobile
-                            ? 'fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] inset-x-3 max-w-md mx-auto z-[65] rounded-2xl bg-slate-900/95 text-white border border-white/15 shadow-xl backdrop-blur-xl px-3.5 py-2 flex items-center justify-between gap-2.5 select-none'
-                            : 'fixed bottom-6 left-6 z-[65] rounded-2xl bg-slate-900/95 text-white border border-white/15 shadow-2xl backdrop-blur-xl px-3.5 py-2 flex items-center gap-3 select-none touch-none'
+                            ? 'fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] inset-x-3 max-w-md mx-auto z-[65] rounded-2xl bg-[#19191b]/95 text-white border border-white/10 shadow-xl backdrop-blur-xl px-3.5 py-2 flex items-center justify-between gap-2.5 select-none'
+                            : 'fixed bottom-6 left-6 z-[65] rounded-2xl bg-[#19191b]/95 text-white border border-white/10 shadow-2xl backdrop-blur-xl px-3.5 py-2 flex items-center gap-3 select-none touch-none'
                     }
                     dir="rtl"
                 >
@@ -77,7 +77,7 @@ export const FloatingPiPWidget: React.FC = () => {
                                 </span>
                                 {strictLockActive && <Lock size={10} className="text-rose-400 shrink-0" aria-label="قفل تمرکز فعال" />}
                             </div>
-                            <span className="text-sm font-mono font-extrabold tabular-nums text-white" dir="ltr">
+                            <span className="text-sm font-mono font-semibold tabular-nums text-white" dir="ltr">
                                 {formatClockTime(displaySeconds)}
                             </span>
                         </div>

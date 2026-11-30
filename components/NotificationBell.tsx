@@ -59,8 +59,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         notifications.push({
             id: 'pwa-update',
             type: 'system',
-            title: 'نسخه جدید آماده نصب است!',
-            message: 'برای اجرای نسخه جدید برنامه، باید حافظه پنهان پاک و آپدیت اعمال شود.',
+            title: 'نسخه جدید آماده نصب است',
+            message: 'برای اجرای نسخه جدید، حافظه پنهان پاک و بروزرسانی اعمال می‌شود.',
             icon: DownloadCloud,
             color: 'text-primary bg-primary/10',
         });
@@ -219,9 +219,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                     <div className="w-8 h-8 rounded-full bg-primary/12 text-primary flex items-center justify-center">
                                                         <Bell size={15} aria-hidden="true" />
                                                     </div>
-                                                    <h3 id="notification-morph-heading" className="font-extrabold text-sm text-on-surface">اعلان‌ها</h3>
+                                                    <h3 id="notification-morph-heading" className="font-semibold text-sm text-[var(--text-primary)]">اعلان‌ها</h3>
                                                     {unreadCount > 0 && (
-                                                        <span className="bg-primary/10 text-primary text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">
+                                                        <span className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
                                                             {formatToPersianDigits(unreadCount)} جدید
                                                         </span>
                                                     )}
@@ -234,48 +234,48 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                                         setIsOpen(false);
                                                     }}
                                                     aria-label="بستن اعلان‌ها"
-                                                    className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs hover:brightness-110 transition cursor-pointer shrink-0"
+                                                    className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer shrink-0"
                                                 >
-                                                    <span aria-hidden="true" className="text-lg font-bold leading-none">×</span>
+                                                    <span aria-hidden="true" className="text-lg font-medium leading-none">×</span>
                                                 </motion.button>
                                             </div>
 
                                             <div className="max-h-[58vh] overflow-y-auto custom-scrollbar">
                                                 {notifications.length === 0 ? (
                                                     <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-                                                        <div className="w-11 h-11 squircle-sm bg-surface-container flex items-center justify-center mb-1">
-                                                            <Bell size={19} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                                                        <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-2)] flex items-center justify-center mb-1">
+                                                            <Bell size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" aria-hidden="true" />
                                                         </div>
-                                                        <p className="text-xs font-bold text-[var(--text-secondary)]">هیچ اعلان جدیدی ندارید!</p>
+                                                        <p className="text-xs font-medium text-[var(--text-secondary)]">اعلان جدیدی نیست</p>
                                                         <button
                                                             type="button"
                                                             onClick={handleUpdate}
-                                                            className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-bold py-2 px-3 squircle-sm hover:bg-primary/10 transition cursor-pointer"
+                                                            className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-medium py-2 px-3 rounded-xl hover:bg-primary/10 transition-colors cursor-pointer"
                                                         >
-                                                            <RefreshCw size={13} aria-hidden="true" />
-                                                            بروزرسانی و تازه‌سازی کش برنامه
+                                                            <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+                                                            بروزرسانی کش برنامه
                                                         </button>
                                                     </div>
                                                 ) : (
-                                                    <div className="p-2.5 space-y-1.5">
+                                                    <div className="p-3 space-y-2">
                                                         {notifications.map((n) => (
-                                                            <div key={n.id} className="p-3 bg-surface-container-low squircle-md border border-[var(--border-subtle)]">
+                                                            <div key={n.id} className="p-3 bg-[var(--bg-surface-2)] rounded-xl border border-[var(--border-subtle)]">
                                                                 <div className="flex gap-3">
-                                                                    <div className={`w-10 h-10 squircle-sm flex items-center justify-center shrink-0 ${n.color}`}>
-                                                                        <n.icon size={18} aria-hidden="true" />
+                                                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${n.color}`}>
+                                                                        <n.icon size={17} strokeWidth={1.5} aria-hidden="true" />
                                                                     </div>
                                                                     <div className="flex-1 min-w-0">
-                                                                        <h4 className="text-xs font-extrabold text-on-surface mb-1 leading-relaxed">{n.title}</h4>
-                                                                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
+                                                                        <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1 leading-relaxed">{n.title}</h4>
+                                                                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
 
                                                                         {n.id === 'pwa-update' && (
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={handleUpdate}
-                                                                                className="w-full min-h-[42px] bg-primary text-on-primary squircle-sm py-2 text-xs font-bold hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                                                                className="w-full min-h-[40px] bg-primary text-on-primary rounded-lg py-2 text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
                                                                             >
-                                                                                <RefreshCw size={14} aria-hidden="true" />
-                                                                                دریافت و نصب فایل‌های جدید
+                                                                                <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+                                                                                نصب نسخه جدید
                                                                             </button>
                                                                         )}
                                                                     </div>
@@ -355,51 +355,51 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         style={{ transformOrigin: 'top left' }}
                         className="absolute top-[calc(100%+0.75rem)] left-0 right-auto w-[min(calc(100vw-1.5rem),21.5rem)] z-[var(--z-popover)] md:top-[calc(100%+0.85rem)] md:left-0 md:w-80 liquid-glass-nav glass-pill-shadow squircle-lg border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden"
                     >
-                        <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-white/45 dark:bg-white/5">
-                            <h3 id="notification-popover-heading" className="font-extrabold text-sm text-on-surface dark:text-white">اعلان‌ها</h3>
+                        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-surface-2)]/60">
+                            <h3 id="notification-popover-heading" className="font-semibold text-sm text-[var(--text-primary)]">اعلان‌ها</h3>
                             {unreadCount > 0 && (
-                                <span className="bg-primary/12 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums">
-                                    {formatToPersianDigits(unreadCount)} اعلان جدید
+                                <span className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
+                                    {formatToPersianDigits(unreadCount)} جدید
                                 </span>
                             )}
                         </div>
 
                         <div className="max-h-[60vh] overflow-y-auto custom-scrollbar">
                             {notifications.length === 0 ? (
-                                <div className="p-7 text-center flex flex-col items-center justify-center gap-2">
-                                    <div className="w-12 h-12 squircle-sm bg-surface-container flex items-center justify-center mb-1">
-                                        <Bell size={20} className="text-[var(--text-tertiary)]" />
+                                <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
+                                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-2)] flex items-center justify-center mb-1">
+                                        <Bell size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" />
                                     </div>
-                                    <p className="text-xs font-bold text-[var(--text-secondary)]">هیچ اعلان جدیدی ندارید!</p>
+                                    <p className="text-xs font-medium text-[var(--text-secondary)]">اعلان جدیدی نیست</p>
                                     <button
                                         type="button"
                                         onClick={handleUpdate}
-                                        className="mt-2 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-bold py-2 px-3 squircle-sm hover:bg-primary/10 transition cursor-pointer"
+                                        className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-medium py-2 px-3 rounded-xl hover:bg-primary/10 transition-colors cursor-pointer"
                                     >
-                                        <RefreshCw size={13} />
-                                        بروزرسانی و تازه‌سازی کش برنامه
+                                        <RefreshCw size={14} strokeWidth={1.5} />
+                                        بروزرسانی کش برنامه
                                     </button>
                                 </div>
                             ) : (
-                                <div className="p-2.5 space-y-1.5">
+                                <div className="p-3 space-y-2">
                                     {notifications.map((n) => (
-                                        <div key={n.id} className="p-3 bg-surface-container-low squircle-md border border-[var(--border-subtle)]">
+                                        <div key={n.id} className="p-3 bg-[var(--bg-surface-2)] rounded-xl border border-[var(--border-subtle)]">
                                             <div className="flex gap-3">
-                                                <div className={`w-10 h-10 squircle-sm flex items-center justify-center shrink-0 ${n.color}`}>
-                                                    <n.icon size={18} />
+                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${n.color}`}>
+                                                    <n.icon size={17} strokeWidth={1.5} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <h4 className="text-xs font-extrabold text-on-surface mb-1 leading-relaxed">{n.title}</h4>
-                                                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
+                                                    <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1 leading-relaxed">{n.title}</h4>
+                                                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
 
                                                     {n.id === 'pwa-update' && (
                                                         <button
                                                             type="button"
                                                             onClick={handleUpdate}
-                                                            className="w-full min-h-[42px] bg-primary text-on-primary squircle-sm py-2 text-xs font-bold hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                                            className="w-full min-h-[40px] bg-primary text-on-primary rounded-lg py-2 text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
                                                         >
-                                                            <RefreshCw size={14} />
-                                                            دریافت و نصب فایل‌های جدید
+                                                            <RefreshCw size={14} strokeWidth={1.5} />
+                                                            نصب نسخه جدید
                                                         </button>
                                                     )}
                                                 </div>

@@ -79,11 +79,11 @@ export const EisenhowerMatrixView: React.FC<EisenhowerMatrixViewProps> = ({ task
                                     <Icon size={18} />
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="text-xs sm:text-sm font-extrabold text-on-surface truncate">{q.title}</h3>
+                                    <h3 className="text-xs sm:text-sm font-semibold text-on-surface truncate">{q.title}</h3>
                                     <p className="text-[11px] text-[var(--text-secondary)] truncate">{q.subtitle}</p>
                                 </div>
                             </div>
-                            <span className="text-xs font-extrabold text-[var(--text-secondary)] bg-surface-container px-2 py-0.5 rounded-lg tabular-nums shrink-0">
+                            <span className="text-xs font-semibold text-[var(--text-secondary)] bg-surface-container px-2 py-0.5 rounded-lg tabular-nums shrink-0">
                                 {formatToPersianDigits(qTasks.length)}
                             </span>
                         </div>

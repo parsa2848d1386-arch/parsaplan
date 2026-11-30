@@ -78,11 +78,11 @@ const ActiveRoomMiniTimer: React.FC<{
         return (
             <div className="bg-[var(--surface-elevated)] squircle-card p-3.5 sm:p-4 border border-[var(--border-subtle)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-primary/12 text-primary flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-primary flex items-center justify-center shrink-0">
                         <span
                             className={`w-2.5 h-2.5 rounded-full ${
                                 focusStatus === 'running'
-                                    ? 'bg-emerald-500 animate-pulse'
+                                    ? 'bg-emerald-500'
                                     : focusStatus === 'paused'
                                       ? 'bg-amber-500'
                                       : 'bg-primary'
@@ -91,10 +91,10 @@ const ActiveRoomMiniTimer: React.FC<{
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-base sm:text-lg font-mono font-black tabular-nums text-on-surface" dir="ltr">
+                            <span className="text-base sm:text-lg font-mono font-semibold tabular-nums text-on-surface" dir="ltr">
                                 {formatHMS(elapsedSeconds)}
                             </span>
-                            <span className="text-xs font-bold text-primary truncate">
+                            <span className="text-xs font-medium text-primary truncate">
                                 {selectedSubject || 'مطالعه آزاد'}
                             </span>
                         </div>
@@ -360,7 +360,7 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                                 >
                                     <div>
                                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">
+                                            <span className="text-[11px] font-medium text-primary">
                                                 {room.category}
                                             </span>
                                             <span className="text-[11px] font-mono text-[var(--text-secondary)]" dir="ltr">
@@ -405,12 +405,12 @@ export const LiveRoomWorkspace: React.FC<LiveRoomWorkspaceProps> = ({
                         <BookOpen size={19} aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-sm sm:text-base font-extrabold text-on-surface truncate">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <h2 className="text-sm sm:text-base font-semibold text-on-surface truncate">
                                 {activeRoomInfo?.name || `اتاق مطالعه ${activeRoomCode}`}
                             </h2>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold tabular-nums">
-                                <span className="w-1.5 h-1.5 rounded-full bg-secondary inline-block me-1.5" aria-hidden="true" />
+                            <span className="inline-flex items-center text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block me-1.5" aria-hidden="true" />
                                 زنده · {formatToPersianDigits(sortedPeers.length)} عضو
                             </span>
                         </div>

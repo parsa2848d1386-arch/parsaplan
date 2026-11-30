@@ -509,7 +509,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
             count++;
         });
 
-        showToast(`${formatToPersianDigits(count)} کار به صورت خودکار در فضاهای خالی زمان‌بندی شد!`, 'success');
+        showToast(`${formatToPersianDigits(count)} کار به صورت خودکار در فضاهای خالی زمان‌بندی شد.`, 'success');
     };
 
     const scrollToNow = () => {
@@ -522,7 +522,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
             {unscheduledTasks.length > 0 && (
                 <div className="bg-[var(--surface-elevated)] border border-amber-500/30 squircle-md p-3.5 space-y-2.5 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-xs font-extrabold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                        <h3 className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
                             <Sparkles size={14} aria-hidden="true" />
                             کارهای بدون ساعت امروز ({formatToPersianDigits(unscheduledTasks.length)})
                         </h3>
@@ -608,7 +608,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                         <div className="flex items-center gap-2 min-w-0">
                             <span className="whitespace-nowrap">برنامه زمان‌بندی‌شده</span>
                             {conflictCount > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-error-container text-error text-[10px] font-extrabold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-error-container text-error text-[10px] font-semibold">
                                     <AlertTriangle size={11} aria-hidden="true" />
                                     {formatToPersianDigits(conflictCount)} هم‌پوشانی
                                 </span>
@@ -619,7 +619,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                 <button
                                     type="button"
                                     onClick={scrollToNow}
-                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[11px] font-extrabold cursor-pointer hover:bg-rose-500/15 transition"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[11px] font-semibold cursor-pointer hover:bg-rose-500/15 transition-colors"
                                 >
                                     <Crosshair size={12} aria-hidden="true" />
                                     الان
@@ -711,24 +711,24 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                             {dragHoverTime && (
                                 <div
                                     style={{ top: dragHoverTopPx }}
-                                    className="pointer-events-none absolute right-0 left-0 border-t-2 border-dashed border-indigo-500 z-30 flex items-center"
+                                    className="pointer-events-none absolute right-0 left-0 border-t-2 border-dashed border-primary z-30 flex items-center"
                                 >
-                                    <span className="bg-indigo-600 text-white text-[11px] font-mono font-black px-2 py-0.5 rounded-s-lg shadow">
+                                    <span className="bg-primary text-on-primary text-[11px] font-mono font-semibold px-2 py-0.5 rounded-s-lg shadow-xs">
                                         {dragHoverTime}
                                     </span>
                                 </div>
                             )}
 
-                            {/* Live Current-Time Laser Line */}
+                            {/* Live Current-Time Indicator Line */}
                             {isToday && (
                                 <div
                                     ref={nowLineRef}
                                     style={{ top: nowTopPx }}
                                     className="pointer-events-none absolute right-0 left-0 z-20 flex items-center"
                                 >
-                                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)] -me-1" />
-                                    <div className="flex-1 h-[2px] bg-gradient-to-l from-rose-500 to-rose-400/40" />
-                                    <span className="bg-rose-500 text-white text-[11px] font-mono font-black px-1.5 py-0.5 rounded-e-md ms-2 shadow">
+                                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500 -me-1" />
+                                    <div className="flex-1 h-[1.5px] bg-rose-500/80" />
+                                    <span className="bg-rose-500 text-white text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-e-md ms-2 shadow-xs">
                                         الان {nowTimeStr}
                                     </span>
                                 </div>
@@ -807,12 +807,12 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                                     onClick={() => setActionSheetTaskId(t.id)}
                                                     className="text-start min-w-0 cursor-pointer"
                                                 >
-                                                    <div className="text-[11px] sm:text-xs font-extrabold text-on-surface flex items-center gap-1 truncate">
+                                                    <div className="text-[11px] sm:text-xs font-semibold text-on-surface flex items-center gap-1 truncate">
                                                         <span className="shrink-0">{st.icon}</span>
                                                         <span className={t.isCompleted ? 'line-through truncate' : 'truncate'}>{t.topic}</span>
                                                         {t.isMIT && (
-                                                            <span className="text-[10px] px-1 py-0.5 rounded bg-amber-400 text-amber-950 font-extrabold shrink-0">
-                                                                <bdi>MIT</bdi>
+                                                            <span className="text-[10px] px-1 py-0.5 rounded bg-amber-400 text-amber-950 font-semibold shrink-0">
+                                                                <bdi dir="ltr">MIT</bdi>
                                                             </span>
                                                         )}
                                                     </div>
@@ -823,10 +823,10 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                                                 <span aria-hidden="true">·</span>
                                                             </>
                                                         )}
-                                                        <span dir="ltr" className={isDraggingThis ? 'text-primary font-black' : ''}>
+                                                        <span dir="ltr" className={isDraggingThis ? 'text-primary font-semibold' : ''}>
                                                             {formatToPersianDigits(displayStartTime)}
                                                         </span>
-                                                        <span className={isResizingThis ? 'text-primary font-black' : ''}>
+                                                        <span className={isResizingThis ? 'text-primary font-semibold' : ''}>
                                                             ({formatToPersianDigits(dur)}′)
                                                         </span>
                                                     </div>
@@ -923,7 +923,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                         top: cluster.topOffset * pxPerMin + 4,
                                         left: 10,
                                     }}
-                                    className="absolute z-20 min-h-[32px] px-2.5 py-1 rounded-xl bg-primary text-on-primary shadow-md border border-white/25 text-[11px] font-black flex items-center gap-1 hover:brightness-110 transition cursor-pointer tabular-nums"
+                                    className="absolute z-20 min-h-[32px] px-2.5 py-1 rounded-xl bg-primary text-on-primary shadow-sm border border-white/20 text-[11px] font-semibold flex items-center gap-1 hover:brightness-110 transition-opacity cursor-pointer tabular-nums"
                                 >
                                     <Layers size={12} aria-hidden="true" />
                                     +{formatToPersianDigits(Math.max(1, cluster.tasks.length - 2))} هم‌زمان
@@ -1014,7 +1014,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                     </p>
                                     <h3
                                         id="timeline-action-sheet-title"
-                                        className="text-base font-extrabold text-on-surface mt-0.5 truncate"
+                                        className="text-base font-semibold text-on-surface mt-0.5 truncate"
                                     >
                                         {actionSheetTask.topic}
                                     </h3>
@@ -1180,7 +1180,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                                 <div className="flex items-center gap-2">
                                     <Layers size={18} className="text-primary" aria-hidden="true" />
-                                    <h4 className="font-black text-sm text-on-surface">
+                                    <h4 className="font-semibold text-sm text-on-surface">
                                         تسک‌های هم‌زمان ({formatToPersianDigits(overlapSheetTasks.length)})
                                     </h4>
                                 </div>
@@ -1209,7 +1209,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                                 }}
                                                 className="min-w-0 flex-1 text-start cursor-pointer"
                                             >
-                                                <div className="text-xs font-extrabold text-on-surface flex items-center gap-1.5 truncate">
+                                                <div className="text-xs font-semibold text-on-surface flex items-center gap-1.5 truncate">
                                                     <span>{st.icon}</span>
                                                     <span className="truncate">{ot.topic}</span>
                                                 </div>

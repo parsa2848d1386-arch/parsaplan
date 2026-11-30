@@ -1,5 +1,5 @@
-import type { ApiRequestLike, ApiResponseLike } from './_shared/geminiHandler';
-import { sendJson } from './_shared/geminiHandler';
+import type { ApiRequestLike, ApiResponseLike } from './_shared/geminiHandler.ts';
+import { sendJson } from './_shared/geminiHandler.ts';
 
 export default function handler(req: ApiRequestLike, res: ApiResponseLike) {
     if (req.method && req.method !== 'GET') {

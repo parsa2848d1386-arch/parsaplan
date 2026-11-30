@@ -435,7 +435,7 @@ export const Leaderboard = () => {
                 lastPing: Date.now(),
             });
             setActiveRoomCode(cleanCode);
-            showToast(`با موفقیت وارد اتاق ${cleanCode} شدید!`, 'success');
+            showToast(`وارد اتاق ${cleanCode} شدید`, 'success');
             setJoinCodeInput('');
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : 'خطا در ورود به اتاق';
@@ -449,18 +449,18 @@ export const Leaderboard = () => {
         askConfirm('خروج از اتاق', 'آیا مطمئنید که می‌خواهید از اتاق مطالعه خارج شوید؟', async () => {
             await liveRoomService.leaveGroupRoom(db, activeRoomCode, userId);
             setActiveRoomCode(null);
-            showToast('از اتاق مطالعه خارج شدید.', 'info');
+            showToast('از اتاق مطالعه خارج شدید', 'info');
         });
     };
 
     const handleCreateRoomSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!db || !userId) {
-            showToast('برای ایجاد اتاق مطالعه آنلاین وارد حساب کاربری شوید.', 'error');
+            showToast('برای ایجاد اتاق مطالعه آنلاین وارد حساب کاربری شوید', 'error');
             return;
         }
         if (!newRoomName.trim()) {
-            showToast('لطفاً عنوان اتاق را مشخص کنید.', 'error');
+            showToast('عنوان اتاق را وارد کنید', 'error');
             return;
         }
         setRoomActionLoading(true);
@@ -475,7 +475,7 @@ export const Leaderboard = () => {
             creatorName: userName || 'دانش‌آموز',
         });
         if (res.ok) {
-            showToast(`اتاق "${newRoomName}" با کد ${res.data.code} ساخته شد!`, 'success');
+            showToast(`اتاق «${newRoomName}» با کد ${res.data.code} ساخته شد`, 'success');
             setIsCreateModalOpen(false);
             setNewRoomName('');
             setNewRoomDesc('');
@@ -550,7 +550,7 @@ export const Leaderboard = () => {
     const handleCopyRoomCode = (code: string) => {
         navigator.clipboard.writeText(code);
         setCopiedCode(true);
-        showToast('کد اتاق کپی شد!', 'success');
+        showToast('کد اتاق کپی شد', 'success');
         setTimeout(() => setCopiedCode(false), 2000);
     };
 
@@ -601,7 +601,7 @@ export const Leaderboard = () => {
                 setRoomPeers((prev) =>
                     prev.map((p) => (p.uid === targetUid ? { ...p, cheersReceived: (p.cheersReceived || 0) + 1 } : p))
                 );
-                showToast(`انرژی مثبت برای ${peer.displayName} ارسال شد!`, 'success');
+                showToast(`تشویق برای ${peer.displayName} ارسال شد`, 'success');
                 return { prevPeers };
             },
             mutationFn: async () => {
@@ -615,7 +615,7 @@ export const Leaderboard = () => {
                 else pendingCheerDeltasRef.current.set(targetUid, currentDelta - 1);
 
                 setRoomPeers(snapshot.prevPeers);
-                showToast(err instanceof Error ? err.message : 'ارسال تشویق با خطا مواجه شد.', 'error');
+                showToast(err instanceof Error ? err.message : 'ارسال تشویق ناموفق بود', 'error');
             },
             onSettled: async () => {
                 const currentDelta = pendingCheerDeltasRef.current.get(targetUid) || 0;
@@ -639,7 +639,7 @@ export const Leaderboard = () => {
             <CompactPageHero
                 title="لیگ و هم‌مطالعه"
                 subtitleBadge={
-                    <span className="text-[11px] sm:text-xs bg-white/18 text-white px-2.5 py-0.5 rounded-full font-bold border border-white/20 tabular-nums">
+                    <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-normal tabular-nums">
                         {statusLine}
                     </span>
                 }
@@ -852,15 +852,15 @@ export const Leaderboard = () => {
                 {viewingProfile && (
                     <div className="p-5 flex flex-col gap-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5">
                         <div className="grid grid-cols-2 gap-3 text-center">
-                            <div className="bg-surface-container-low p-3.5 rounded-2xl border border-[var(--border-subtle)]">
+                            <div className="bg-[var(--bg-surface-2)] p-3.5 rounded-xl border border-[var(--border-subtle)]">
                                 <span className="text-xs text-[var(--text-secondary)] block">مجموع امتیاز</span>
-                                <span className="text-base font-black text-primary tabular-nums mt-0.5 block">
-                                    {formatToPersianDigits(viewingProfile.xp)} <bdi>XP</bdi>
+                                <span className="text-base font-semibold text-primary tabular-nums mt-0.5 block">
+                                    {formatToPersianDigits(viewingProfile.xp)} <bdi dir="ltr">XP</bdi>
                                 </span>
                             </div>
-                            <div className="bg-surface-container-low p-3.5 rounded-2xl border border-[var(--border-subtle)]">
+                            <div className="bg-[var(--bg-surface-2)] p-3.5 rounded-xl border border-[var(--border-subtle)]">
                                 <span className="text-xs text-[var(--text-secondary)] block">سطح فعلی</span>
-                                <span className="text-base font-black text-secondary tabular-nums mt-0.5 block">
+                                <span className="text-base font-semibold text-[var(--md-secondary)] tabular-nums mt-0.5 block">
                                     سطح {formatToPersianDigits(viewingProfile.level)}
                                 </span>
                             </div>

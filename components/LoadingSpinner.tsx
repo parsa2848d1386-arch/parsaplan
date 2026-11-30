@@ -22,7 +22,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col items-center justify-center gap-4">
             <div
                 aria-hidden="true"
-                className={`${sizeClasses[size]} border-indigo-200 dark:border-indigo-900 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin motion-reduce:animate-none`}
+                className={`${sizeClasses[size]} border-[var(--border-subtle)] border-t-primary rounded-full animate-spin motion-reduce:animate-none`}
             />
             {message ? (
                 <p className="text-sm font-medium text-[var(--text-secondary)]">
@@ -36,12 +36,12 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
 
     if (fullScreen) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]">
                 <div className="text-center">
                     {/* App Logo */}
                     <div className="mb-6">
-                        <div className="w-20 h-20 mx-auto bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl shadow-indigo-500/30">
-                            <span className="text-3xl font-black text-white">P</span>
+                        <div className="w-16 h-16 mx-auto bg-primary rounded-2xl flex items-center justify-center shadow-sm">
+                            <span className="text-2xl font-semibold text-on-primary">P</span>
                         </div>
                     </div>
                     {spinner}

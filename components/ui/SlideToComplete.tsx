@@ -76,7 +76,7 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = ({
                     onComplete(e.currentTarget);
                 }}
                 aria-label={completedLabel}
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-2xl bg-emerald-500/12 hover:bg-emerald-500/18 border border-emerald-500/30 flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold transition cursor-pointer"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-2xl bg-emerald-500/12 hover:bg-emerald-500/18 border border-emerald-500/30 flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer"
             >
                 <span className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -117,7 +117,7 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = ({
                 style={{
                     width: `${Math.min(100, Math.max(0, progress))}%`,
                 }}
-                className={`absolute inset-y-0 right-0 bg-gradient-to-l from-emerald-500/30 via-emerald-400/20 to-teal-400/25 pointer-events-none ${
+                className={`absolute inset-y-0 right-0 bg-emerald-500/20 pointer-events-none ${
                     isDragging ? '' : 'transition-[width] duration-200 ease-out'
                 }`}
             />
@@ -127,7 +127,7 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = ({
                 aria-hidden="true"
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl border border-dashed border-emerald-500/40 flex items-center justify-center text-emerald-500/70 pointer-events-none"
             >
-                <Check size={14} strokeWidth={2.5} />
+                <Check size={14} strokeWidth={2} />
             </div>
 
             {/* Center Prompt + Left-Pointing Chevron */}
@@ -136,8 +136,8 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = ({
                 style={{ opacity: hintOpacity }}
                 className="absolute inset-0 flex items-center justify-center gap-1.5 pointer-events-none px-14"
             >
-                <span className="text-xs font-bold text-[var(--text-secondary)] truncate">{label}</span>
-                <ChevronLeft size={14} className="text-emerald-500 animate-pulse shrink-0" />
+                <span className="text-xs font-medium text-[var(--text-secondary)] truncate">{label}</span>
+                <ChevronLeft size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             </div>
 
             {/* Visual Thumb pinned at right-1 */}

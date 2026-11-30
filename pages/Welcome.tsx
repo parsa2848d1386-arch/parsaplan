@@ -23,8 +23,8 @@ import { formatToPersianDigits } from '../utils';
 import { haptics } from '../utils/haptics';
 import { TRANSITION_FAST } from '../utils/motionPresets';
 
-const STREAM_OPTIONS: Array<{ id: StreamType; label: string; desc: string }> = [
-    { id: 'life', label: 'مدیریت کل زندگی', desc: 'کار، عادت‌ها، ورزش و رشد شخصی' },
+const STREAM_OPTIONS: Array<{ id: StreamType; label: string; desc: string; recommended?: boolean }> = [
+    { id: 'life', label: 'مدیریت کل زندگی', desc: 'کار، عادت‌ها، ورزش و رشد شخصی', recommended: true },
     { id: 'work', label: 'کار و پروژه', desc: 'وظایف شغلی، فریلنس و جلسات' },
     { id: 'general', label: 'مطالعه و عمومی', desc: 'کتاب، زبان، مهارت و یادگیری آزاد' },
     { id: 'tajrobi', label: 'کنکور تجربی', desc: 'دروس تخصصی تجربی و تست‌زنی' },
@@ -34,9 +34,9 @@ const STREAM_OPTIONS: Array<{ id: StreamType; label: string; desc: string }> = [
 const PRIMARY_STREAM_IDS: StreamType[] = ['life', 'work', 'general', 'tajrobi'];
 
 const FOCUS_PRESETS = [
-    { id: 'classic', label: 'کلاسیک', work: 25, rest: 5, hint: 'پومودوروی استاندارد برای تمرکز روزانه' },
-    { id: 'deep', label: 'عمیق', work: 50, rest: 10, hint: 'مناسب مطالعه تحلیلی و حل تست' },
-    { id: 'marathon', label: 'ماراتن', work: 90, rest: 15, hint: 'بلوک‌های طولانی بدون حواس‌پرتی' },
+    { id: 'classic', label: 'کلاسیک', work: 25, rest: 5, hint: 'پومودوروی استاندارد برای تمرکز روزانه', recommended: true },
+    { id: 'deep', label: 'عمیق', work: 50, rest: 10, hint: 'مناسب مطالعه تحلیلی و حل تست', recommended: false },
+    { id: 'marathon', label: 'ماراتن', work: 90, rest: 15, hint: 'بلوک‌های طولانی بدون حواس‌پرتی', recommended: false },
 ] as const;
 
 const DAILY_GOAL_HOURS = [4, 6, 8, 10] as const;
@@ -164,12 +164,12 @@ const Welcome: React.FC = () => {
             {/* Top Minimal Header: Brand + Progress Dots + Always-Available Skip */}
             <header className="max-w-xl w-full mx-auto flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 bg-primary text-on-primary squircle-sm flex items-center justify-center shadow-xs shrink-0">
-                        <BrandLogo size={22} title="ParsaPlan" />
+                    <div className="w-10 h-10 bg-primary text-on-primary rounded-xl flex items-center justify-center shrink-0">
+                        <BrandLogo size={20} title="ParsaPlan" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-sm font-black text-on-surface">پارساپلان</span>
-                        <span className="text-[11px] font-bold text-[var(--text-tertiary)] tabular-nums">
+                        <span className="text-sm font-semibold text-[var(--text-primary)]">پارساپلان</span>
+                        <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
                             گام {formatToPersianDigits(step + 1)} از {formatToPersianDigits(TOTAL_SLIDES)}
                         </span>
                     </div>
@@ -180,7 +180,7 @@ const Welcome: React.FC = () => {
                     {Array.from({ length: TOTAL_SLIDES }).map((_, idx) => (
                         <span
                             key={idx}
-                            className={`h-1.5 rounded-full transition-all duration-200 ${
+                            className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${
                                 idx === step
                                     ? 'w-7 bg-primary'
                                     : idx < step
@@ -194,16 +194,16 @@ const Welcome: React.FC = () => {
                 <button
                     type="button"
                     onClick={handleSkip}
-                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-secondary)] hover:text-on-surface inline-flex items-center gap-1 transition cursor-pointer"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                     <span>رد کردن</span>
-                    <X size={14} aria-hidden="true" />
+                    <X size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
             </header>
 
             {/* Centered Step Carousel Card */}
             <main className="max-w-xl w-full mx-auto my-auto py-4">
-                <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-[28px] p-5 sm:p-7 shadow-sm overflow-hidden">
+                <div className="bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-2xl p-6 sm:p-8 overflow-hidden">
                     <AnimatePresence mode="wait" custom={direction}>
                         {step === 0 && (
                             <motion.div
@@ -216,28 +216,26 @@ const Welcome: React.FC = () => {
                                 transition={TRANSITION_FAST}
                                 className="space-y-6"
                             >
-                                <div className="space-y-2.5 text-center sm:text-start">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold">
-                                        <Sparkles size={13} aria-hidden="true" />
-                                        خوش آمدید
-                                    </span>
-                                    <h1 className="text-2xl sm:text-3xl font-black text-on-surface leading-snug">
-                                        برنامه‌ریزی آزاد، ساده و{' '}
-                                        <span className="text-primary">هوشمند</span>
+                                <div className="space-y-2 text-center sm:text-start">
+                                    <p className="text-xs font-medium text-[var(--text-tertiary)]">
+                                        شروع کار با پارساپلان
+                                    </p>
+                                    <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] leading-snug">
+                                        برنامه‌ریزی آزاد و ساختاریافته
                                     </h1>
                                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-7">
-                                        بدون قالب‌های اجباری! کارها و تست‌های روزانه‌تان را آزادانه بچینید،
-                                        با تایمر تمرکز کنید و با دستیار هوشمند در چند ثانیه برنامه بسازید.
+                                        بدون قالب‌های اجباری. کارها و تست‌های روزانه‌تان را بچینید،
+                                        با تایمر تمرکز کنید و در چند ثانیه برنامه بسازید.
                                     </p>
                                 </div>
 
-                                <div className="bg-surface-container-low border border-[var(--border-subtle)] rounded-2xl p-4 space-y-2">
+                                <div className="bg-[var(--bg-surface-2)]/70 border border-[var(--border-subtle)] rounded-xl p-4 space-y-2">
                                     <label
                                         htmlFor="welcome-name"
-                                        className="text-xs font-bold text-on-surface flex items-center gap-1.5"
+                                        className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5"
                                     >
-                                        <UserCheck size={14} className="text-primary" aria-hidden="true" />
-                                        چطور صدایتان کنیم؟ (اختیاری)
+                                        <UserCheck size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />
+                                        نام شما (اختیاری)
                                     </label>
                                     <input
                                         id="welcome-name"
@@ -246,7 +244,7 @@ const Welcome: React.FC = () => {
                                         value={nameInput}
                                         onChange={(e) => setNameInput(e.target.value)}
                                         placeholder="مثلاً پارسا"
-                                        className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-subtle)] text-base sm:text-sm text-on-surface outline-none focus:border-primary"
+                                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] text-base sm:text-sm text-[var(--text-primary)] outline-none focus:border-primary"
                                     />
                                 </div>
                             </motion.div>
@@ -263,16 +261,15 @@ const Welcome: React.FC = () => {
                                 transition={TRANSITION_FAST}
                                 className="space-y-4"
                             >
-                                <div>
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold mb-2">
-                                        <Target size={13} aria-hidden="true" />
+                                <div className="space-y-1">
+                                    <p className="text-xs font-medium text-[var(--text-tertiary)]">
                                         شخصی‌سازی فضا
-                                    </span>
-                                    <h2 className="text-xl sm:text-2xl font-black text-on-surface">
-                                        الان بیشتر روی چه مسیری تمرکز دارید؟
+                                    </p>
+                                    <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                                        بیشتر روی چه مسیری تمرکز دارید؟
                                     </h2>
-                                    <p className="text-xs text-[var(--text-secondary)] mt-1">
-                                        دسته‌بندی پیش‌فرض کارها متناسب با انتخاب شما چیده می‌شود و همیشه قابل تغییر است.
+                                    <p className="text-xs text-[var(--text-secondary)]">
+                                        دسته‌بندی پیش‌فرض متناسب با انتخاب شما چیده می‌شود و همیشه قابل تغییر است.
                                     </p>
                                 </div>
 
@@ -288,22 +285,29 @@ const Welcome: React.FC = () => {
                                                     haptics.light();
                                                     setSelectedStream(opt.id);
                                                 }}
-                                                className={`min-h-[56px] p-3.5 rounded-2xl border text-start transition cursor-pointer flex items-center justify-between gap-2 ${
+                                                className={`min-h-[56px] p-3.5 rounded-xl border text-start transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                                     active
-                                                        ? 'bg-primary/10 border-primary ring-1 ring-primary/35'
-                                                        : 'bg-surface-container-low border-[var(--border-subtle)] hover:border-primary/40'
+                                                        ? 'bg-primary/10 border-primary ring-1 ring-primary/30'
+                                                        : 'bg-[var(--bg-surface-2)]/60 border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                                                 }`}
                                             >
                                                 <div className="min-w-0">
-                                                    <div className="text-xs sm:text-sm font-extrabold text-on-surface">
-                                                        {opt.label}
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
+                                                            {opt.label}
+                                                        </span>
+                                                        {opt.recommended && (
+                                                            <span className="text-[11px] font-medium text-primary">
+                                                                · پیشنهادی
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 truncate">
+                                                    <div className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
                                                         {opt.desc}
                                                     </div>
                                                 </div>
                                                 {active && (
-                                                    <CheckCircle2 size={18} className="text-primary shrink-0" />
+                                                    <CheckCircle2 size={17} strokeWidth={1.75} className="text-primary shrink-0" />
                                                 )}
                                             </button>
                                         );
@@ -314,10 +318,10 @@ const Welcome: React.FC = () => {
                                     type="button"
                                     aria-expanded={showAllStreams}
                                     onClick={() => setShowAllStreams((prev) => !prev)}
-                                    className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-surface-container-low hover:bg-surface-container text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                    className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/60 hover:border-[var(--border-strong)] text-xs font-medium text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                     <span>
-                                        {showAllStreams ? 'نمایش کمتر' : 'سایر مسیرهای تخصصی (ریاضی، انسانی، ...)'}
+                                        {showAllStreams ? 'نمایش کمتر' : 'سایر مسیرهای تخصصی (ریاضی، انسانی)'}
                                     </span>
                                     {showAllStreams ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                                 </button>
@@ -335,19 +339,18 @@ const Welcome: React.FC = () => {
                                 transition={TRANSITION_FAST}
                                 className="space-y-5"
                             >
-                                <div>
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold mb-2">
-                                        <Clock size={13} aria-hidden="true" />
-                                        ریتم دلخواه شما
-                                    </span>
-                                    <h2 className="text-xl sm:text-2xl font-black text-on-surface">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-medium text-[var(--text-tertiary)]">
+                                        ریتم روزانه
+                                    </p>
+                                    <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
                                         چقدر در روز می‌خواهید تمرکز کنید؟
                                     </h2>
                                 </div>
 
-                                {/* Daily Goal Hour Pills */}
+                                {/* Daily Goal Hours */}
                                 <div className="space-y-2">
-                                    <span className="text-xs font-bold text-[var(--text-secondary)] block">
+                                    <span className="text-xs font-medium text-[var(--text-secondary)] block">
                                         هدف تمرکز روزانه
                                     </span>
                                     <div className="grid grid-cols-4 gap-2">
@@ -361,10 +364,10 @@ const Welcome: React.FC = () => {
                                                         haptics.light();
                                                         setGoalHours(hrs);
                                                     }}
-                                                    className={`min-h-[46px] rounded-2xl border text-xs sm:text-sm font-black tabular-nums transition cursor-pointer ${
+                                                    className={`min-h-[44px] rounded-xl border text-xs sm:text-sm font-semibold tabular-nums transition-colors cursor-pointer ${
                                                         active
-                                                            ? 'bg-primary text-on-primary border-primary shadow-xs'
-                                                            : 'bg-surface-container-low text-on-surface border-[var(--border-subtle)] hover:border-primary/40'
+                                                            ? 'bg-primary text-on-primary border-primary'
+                                                            : 'bg-[var(--bg-surface-2)]/60 text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                                                     }`}
                                                 >
                                                     {formatToPersianDigits(hrs)} ساعت
@@ -376,7 +379,7 @@ const Welcome: React.FC = () => {
 
                                 {/* Focus Rhythm Presets */}
                                 <div className="space-y-2">
-                                    <span className="text-xs font-bold text-[var(--text-secondary)] block">
+                                    <span className="text-xs font-medium text-[var(--text-secondary)] block">
                                         الگوی تایمر فوکوس (کار / استراحت)
                                     </span>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -391,21 +394,26 @@ const Welcome: React.FC = () => {
                                                         setWorkMins(preset.work);
                                                         setBreakMins(preset.rest);
                                                     }}
-                                                    className={`p-3 rounded-2xl border text-start transition cursor-pointer ${
+                                                    className={`p-3 rounded-xl border text-start transition-colors cursor-pointer ${
                                                         active
-                                                            ? 'bg-emerald-500/12 border-emerald-500 ring-1 ring-emerald-500/35'
-                                                            : 'bg-surface-container-low border-[var(--border-subtle)] hover:border-primary/40'
+                                                            ? 'bg-primary/10 border-primary ring-1 ring-primary/30'
+                                                            : 'bg-[var(--bg-surface-2)]/60 border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                                                     }`}
                                                 >
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-xs font-extrabold text-on-surface">
+                                                    <div className="flex items-center justify-between gap-1">
+                                                        <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1">
                                                             {preset.label}
+                                                            {preset.recommended && (
+                                                                <span className="text-[10px] font-medium text-primary">
+                                                                    (پیشنهادی)
+                                                                </span>
+                                                            )}
                                                         </span>
-                                                        <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                                        <span className="text-xs font-semibold text-primary tabular-nums">
                                                             {formatToPersianDigits(preset.work)}/{formatToPersianDigits(preset.rest)}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
+                                                    <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                                                         {preset.hint}
                                                     </p>
                                                 </button>
@@ -428,15 +436,14 @@ const Welcome: React.FC = () => {
                                 className="space-y-5"
                             >
                                 <div className="text-center sm:text-start space-y-2">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold">
-                                        <Cloud size={13} aria-hidden="true" />
+                                    <p className="text-xs font-medium text-[var(--text-tertiary)]">
                                         همگام‌سازی و ذخیره امن
-                                    </span>
-                                    <h2 className="text-xl sm:text-2xl font-black text-on-surface">
-                                        همه‌چیز آماده شروع است{nameInput.trim() ? `، ${nameInput.trim()}` : ''}!
+                                    </p>
+                                    <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                                        همه‌چیز آماده شروع است{nameInput.trim() ? `، ${nameInput.trim()}` : ''}
                                     </h2>
                                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-6">
-                                        با ساخت حساب کاربری، تمام کارها، تست‌ها و سوابق تمرکز شما به‌صورت امن در فضای ابری ذخیره می‌شوند و روی همه دستگاه‌ها همگام می‌مانند.
+                                        با ساخت حساب کاربری، کارها، تست‌ها و سوابق تمرکز شما در فضای ابری ذخیره می‌شوند و روی همه دستگاه‌ها همگام می‌مانند.
                                     </p>
                                 </div>
 
@@ -444,18 +451,19 @@ const Welcome: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={handleOpenCloudAuth}
-                                        className="w-full min-h-[52px] px-5 py-3.5 bg-primary text-on-primary rounded-2xl font-extrabold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                                        className="w-full min-h-[48px] px-5 py-3 bg-primary text-on-primary rounded-xl font-semibold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
                                     >
-                                        <Cloud size={18} aria-hidden="true" />
-                                        ورود یا ساخت حساب ابری (پیشنهادی)
+                                        <Cloud size={17} strokeWidth={1.75} aria-hidden="true" />
+                                        <span>ورود یا ساخت حساب ابری</span>
+                                        <span className="text-[11px] font-normal opacity-80">(پیشنهادی)</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleStartOffline}
-                                        className="w-full min-h-[48px] px-5 py-3 bg-surface-container-low hover:bg-surface-container text-on-surface border border-[var(--border-subtle)] rounded-2xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                                        className="w-full min-h-[46px] px-5 py-3 bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl font-medium text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                     >
-                                        <CloudOff size={17} aria-hidden="true" />
-                                        شروع سریع آفلاین (روی همین دستگاه)
+                                        <CloudOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                                        شروع آفلاین روی همین دستگاه
                                     </button>
                                 </div>
                             </motion.div>
@@ -469,9 +477,9 @@ const Welcome: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={goBack}
-                                    className="min-h-[44px] px-4 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
+                                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
                                 >
-                                    <ArrowRight size={15} aria-hidden="true" />
+                                    <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
                                     قبلی
                                 </button>
                             ) : (
@@ -481,10 +489,10 @@ const Welcome: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={goNext}
-                                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-xs hover:brightness-110 transition cursor-pointer"
+                                className="min-h-[42px] px-6 py-2 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity cursor-pointer"
                             >
                                 <span>ادامه</span>
-                                <ArrowLeft size={16} aria-hidden="true" />
+                                <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
                             </button>
                         </div>
                     ) : (

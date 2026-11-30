@@ -143,8 +143,8 @@ const ActivityHeatmap = () => {
                             onMouseLeave={handleHideTooltip}
                             onFocus={(e) => handleShowTooltip(e, shamsi, hours, label, mood)}
                             onBlur={handleHideTooltip}
-                            aria-label={`${shamsi}: ${hours.toFixed(1)} ساعت`}
-                            className={`w-4 h-4 rounded-sm ${getColor(hours)} ${moodRing} transition-all hover:scale-125 focus-visible:scale-125 hover:z-10 cursor-pointer`}
+                            aria-label={`${shamsi}: ${formatToPersianDigits(hours.toFixed(1))} ساعت`}
+                            className={`w-4 h-4 rounded-sm ${getColor(hours)} ${moodRing} transition-transform hover:scale-125 focus-visible:scale-125 hover:z-10 cursor-pointer`}
                         />
                     );
                 })}
@@ -152,22 +152,22 @@ const ActivityHeatmap = () => {
 
             {hoveredDay && (
                 <div 
-                    className="absolute z-50 pointer-events-none transform -translate-x-1/2 -translate-y-full bg-slate-900/95 dark:bg-gray-950/95 backdrop-blur-md text-white text-[11px] font-bold p-2.5 rounded-xl border border-white/10 shadow-2xl flex flex-col gap-1 transition-all duration-150"
+                    className="absolute z-50 pointer-events-none transform -translate-x-1/2 -translate-y-full bg-[#19191b] text-white text-[11px] font-medium p-2.5 rounded-xl border border-white/10 shadow-xl flex flex-col gap-1 transition-opacity duration-150"
                     style={{ left: `${tooltipPos.x}px`, top: `${tooltipPos.y}px` }}
                     dir="rtl"
                 >
                     <div className="flex justify-between items-center border-b border-white/10 pb-1 gap-4">
-                        <span className="text-amber-400 font-extrabold">{hoveredDay.shamsi}</span>
-                        <span className="text-gray-300 font-medium text-[11px]">{hoveredDay.label}</span>
+                        <span className="text-amber-300 font-semibold">{hoveredDay.shamsi}</span>
+                        <span className="text-zinc-300 font-normal text-[11px]">{hoveredDay.label}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-[var(--text-tertiary)] font-semibold">مطالعه:</span>
-                        <span className="text-indigo-300 font-extrabold">{hoveredDay.hours.toFixed(1)} ساعت</span>
+                    <div className="flex items-center gap-1.5 mt-1 tabular-nums">
+                        <span className="text-zinc-400">مطالعه:</span>
+                        <span className="text-indigo-300 font-semibold">{formatToPersianDigits(hoveredDay.hours.toFixed(1))} ساعت</span>
                     </div>
                     {hoveredDay.mood && (
                         <div className="flex items-center gap-1.5">
-                            <span className="text-[var(--text-tertiary)] font-semibold">احساس:</span>
-                            <span className="text-teal-300 font-extrabold">{moodLabels[hoveredDay.mood] || hoveredDay.mood}</span>
+                            <span className="text-zinc-400">احساس:</span>
+                            <span className="text-teal-300 font-semibold">{moodLabels[hoveredDay.mood] || hoveredDay.mood}</span>
                         </div>
                     )}
                 </div>
