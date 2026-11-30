@@ -5,8 +5,7 @@ import { get, set } from 'idb-keyval';
 import { SubjectTask, TaskPriority, StudyType, StoredChatMessage } from '../types';
 import { addDays, getDiffDays, getFullShamsiDate, toIsoString } from '../utils';
 import { getErrorMessage } from '../utils/formHelpers';
-import { StorageManager } from '../utils/StorageManager';
-import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
+import { FREE_TIER_GEMINI_MODELS, normalizeGeminiModelId, streamGeminiChat } from '../utils/aiClient';
 import { aiTaskActionSchema } from '../utils/schemas';
 import AITaskReviewWindow, { ParsedTask } from '../components/AITaskReviewWindow';
 import { ChatSidebar, ChatSession } from '../components/AIChat/ChatSidebar';
@@ -27,10 +26,7 @@ export interface AIChatProps {
     onClose?: () => void;
 }
 
-const AI_MODELS = [
-    { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
-];
+const AI_MODELS = FREE_TIER_GEMINI_MODELS;
 
 export const AIChat: React.FC<AIChatProps> = ({ isWidget = false, onClose }) => {
     const navigate = useNavigate();
@@ -50,7 +46,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isWidget = false, onClose }) => 
         streakStats,
         showToast,
         userId,
-        geminiApiKey,
     } = useStore();
     const focusCtx = useOptionalFocus();
     const botSeed = userName || user?.displayName || user?.email?.split('@')[0] || 'Parsashz';
@@ -68,9 +63,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isWidget = false, onClose }) => 
     // UI State
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
-    const selectedModel = AI_MODELS.some((m) => m.id === settings.geminiModel)
-        ? settings.geminiModel
-        : 'gemini-3.8-flash';
+    const selectedModel = normalizeGeminiModelId(settings.geminiModel);
 
     const [reviewTasks, setReviewTasks] = useState<ParsedTask[] | null>(null);
 
@@ -257,58 +250,20 @@ export const AIChat: React.FC<AIChatProps> = ({ isWidget = false, onClose }) => 
 
             const now = new Date();
             const todayIso = toIsoString(now);
+            const shamsiDate = getFullShamsiDate(now);
             const calendarWindow = Array.from({ length: 14 }, (_, i) => {
                 const d = addDays(now, i);
                 return `${toIsoString(d)} (${getFullShamsiDate(d)})`;
             }).join(' | ');
-            const availableSubjects = subjects.map((s) => s.name).join('، ') || 'عمومی';
+            const subjectList = subjects.map((s) => s.name).slice(0, 30);
             const dailyTargetHours = Math.round(((settings?.dailyCapacityMinutes ?? 360) / 60) * 10) / 10;
-
-            const systemContext = `
-شما دستیار هوشمند و مربی برنامه‌ریزی «پارساپلان» هستید. نام کاربر: ${userName || 'دوست من'}.
-تاریخ امروز میلادی (ISO): ${todayIso} | شمسی: ${getFullShamsiDate(now)}
-جدول ۱۴ روز آینده (برای محاسبه دقیق تاریخ‌ها):
-${calendarWindow}
-حوزه‌ها/دروس کاربر: ${availableSubjects}
-هدف تمرکز روزانه کاربر: ${dailyTargetHours} ساعت
-
-پاسخ‌های شما باید کاملاً فارسی، دوستانه، دقیق و کاربردی باشد.
-قوانین مهم برای چیدن برنامه و تسک:
-۱. اگر کاربر درخواست برنامه‌ریزی چندروزه یا تقسیم تست/فصل دارد (مثلاً «تست ۱۰۰ تا ۵۰۰ رو هر روز ۳۰ تا تست از امروز برام بچین»):
-   - اگر مشخصات ضروری مثل اسم درس/حوزه یا ساعت تقریبی مطالعه مشخص نشده است، ابتدا خیلی کوتاه (در ۱ تا ۳ بولت ساده) بپرس که چه درسی و چه ساعتی ترجیح می‌دهد، و اگر کاربر مشخص کرده یا از مکالمه قبلی مشخص است، بلافاصله برنامه کامل چندروزه را در بلوک JSON زیر بساز (حداکثر تا ۶۰ تسک).
-   - بازه تست هر روز را دقیق محاسبه کن و در فیلد "testRange" بنویس (مثلاً "100-129"، "130-159" و برای روز آخر باقی‌مانده بازه).
-   - برای هر تسک حتماً "tags" (آرایه‌ای از ۱ تا ۳ برچسب فارسی واضح مثل ["تست", "زیست", "برنامه_هفتگی"])، "startTime" ("HH:mm")، "durationMinutes"، "date" (ISO دقیق از جدول بالا)، و "studyType" ("study" | "test_educational" | "test_speed" | "review" | "task" | "project" | "exam") قرار بده.
-۲. هیچ‌وقت متن خام JSON را به عنوان توضیح کپی نکن؛ فقط یک توضیح کوتاه فارسی برای کاربر بنویس و بلوک \`\`\`json زیر را در انتهای پاسخ بگذار تا پیش‌نمایش تعاملی و دکمه «افزودن همه به برنامه» داخل چت نمایش داده شود:
-\`\`\`json
-{
-  "action": {
-    "type": "preview_tasks",
-    "tasks": [
-      {
-        "title": "تست زیست ۱۰۱ تا ۱۳۰",
-        "subject": "زیست‌شناسی",
-        "topic": "تست ۱۰۰ تا ۱۲۹ فصل اول",
-        "details": "تست آموزشی",
-        "testRange": "100-129",
-        "tags": ["تست", "زیست", "روزانه"],
-        "date": "${todayIso}",
-        "startTime": "16:00",
-        "durationMinutes": 45,
-        "studyType": "test_educational",
-        "priority": "high"
-      }
-    ]
-  }
-}
-\`\`\`
-            `;
 
             const history = messages
                 .filter((m) => !m.isError && m.text.trim().length > 0)
                 .slice(-12)
                 .map((m) => ({
                     role: m.sender === 'user' ? ('user' as const) : ('model' as const),
-                    text: m.text,
+                    text: m.text.slice(0, 4000),
                 }));
 
             const serverAttachments = attachments?.map((att) => ({
@@ -318,27 +273,46 @@ ${calendarWindow}
                 ...(att.textContent !== undefined ? { textContent: att.textContent } : {}),
             }));
 
-            const effectiveApiKey = (geminiApiKey || StorageManager.loadLocalGeminiKey() || '').trim();
-            const response = await fetch('/api/gemini/chat', {
-                method: 'POST',
-                headers: buildGeminiHeaders(effectiveApiKey),
-                body: JSON.stringify({
+            const streamingMsgId = `ai_${Date.now()}`;
+            let streamedText = '';
+
+            const text = await streamGeminiChat(
+                {
+                    intent: 'chat_coach',
                     message: textToSend,
                     history,
-                    systemInstruction: systemContext,
                     model: selectedModel,
                     attachments: serverAttachments,
-                }),
-                signal: abortControllerRef.current.signal,
-            });
+                    context: {
+                        userName: userName || 'دوست من',
+                        todayIso,
+                        shamsiDate,
+                        calendarWindow,
+                        subjects: subjectList,
+                        dailyTargetHours,
+                    },
+                },
+                {
+                    signal: abortControllerRef.current.signal,
+                    onDelta: (accumulated) => {
+                        streamedText = accumulated;
+                        const previewText = accumulated.replace(/```json[\s\S]*$/g, '').trim() || '...';
+                        const liveMsg: Message = {
+                            id: streamingMsgId,
+                            text: previewText,
+                            sender: 'ai',
+                            timestamp: new Date(),
+                        };
+                        updateActiveSessionMessages([...updatedMsgs, liveMsg]);
+                    },
+                }
+            );
 
-            const data = await parseGeminiResponse(response);
-
-            const text: string = data.text || '';
+            const finalRawText = text || streamedText;
 
             let parsedTasks: ParsedTask[] | undefined;
 
-            const jsonMatch = text.match(/```json([\s\S]*?)```/);
+            const jsonMatch = finalRawText.match(/```json([\s\S]*?)```/);
             if (jsonMatch && jsonMatch[1]) {
                 try {
                     const rawJson: unknown = JSON.parse(jsonMatch[1].trim());
@@ -374,10 +348,10 @@ ${calendarWindow}
             }
 
             // User Agency: Inline interactive preview in ChatMessage lets user inspect tags/times/ranges and approve with 1 click
-            const cleanText = text.replace(/```json[\s\S]*?```/g, '').trim();
+            const cleanText = finalRawText.replace(/```json[\s\S]*?```/g, '').trim();
 
             const aiMsg: Message = {
-                id: Date.now().toString(),
+                id: streamingMsgId,
                 text: cleanText || 'برنامه پیشنهادی آماده بررسی و تایید شماست:',
                 sender: 'ai',
                 timestamp: new Date(),

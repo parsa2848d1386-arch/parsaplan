@@ -516,8 +516,12 @@ export const Leaderboard = () => {
                     activeRoomCode,
                     userId,
                     userName || 'دانش‌آموز',
-                    text
+                    text,
+                    activeRoomInfo?.dailyMessageQuota
                 );
+                if (res.quotaExceeded) {
+                    throw new Error('سقف مجاز ارسال پیام روزانه این اتاق تکمیل شده است.');
+                }
                 if (res.throttled) throw new Error('لطفاً لحظه‌ای صبر کنید و دوباره ارسال کنید.');
                 return res;
             },

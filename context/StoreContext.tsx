@@ -33,10 +33,13 @@ import {
     CLIENT_INSTANCE_ID,
     isCloudSyncAllowed,
     isFirestorePermissionDenied,
+    mergeLocalAndCloudState,
     syncEngine,
     type OutboxOpType,
 } from '../services/syncEngine';
+import { backendCache } from '../services/backendApi';
 import { backupImportSchema } from '../utils/schemas';
+import { DEFAULT_FREE_GEMINI_MODEL, normalizeGeminiModelId } from '../utils/aiClient';
 import { SynergyCompletionResult } from '../services/synergyBridge';
 
 import { doc, onSnapshot, Firestore } from 'firebase/firestore';
@@ -281,7 +284,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     // --- SETTINGS ---
     const [stream, setStream] = useState<StreamType>('life');
-    const [geminiModel, setGeminiModel] = useState<string>('gemini-3.8-flash');
+    const [geminiModel, setGeminiModel] = useState<string>(DEFAULT_FREE_GEMINI_MODEL);
     const [geminiApiKey, setGeminiApiKeyState] = useState<string>(() => StorageManager.loadLocalGeminiKey());
     const [bioTheme, setBioTheme] = useState<boolean>(false);
     const [hasUnreadAiMessage, setHasUnreadAiMessage] = useState<boolean>(false);
@@ -439,7 +442,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
             if (s.viewMode !== undefined && s.viewMode !== viewMode) setViewMode(s.viewMode);
             if (s.showQuotes !== undefined && s.showQuotes !== showQuotes) toggleShowQuotes();
             if (s.stream) setStream(s.stream);
-            if (s.geminiModel) setGeminiModel(s.geminiModel);
+            if (s.geminiModel) setGeminiModel(normalizeGeminiModelId(s.geminiModel));
             if (s.geminiApiKey && !StorageManager.loadLocalGeminiKey()) {
                 StorageManager.saveLocalGeminiKey(s.geminiApiKey);
                 setGeminiApiKeyState(s.geminiApiKey);
@@ -557,24 +560,17 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                         }
                         const cloudData = await syncEngine.loadFullState(db, userId);
                         if (cloudData) {
-                            const cloudTs = Number(cloudData.lastUpdated || 0);
-                            const localTs = Number(data?.lastUpdated || 0);
-                            const localIsEmpty =
-                                !data ||
-                                ((data.tasks?.length || 0) === 0 &&
-                                    (data.sessions?.length || 0) === 0 &&
-                                    (data.xp || 0) === 0);
-                            const cloudHasContent =
-                                (cloudData.tasks?.length || 0) > 0 ||
-                                (cloudData.sessions?.length || 0) > 0 ||
-                                Number(cloudData.xp || 0) > 0;
-                            if (cloudTs > localTs || (localIsEmpty && cloudHasContent)) {
-                                ignoreSyncUntilRef.current = Date.now() + 2500;
-                                applyCloudData(cloudData);
-                                lastSyncTimeRef.current = cloudTs || Date.now();
-                                setLastSyncTime(lastSyncTimeRef.current);
-                                await StorageManager.save(cloudData as AppDataV1, backupUserId);
-                            }
+                            const [remainingQueue, tombstones] = await Promise.all([
+                                syncEngine.getQueue(userId),
+                                syncEngine.getTombstones(userId),
+                            ]);
+                            const mergedState = mergeLocalAndCloudState(data, cloudData, remainingQueue, tombstones);
+                            ignoreSyncUntilRef.current = Date.now() + 2500;
+                            applyCloudData(mergedState);
+                            const cloudTs = Number(mergedState.lastUpdated || cloudData.lastUpdated || Date.now());
+                            lastSyncTimeRef.current = cloudTs;
+                            setLastSyncTime(cloudTs);
+                            await StorageManager.save(mergedState as AppDataV1, backupUserId);
                             cloudPermissionBlockedRef.current = false;
                             reportCloudStatus('connected');
                         }
@@ -758,6 +754,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     useEffect(() => {
         cloudPermissionBlockedRef.current = false;
         permissionToastShownRef.current = false;
+        backendCache.clear();
     }, [userId]);
 
     const profileSignature = useMemo(
@@ -765,6 +762,10 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
             JSON.stringify({
                 userName,
                 xp,
+                completedRoutine,
+                routineTemplate,
+                dailyNotes,
+                stylusStrokesCount: stylusStrokes.length,
                 moods,
                 studyHoursLog,
                 perfectDates,
@@ -774,7 +775,22 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                 archivedPlans,
                 settings: buildSettingsObject(false),
             }),
-        [userName, xp, moods, studyHoursLog, perfectDates, startDate, totalDays, subjects, archivedPlans, buildSettingsObject]
+        [
+            userName,
+            xp,
+            completedRoutine,
+            routineTemplate,
+            dailyNotes,
+            stylusStrokes.length,
+            moods,
+            studyHoursLog,
+            perfectDates,
+            startDate,
+            totalDays,
+            subjects,
+            archivedPlans,
+            buildSettingsObject,
+        ]
     );
 
     useEffect(() => {
@@ -790,6 +806,10 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                 payload: {
                     userName,
                     xp,
+                    routine: completedRoutine,
+                    routineTemplate,
+                    notes: dailyNotes,
+                    stylusStrokes: stylusStrokes.slice(-500),
                     logs: auditLog.slice(0, 50),
                     moods,
                     studyHoursLog,
@@ -877,8 +897,14 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                 const localLastUpdated = lastSyncTimeRef.current || 0;
                 if (remoteLastUpdated > localLastUpdated) {
                     ignoreSyncUntilRef.current = Date.now() + 2500;
-                    const fullCloud = await syncEngine.loadFullState(db, userId).catch(() => null);
-                    const merged = fullCloud || data;
+                    const [fullCloud, pendingQueue, tombstones, localSaved] = await Promise.all([
+                        syncEngine.loadFullState(db, userId).catch(() => null),
+                        syncEngine.getQueue(userId),
+                        syncEngine.getTombstones(userId),
+                        StorageManager.load(userId),
+                    ]);
+                    const remoteState = fullCloud || (data as Partial<AppDataV1>);
+                    const merged = mergeLocalAndCloudState(localSaved, remoteState, pendingQueue, tombstones);
                     applyCloudData(merged);
                     lastSyncTimeRef.current = remoteLastUpdated;
                     setLastSyncTime(remoteLastUpdated);
@@ -901,6 +927,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         if (data.routine) setCompletedRoutine(data.routine);
         if (data.routineTemplate) setRoutineTemplateState(data.routineTemplate);
         if (data.notes) setDailyNotes(data.notes);
+        if (data.stylusStrokes) setStylusStrokes(data.stylusStrokes);
         if (data.xp !== undefined) setXp(data.xp);
         if (data.moods) setMoods(data.moods);
         if (data.totalDays) setTotalDaysState(data.totalDays);
@@ -1079,6 +1106,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const deleteStudySession = (sessionId: string) => {
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
         if (isCloudSyncAllowed(db, userId, user)) {
+            void syncEngine.recordTombstone(userId, 'sessions', sessionId);
             syncEngine.enqueue(userId, { type: 'delete_session', entityId: sessionId }).then(setSyncQueueCount);
         }
     };
@@ -1164,6 +1192,9 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         }
         setNotebookPages((prev) => prev.filter((p) => !toRemove.has(p.id)));
         if (isCloudSyncAllowed(db, userId, user)) {
+            Array.from(toRemove).forEach((pageId) => {
+                void syncEngine.recordTombstone(userId, 'pages', pageId);
+            });
             syncEngine
                 .enqueueMany(
                     userId,
@@ -1255,6 +1286,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const deleteFlashcard = (id: string) => {
         setFlashcards((prev) => prev.filter((c) => c.id !== id));
         if (isCloudSyncAllowed(db, userId, user)) {
+            void syncEngine.recordTombstone(userId, 'flashcards', id);
             syncEngine.enqueue(userId, { type: 'delete_flashcard', entityId: id }).then(setSyncQueueCount);
         }
         showToast('کارت مرور حذف شد', 'info');
@@ -1367,6 +1399,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
 
         setTasks((prev) => prev.filter((t) => t.id !== taskId));
         if (isCloudSyncAllowed(db, userId, user)) {
+            void syncEngine.recordTombstone(userId, 'tasks', taskId);
             syncEngine.enqueue(userId, { type: 'delete_task', entityId: taskId }).then((c) => {
                 setSyncQueueCount(c);
                 scheduleFastCloudFlush();
@@ -1387,6 +1420,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                         return next;
                     });
                     if (isCloudSyncAllowed(db, userId, user)) {
+                        void syncEngine.clearTombstone(userId, 'tasks', deletedTask.id);
                         syncEngine
                             .enqueue(userId, { type: 'upsert_task', entityId: deletedTask.id, payload: deletedTask })
                             .then((c) => {
@@ -1704,32 +1738,39 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
             const raw: unknown = JSON.parse(json);
             const validated = backupImportSchema.safeParse(raw);
             if (!validated.success) throw new Error('Invalid backup structure');
-            const data = raw as Partial<AppDataV1> & { tasks: SubjectTask[]; routine?: string[] };
+            const safeData = validated.data as unknown as Partial<AppDataV1> & {
+                tasks: SubjectTask[];
+                routine?: string[];
+            };
+            const safeSettings =
+                safeData.settings && typeof safeData.settings === 'object'
+                    ? ({ ...safeData.settings, geminiApiKey: undefined } as AppSettings)
+                    : undefined;
             askConfirm(
                 'بازگردانی',
                 'اطلاعات فعلی حذف می‌شود. ادامه می‌دهید؟',
                 () => {
-                    if (data.tasks) setTasks(data.tasks);
-                    if (data.userName) setUserNameState(data.userName);
-                    if (data.routine) setCompletedRoutine(data.routine);
-                    if (data.routineTemplate) setRoutineTemplateState(data.routineTemplate);
-                    if (data.notes) setDailyNotes(data.notes);
-                    if (data.xp !== undefined) setXp(data.xp);
-                    if (data.moods) setMoods(data.moods);
-                    if (data.subjects && data.subjects.length > 0) setSubjects(data.subjects);
-                    if (data.totalDays) setTotalDaysState(data.totalDays);
-                    if (data.archivedPlans) setArchivedPlans(data.archivedPlans);
-                    if (data.flashcards) setFlashcards(data.flashcards);
-                    if (data.logs) setAuditLog(data.logs);
-                    if (data.studyHoursLog) setStudyHoursLog(data.studyHoursLog);
-                    if (data.sessions) setSessions(data.sessions);
-                    if (data.notebookPages) setNotebookPages(data.notebookPages);
-                    if (data.stylusStrokes) setStylusStrokes(data.stylusStrokes);
-                    if (data.startDate) {
-                        setStartDateState(data.startDate);
-                        recalcToday(data.startDate, data.totalDays || totalDays);
+                    if (safeData.tasks) setTasks(safeData.tasks);
+                    if (safeData.userName) setUserNameState(safeData.userName);
+                    if (safeData.routine) setCompletedRoutine(safeData.routine);
+                    if (safeData.routineTemplate) setRoutineTemplateState(safeData.routineTemplate);
+                    if (safeData.notes) setDailyNotes(safeData.notes);
+                    if (safeData.xp !== undefined) setXp(Math.min(5_000_000, Math.max(0, safeData.xp)));
+                    if (safeData.moods) setMoods(safeData.moods);
+                    if (safeData.subjects && safeData.subjects.length > 0) setSubjects(safeData.subjects);
+                    if (safeData.totalDays) setTotalDaysState(safeData.totalDays);
+                    if (safeData.archivedPlans) setArchivedPlans(safeData.archivedPlans);
+                    if (safeData.flashcards) setFlashcards(safeData.flashcards);
+                    if (safeData.logs) setAuditLog(safeData.logs);
+                    if (safeData.studyHoursLog) setStudyHoursLog(safeData.studyHoursLog);
+                    if (safeData.sessions) setSessions(safeData.sessions);
+                    if (safeData.notebookPages) setNotebookPages(safeData.notebookPages);
+                    if (safeData.stylusStrokes) setStylusStrokes(safeData.stylusStrokes);
+                    if (safeData.startDate) {
+                        setStartDateState(safeData.startDate);
+                        recalcToday(safeData.startDate, safeData.totalDays || totalDays);
                     }
-                    applySettingsPayload(data.settings);
+                    applySettingsPayload(safeSettings);
                     showToast('اطلاعات بازگردانی شد', 'success');
                 },
                 'danger'
@@ -1787,7 +1828,7 @@ const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                 setStream(newSettings.stream);
             }
 
-            if (newSettings.geminiModel) setGeminiModel(newSettings.geminiModel);
+            if (newSettings.geminiModel) setGeminiModel(normalizeGeminiModelId(newSettings.geminiModel));
             if (newSettings.bioTheme !== undefined) setBioTheme(newSettings.bioTheme);
             if (newSettings.hasUnreadAiMessage !== undefined) setHasUnreadAiMessage(newSettings.hasUnreadAiMessage);
             if (newSettings.dayCutoffHour !== undefined) setDayCutoffHour(newSettings.dayCutoffHour);

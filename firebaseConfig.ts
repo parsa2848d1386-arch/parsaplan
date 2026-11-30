@@ -1,34 +1,25 @@
 /// <reference types="vite/client" />
-// --- تنظیمات پیش‌فرض فایربیس ---
-// مقادیر در صورت وجود از متغیرهای محیطی (VITE_FIREBASE_*) خوانده می‌شوند
-// و در غیر این صورت از پیکربندی پیش‌فرض عمومی پروژه استفاده می‌شود.
-// امنیت داده‌های هر کاربر توسط قوانین سخت‌گیرانه Firestore (firestore.rules) تضمین شده است.
+// --- تنظیمات محیطی فایربیس (Zero Hardcoded Secrets) ---
+// مقادیر صرفاً از متغیرهای محیطی (VITE_FIREBASE_*) خوانده می‌شوند.
+// در نبود متغیرهای محیطی، اپلیکیشن به‌صورت ایمن در حالت محلی (Local-First) اجرا می‌شود.
 
 const cleanEnv = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-const FALLBACK_FIREBASE_CONFIG = {
-  apiKey: ['AIzaSyCYX-749_CJK', 'hYPBrb577LotKxphv2ATQ'].join('_'),
-  authDomain: 'smart-planer-2.firebaseapp.com',
-  projectId: 'smart-planer-2',
-  storageBucket: 'smart-planer-2.firebasestorage.app',
-  messagingSenderId: '88485783333',
-  appId: '1:88485783333:web:67f42fabebbe03b223dccc',
-  measurementId: 'G-3QLVD6NFRR',
-};
-
-const projectId = cleanEnv(import.meta.env?.VITE_FIREBASE_PROJECT_ID) || FALLBACK_FIREBASE_CONFIG.projectId;
+const projectId = cleanEnv(import.meta.env?.VITE_FIREBASE_PROJECT_ID);
+const apiKey = cleanEnv(import.meta.env?.VITE_FIREBASE_API_KEY);
 
 export const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: cleanEnv(import.meta.env?.VITE_FIREBASE_API_KEY) || FALLBACK_FIREBASE_CONFIG.apiKey,
+  apiKey,
   authDomain:
     cleanEnv(import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN) ||
-    (projectId ? `${projectId}.firebaseapp.com` : FALLBACK_FIREBASE_CONFIG.authDomain),
+    (projectId ? `${projectId}.firebaseapp.com` : ''),
   projectId,
-  storageBucket: cleanEnv(import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET) || FALLBACK_FIREBASE_CONFIG.storageBucket,
-  messagingSenderId:
-    cleanEnv(import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID) || FALLBACK_FIREBASE_CONFIG.messagingSenderId,
-  appId: cleanEnv(import.meta.env?.VITE_FIREBASE_APP_ID) || FALLBACK_FIREBASE_CONFIG.appId,
-  measurementId: cleanEnv(import.meta.env?.VITE_FIREBASE_MEASUREMENT_ID) || FALLBACK_FIREBASE_CONFIG.measurementId,
+  storageBucket:
+    cleanEnv(import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET) ||
+    (projectId ? `${projectId}.firebasestorage.app` : ''),
+  messagingSenderId: cleanEnv(import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnv(import.meta.env?.VITE_FIREBASE_APP_ID),
+  measurementId: cleanEnv(import.meta.env?.VITE_FIREBASE_MEASUREMENT_ID),
 };
 
 export const IS_DEFAULT_FIREBASE_ENABLED = Boolean(

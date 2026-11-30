@@ -38,11 +38,23 @@ export interface CreateRoomInput {
     isPublic?: boolean;
 }
 
+const MAX_REALISTIC_DAILY_STUDY_SECONDS = 16 * 3600; // 57,600s (16h/day cap)
+
 export function generateRoomCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const maxUnbiased = 256 - (256 % chars.length);
+    if (typeof globalThis.crypto === 'undefined' || typeof globalThis.crypto.getRandomValues !== 'function') {
+        throw new Error('CSPRNG_UNAVAILABLE');
+    }
     let code = '';
-    for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    const buf = new Uint8Array(16);
+    while (code.length < 6) {
+        globalThis.crypto.getRandomValues(buf);
+        for (let i = 0; i < buf.length && code.length < 6; i++) {
+            if (buf[i] < maxUnbiased) {
+                code += chars.charAt(buf[i] % chars.length);
+            }
+        }
     }
     return code;
 }
@@ -164,13 +176,13 @@ class LiveRoomService {
                         const snap = await getDocs(q);
                         snap.forEach((d) => rooms.push(this.normalizeRoom(d.id, d.data())));
                     } catch {
-                        // Graceful fallback if composite index hasn't been created yet on custom Firebase project
-                        const fallbackQ = query(roomsRef, orderBy('createdAt', 'desc'), limit(35));
+                        // Graceful fallback keeping isPublic filter aligned with strict Firestore list rules
+                        const fallbackQ = query(roomsRef, where('isPublic', '==', true), limit(35));
                         const snap = await getDocs(fallbackQ);
                         snap.forEach((d) => {
-                            const r = this.normalizeRoom(d.id, d.data());
-                            if (r.isPublic) rooms.push(r);
+                            rooms.push(this.normalizeRoom(d.id, d.data()));
                         });
+                        rooms.sort((a, b) => b.createdAt - a.createdAt);
                     }
                     return rooms;
                 },
@@ -225,11 +237,15 @@ class LiveRoomService {
         peer: LiveRoomPeer
     ): Promise<void> {
         const code = roomCode.trim().toUpperCase();
-        await setDoc(
-            doc(db, 'study_rooms', code, 'members', peer.uid),
-            peer,
-            { merge: true }
-        );
+        const safePeer: LiveRoomPeer = {
+            ...peer,
+            displayName: (peer.displayName || 'کاربر').trim().slice(0, 60),
+            dailyStudySeconds: Math.min(
+                MAX_REALISTIC_DAILY_STUDY_SECONDS,
+                Math.max(0, Math.round(Number(peer.dailyStudySeconds) || 0))
+            ),
+        };
+        await setDoc(doc(db, 'study_rooms', code, 'members', peer.uid), safePeer, { merge: true });
     }
 
     async updateMemberStatus(
@@ -268,6 +284,7 @@ class LiveRoomService {
         }
         await updateDoc(doc(db, 'study_rooms', code, 'members', targetUid), {
             cheersReceived: increment(1),
+            lastCheerAt: Date.now(),
         });
         return { throttled: false };
     }
@@ -365,16 +382,30 @@ class LiveRoomService {
         );
     }
 
+    private dailyRoomMessageCounts = new Map<string, number>();
+
+    resetDailyMessageQuotasForTests(): void {
+        this.dailyRoomMessageCounts.clear();
+    }
+
     async sendRoomMessage(
         db: Firestore,
         roomCode: string,
         senderId: string,
         senderName: string,
-        text: string
-    ): Promise<{ throttled: boolean }> {
+        text: string,
+        dailyMessageQuota = 20
+    ): Promise<{ throttled: boolean; quotaExceeded?: boolean }> {
         const cleaned = text.trim().slice(0, 300);
         if (!cleaned) return { throttled: false };
         const code = roomCode.trim().toUpperCase();
+        const dayKey = new Date().toISOString().slice(0, 10);
+        const quotaKey = `${dayKey}:${code}:${senderId}`;
+        const safeQuota = Math.max(1, Math.min(200, Math.floor(dailyMessageQuota || 20)));
+        const usedToday = this.dailyRoomMessageCounts.get(quotaKey) || 0;
+        if (usedToday >= safeQuota) {
+            return { throttled: true, quotaExceeded: true };
+        }
         if (!backendCache.canProceed(`msg_${code}_${senderId}`, 800)) {
             return { throttled: true };
         }
@@ -384,6 +415,12 @@ class LiveRoomService {
             text: cleaned,
             createdAt: Date.now(),
         });
+        this.dailyRoomMessageCounts.set(quotaKey, usedToday + 1);
+        if (this.dailyRoomMessageCounts.size > 1000) {
+            for (const k of this.dailyRoomMessageCounts.keys()) {
+                if (!k.startsWith(dayKey)) this.dailyRoomMessageCounts.delete(k);
+            }
+        }
         return { throttled: false };
     }
 }

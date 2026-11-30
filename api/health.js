@@ -1,13 +1,28 @@
-import { sendJson } from './_shared/geminiHandler.js';
+import { applyApiSecurityHeaders, generateTraceId, sendJson, sendProblem } from './_shared/securityCore.js';
 
 export default function handler(req, res) {
+    const traceId = generateTraceId();
+    applyApiSecurityHeaders(res, traceId);
+
     if (req?.method && req.method !== 'GET') {
-        sendJson(res, 405, { error: 'Method Not Allowed' });
+        sendProblem(res, {
+            status: 405,
+            type: 'method-not-allowed',
+            title: 'Method Not Allowed',
+            detail: 'فقط متد GET برای این مسیر مجاز است.',
+            code: 'METHOD_NOT_ALLOWED',
+            instance: '/api/health',
+            traceId,
+        });
         return;
     }
+
+    const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
     sendJson(res, 200, {
         ok: true,
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        aiConfigured: configured,
+        geminiConfigured: configured,
         runtime: 'vercel-serverless',
+        traceId,
     });
 }

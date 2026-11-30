@@ -5,7 +5,7 @@ import { parseBrainDumpText } from '../utils/brainDumpParser';
 import { addDays, toIsoString, getDiffDays } from '../utils';
 import { clearSessionDraft, loadSessionDraft, saveSessionDraft } from '../utils/formHelpers';
 import { aiBrainDumpItemSchema } from '../utils/schemas';
-import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
+import { buildAuthGeminiHeaders, normalizeGeminiModelId, parseGeminiResponse } from '../utils/aiClient';
 import { haptics } from '../utils/haptics';
 import {
     SubjectTask,
@@ -119,20 +119,22 @@ export const BrainDumpModal: React.FC = () => {
         setIsAiLoading(true);
         try {
             const todayIso = toIsoString(new Date());
-            const subjectNames = subjects.map((s) => s.name).join('، ');
+            const subjectList = subjects.map((s) => s.name).slice(0, 30);
 
-            const prompt = `متن زیر یادداشت یا لیست کارهای روزانه به زبان فارسی است (شامل کار، پروژه، ورزش، قرار ملاقات، کارهای شخصی یا مطالعه). آن را به یک آرایه JSON خالص (بدون مارک‌داون اضافه) از تسک‌ها تبدیل کن.
-امروز: ${todayIso}
-حوزه‌ها و دسته‌های موجود: ${subjectNames}
-فرمت هر آیتم:
-{"title":"عنوان کوتاه","subject":"نام دسته دقیق از لیست یا شخصی","topic":"عنوان کار","details":"توضیح کوتاه","date":"YYYY-MM-DD","studyType":"task|project|habit|health|meeting|creative|study|review|exam|analysis","startTime":"HH:mm optional","durationMinutes":60,"priority":"low|medium|high|urgent"}
-متن کاربر:
-${rawText}`;
-
+            const headers = await buildAuthGeminiHeaders();
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: buildGeminiHeaders(),
-                body: JSON.stringify({ prompt, model: settings.geminiModel || 'gemini-3.8-flash' }),
+                headers,
+                body: JSON.stringify({
+                    intent: 'brain_dump',
+                    prompt: rawText.trim(),
+                    context: {
+                        todayIso,
+                        subjects: subjectList,
+                    },
+                    model: normalizeGeminiModelId(settings.geminiModel),
+                    responseMimeType: 'application/json',
+                }),
             });
             const data = await parseGeminiResponse(res);
 

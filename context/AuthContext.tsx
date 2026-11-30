@@ -19,6 +19,9 @@ import { FirebaseConfig } from '../types';
 import { DEFAULT_FIREBASE_CONFIG, IS_DEFAULT_FIREBASE_ENABLED } from '../firebaseConfig';
 import { useUI } from './UIContext';
 import { getErrorCode, getErrorMessage } from '../utils/formHelpers';
+import { normalizeEmailCanonical } from '../utils/schemas';
+import { backendCache } from '../services/backendApi';
+import { StorageManager } from '../utils/StorageManager';
 
 // --- TYPES ---
 interface AuthContextType {
@@ -48,9 +51,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const normalizeAuthEmail = (identifier: string): string => {
-    const trimmed = identifier.trim();
-    if (trimmed.includes('@')) return trimmed.toLowerCase();
-    return `${trimmed.toLowerCase()}@parsaplan.user`;
+    return normalizeEmailCanonical(identifier);
 };
 
 const formatFirebaseAuthError = (
@@ -90,8 +91,9 @@ const formatFirebaseAuthError = (
         return 'فرمت ایمیل یا نام کاربری معتبر نیست.';
     }
     if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        // Security invariant (Anti-Enumeration): never confirm or deny whether an email exists
         return action === 'reset'
-            ? 'کاربری با این ایمیل یافت نشد.'
+            ? 'اگر حسابی با این ایمیل ثبت شده باشد، لینک بازیابی ارسال خواهد شد.'
             : 'ایمیل/نام کاربری یا رمز عبور اشتباه است.';
     }
     if (code === 'auth/user-disabled') {
@@ -356,11 +358,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             return false;
         }
         try {
-            await sendPasswordResetEmail(auth, identifier.trim().toLowerCase());
-            showToast('لینک بازیابی رمز عبور به ایمیل شما ارسال شد 📧', 'success');
+            await sendPasswordResetEmail(auth, normalizeAuthEmail(identifier));
+            showToast('اگر حسابی با این ایمیل ثبت شده باشد، لینک بازیابی ارسال خواهد شد 📧', 'success');
             return true;
         } catch (e: unknown) {
-            console.error('Password reset error:', getErrorCode(e), getErrorMessage(e), e);
+            const code = getErrorCode(e);
+            if (code === 'auth/user-not-found') {
+                // Anti-Account-Enumeration: respond identically to success
+                showToast('اگر حسابی با این ایمیل ثبت شده باشد، لینک بازیابی ارسال خواهد شد 📧', 'success');
+                return true;
+            }
+            console.error('Password reset error:', code, getErrorMessage(e), e);
             const msg = formatFirebaseAuthError(e, 'reset', identifier);
             setAuthError(msg);
             showToast(msg, 'error');
@@ -408,11 +416,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const logout = async () => {
         if (userId === 'parsaplan_local_user') {
+            backendCache.clear();
+            StorageManager.clearSensitiveLocalState();
             setUser(null);
             showToast('از حساب آفلاین خارج شدید', 'info');
             return;
         }
         if (!auth) {
+            backendCache.clear();
+            StorageManager.clearSensitiveLocalState();
             setUser(null);
             showToast('خارج شدید', 'info');
             return;
@@ -421,6 +433,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             'خروج از حساب',
             'آیا مطمئن هستید؟ دیتای لوکال باقی می‌ماند.',
             async () => {
+                backendCache.clear();
+                StorageManager.clearSensitiveLocalState();
                 await signOut(auth);
                 showToast('خارج شدید', 'info');
             },

@@ -9,18 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="text-scale" content="scale" />
   <meta name="color-scheme" content="light dark" />
-  <script>
-    try {
-      var p = localStorage.getItem('parsaplan_theme_preference');
-      var l = localStorage.getItem('parsaplan_dark_mode');
-      var m = document.querySelector('meta[name="color-scheme"]');
-      var scheme = p === 'light' || p === 'dark' ? p : (p !== 'system' && (l === 'true' || l === 'false') ? (l === 'true' ? 'dark' : 'light') : 'light dark');
-      if (m) m.content = scheme;
-      if (scheme === 'dark' || (scheme === 'light dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-      }
-    } catch (_) {}
-  </script>
+  <script src="/theme-init.js"></script>
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -36,21 +25,13 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-  <!-- Primary Persian Font: Vazirmatn (non-blocking stylesheet load + swap fallback) -->
+  <!-- Primary Persian Font: Vazirmatn (display=swap ensures non-blocking render without inline JS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap"
     rel="stylesheet"
-    media="print"
-    onload="this.media='all'"
   />
-  <noscript>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-  </noscript>
 </head>
 
 <body>

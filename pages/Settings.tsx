@@ -42,6 +42,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { formatToPersianDigits, getFullShamsiDate, toJalaali, toGregorian, toIsoString } from '../utils';
+import { FREE_TIER_GEMINI_MODELS, normalizeGeminiModelId } from '../utils/aiClient';
 import { FirebaseConfig, StreamType } from '../types';
 import { IS_DEFAULT_FIREBASE_ENABLED } from '../firebaseConfig';
 import { useForm } from 'react-hook-form';
@@ -215,39 +216,8 @@ const InlineAuthForm = () => {
 };
 
 const GeminiModelSettings = () => {
-    const { settings, updateSettings, geminiApiKey, setGeminiApiKey, showToast } = useStore();
-    const activeModel =
-        settings?.geminiModel === 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash-lite' : 'gemini-3.8-flash';
-    const [keyDraft, setKeyDraft] = useState(geminiApiKey || '');
-    const [showKey, setShowKey] = useState(false);
-
-    useEffect(() => {
-        setKeyDraft(geminiApiKey || '');
-    }, [geminiApiKey]);
-
-    const models = [
-        {
-            id: 'gemini-3.8-flash',
-            title: 'Gemini 3.8 Flash',
-            badge: 'پیشنهادی',
-            desc: 'قدرتمند و دقیق برای برنامه‌ریزی چندروزه و تحلیل درسی',
-        },
-        {
-            id: 'gemini-3.5-flash-lite',
-            title: 'Gemini 3.5 Flash Lite',
-            desc: 'پاسخ‌دهی بسیار سریع و سبک برای کارهای روزمره',
-        },
-    ];
-
-    const handleSaveKey = () => {
-        const trimmed = keyDraft.trim();
-        setGeminiApiKey(trimmed);
-        haptics.success();
-        showToast(
-            trimmed ? 'کلید جمینای با موفقیت روی دستگاه شما ذخیره شد.' : 'کلید اختصاصی جمینای پاک شد.',
-            'success'
-        );
-    };
+    const { settings, updateSettings } = useStore();
+    const activeModel = normalizeGeminiModelId(settings?.geminiModel);
 
     return (
         <div className="space-y-4">
@@ -256,13 +226,15 @@ const GeminiModelSettings = () => {
                     <Sparkles size={16} aria-hidden="true" />
                 </div>
                 <div>
-                    <h3 className="font-bold text-on-surface text-xs sm:text-sm">مدل دستیار هوشمند</h3>
-                    <p className="text-[11px] text-[var(--text-secondary)]">انتخاب موتور پردازش هوش مصنوعی</p>
+                    <h3 className="font-bold text-on-surface text-xs sm:text-sm">مدل دستیار هوشمند (پلن رایگان آذر ۱۴۰۵)</h3>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                        انتخاب موتور پردازش از میان مدل‌های فعال Free Tier گوگل با جایگزینی خودکار هنگام پر شدن سهمیه
+                    </p>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {models.map((m) => (
+                {FREE_TIER_GEMINI_MODELS.map((m) => (
                     <button
                         key={m.id}
                         type="button"
@@ -274,7 +246,7 @@ const GeminiModelSettings = () => {
                         }`}
                     >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-xs font-semibold text-on-surface" dir="ltr">{m.title}</span>
+                            <span className="text-xs font-semibold text-on-surface" dir="ltr">{m.label}</span>
                             {m.badge && (
                                 <span className="text-[11px] font-medium text-primary">
                                     {m.badge}
@@ -286,51 +258,13 @@ const GeminiModelSettings = () => {
                 ))}
             </div>
 
-            {/* Free User BYOK Gemini API Key Guide */}
-            <div className="p-3.5 rounded-2xl bg-surface-container-low border border-[var(--border-subtle)] space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-on-surface flex items-center gap-1.5">
-                        <Lock size={14} strokeWidth={1.75} className="text-primary" aria-hidden="true" />
-                        کلید اختصاصی جمینای (<bdi dir="ltr">Gemini API Key</bdi>)
-                    </span>
-                    <a
-                        href="https://aistudio.google.com/apikey"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-medium text-primary hover:underline"
-                    >
-                        دریافت کلید رایگان از Google AI Studio ↗
-                    </a>
-                </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                    برای استفاده با سهمیه رایگان خودتان، وارد لینک بالا شوید، دکمه <bdi>Create API key</bdi> را بزنید و کد دریافتی را اینجا وارد کنید (کلید فقط روی مرورگر خودتان ذخیره می‌شود).
-                </p>
-                <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                        <input
-                            type={showKey ? 'text' : 'password'}
-                            value={keyDraft}
-                            onChange={(e) => setKeyDraft(e.target.value)}
-                            placeholder="AIzaSy..."
-                            dir="ltr"
-                            className="w-full min-h-[42px] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl ps-3 pe-10 py-2 text-xs font-mono text-on-surface outline-none focus:border-primary"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowKey((v) => !v)}
-                            aria-label={showKey ? 'مخفی کردن کلید' : 'نمایش کلید'}
-                            className="absolute end-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-on-surface cursor-pointer"
-                        >
-                            {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </button>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={handleSaveKey}
-                        className="min-h-[42px] px-4 rounded-xl bg-primary text-on-primary text-xs font-bold hover:brightness-110 transition cursor-pointer shrink-0"
-                    >
-                        ذخیره کلید
-                    </button>
+            <div className="p-3.5 rounded-2xl bg-surface-container-low border border-[var(--border-subtle)] flex items-start gap-2.5">
+                <ShieldCheck size={16} strokeWidth={1.75} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                    <p className="text-xs font-semibold text-on-surface">حریم خصوصی پلن رایگان و پایداری خودکار</p>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                        چون در پلن رایگان Gemini داده‌ها ممکن است برای بهبود سرویس‌های گوگل بررسی شوند، سرور پارساپلان به‌طور خودکار شماره‌تلفن، ایمیل و شماره کارت را پیش از ارسال سانسور می‌کند. در صورت تکمیل سهمیه یک مدل، درخواست به‌صورت خودکار روی مدل رایگان جایگزین اجرا می‌شود.
+                    </p>
                 </div>
             </div>
         </div>
@@ -342,49 +276,65 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} { allow read, write: if false; }
     function isAuthenticated() { return request.auth != null && request.auth.uid != null; }
+    function isVerifiedUser() { return isAuthenticated() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; }
     function isValidId(id) { return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-:]+$'); }
     function isValidNonNegNumber(val, maxVal) { return val is number && val >= 0 && val <= maxVal; }
     function isValidBoundedString(val, maxLen) { return val is string && val.size() <= maxLen; }
+    function canAccessRoom(roomId) {
+      let room = get(/databases/$(database)/documents/study_rooms/$(roomId)).data;
+      return room.isPublic == true || room.creatorId == request.auth.uid || exists(/databases/$(database)/documents/study_rooms/$(roomId)/members/$(request.auth.uid));
+    }
 
     match /users/{userId} {
-      allow read: if isOwner(userId) && isValidId(userId);
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
       allow create, update: if isOwner(userId) && isValidId(userId) &&
+        request.resource.data.keys().size() <= 28 &&
         (!('settings' in request.resource.data) || !('geminiApiKey' in request.resource.data.settings)) &&
-        (!('xp' in request.resource.data) || isValidNonNegNumber(request.resource.data.xp, 10000000)) &&
+        (!('xp' in request.resource.data) || isValidNonNegNumber(request.resource.data.xp, 5000000)) &&
         (!('userName' in request.resource.data) || isValidBoundedString(request.resource.data.userName, 80));
       allow delete: if isOwner(userId) && isValidId(userId);
-      match /tasks/{taskId} { allow read: if isOwner(userId) && isValidId(userId); allow write: if isOwner(userId) && isValidId(userId) && isValidId(taskId); }
-      match /sessions/{sessionId} { allow read: if isOwner(userId) && isValidId(userId); allow write: if isOwner(userId) && isValidId(userId) && isValidId(sessionId); }
-      match /flashcards/{cardId} { allow read: if isOwner(userId) && isValidId(userId); allow write: if isOwner(userId) && isValidId(userId) && isValidId(cardId); }
-      match /pages/{pageId} { allow read: if isOwner(userId) && isValidId(userId); allow write: if isOwner(userId) && isValidId(userId) && isValidId(pageId); }
+      match /tasks/{taskId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(taskId); allow create, update: if isOwner(userId) && isValidId(taskId) && request.resource.data.keys().size() <= 25; }
+      match /sessions/{sessionId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(sessionId); allow create, update: if isOwner(userId) && isValidId(sessionId) && request.resource.data.keys().size() <= 16; }
+      match /flashcards/{cardId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(cardId); allow create, update: if isOwner(userId) && isValidId(cardId) && request.resource.data.keys().size() <= 20; }
+      match /pages/{pageId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(pageId); allow create, update: if isOwner(userId) && isValidId(pageId) && request.resource.data.keys().size() <= 16; }
     }
     match /publicProfiles/{profileId} {
       allow read: if isAuthenticated();
-      allow create, update: if isOwner(profileId) && isValidId(profileId);
+      allow create: if isVerifiedUser() && isOwner(profileId) && isValidId(profileId) && request.resource.data.keys().size() <= 15 && isValidNonNegNumber(request.resource.data.xp, 5000000);
+      allow update: if isVerifiedUser() && isOwner(profileId) && isValidId(profileId) && request.resource.data.keys().size() <= 15 && isValidNonNegNumber(request.resource.data.xp, 5000000) && (request.resource.data.xp - resource.data.xp <= 5000);
       allow delete: if isOwner(profileId) && isValidId(profileId);
     }
     match /publicProfileDetails/{profileId} {
       allow read: if isAuthenticated();
-      allow create, update: if isOwner(profileId) && isValidId(profileId);
+      allow create: if isVerifiedUser() && isOwner(profileId) && isValidId(profileId) && request.resource.data.keys().size() <= 15 && isValidNonNegNumber(request.resource.data.xp, 5000000);
+      allow update: if isVerifiedUser() && isOwner(profileId) && isValidId(profileId) && request.resource.data.keys().size() <= 15 && isValidNonNegNumber(request.resource.data.xp, 5000000) && (request.resource.data.xp - resource.data.xp <= 5000);
       allow delete: if isOwner(profileId) && isValidId(profileId);
     }
     match /liveSessions/{sessionId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isOwner(sessionId) && isValidId(sessionId);
+      allow create, update: if isVerifiedUser() && isOwner(sessionId) && isValidId(sessionId) && request.resource.data.keys().size() <= 10;
+      allow delete: if isOwner(sessionId) && isValidId(sessionId);
     }
     match /study_rooms/{roomId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && isValidId(roomId) && request.resource.data.creatorId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && isValidId(roomId) && resource.data.creatorId == request.auth.uid;
+      allow list: if isAuthenticated() && (resource.data.isPublic == true || resource.data.creatorId == request.auth.uid);
+      allow get: if isAuthenticated() && isValidId(roomId);
+      allow create: if isVerifiedUser() && isValidId(roomId) && request.resource.data.keys().size() <= 16 && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(roomId) && resource.data.creatorId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'category', 'targetHours', 'maxMembers', 'isPublic', 'chatEnabled', 'dailyMessageQuota', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(roomId) && resource.data.creatorId == request.auth.uid;
       match /members/{memberId} {
-        allow read: if isAuthenticated();
-        allow create, delete: if isOwner(memberId) && isValidId(roomId) && isValidId(memberId);
-        allow update: if isValidId(memberId) && (isOwner(memberId) || (isAuthenticated() && memberId != request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheersReceived'])));
+        allow read: if isAuthenticated() && canAccessRoom(roomId);
+        allow create: if isVerifiedUser() && isOwner(memberId) && isValidId(roomId) && isValidId(memberId) && request.resource.data.keys().size() <= 16 && (!('cheersReceived' in request.resource.data) || request.resource.data.cheersReceived == 0);
+        allow delete: if isOwner(memberId) && isValidId(memberId);
+        allow update: if isVerifiedUser() && isValidId(memberId) && (
+          (isOwner(memberId) && request.resource.data.keys().size() <= 16 && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cheersReceived', 'lastCheerAt']) && (!('dailyStudySeconds' in request.resource.data) || isValidNonNegNumber(request.resource.data.dailyStudySeconds, 57600))) ||
+          (memberId != request.auth.uid && exists(/databases/$(database)/documents/study_rooms/$(roomId)/members/$(request.auth.uid)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheersReceived', 'lastCheerAt']) && request.resource.data.cheersReceived == resource.data.cheersReceived + 1 && request.resource.data.lastCheerAt is number && (!('lastCheerAt' in resource.data) || !(resource.data.lastCheerAt is number) || request.resource.data.lastCheerAt >= resource.data.lastCheerAt + 1000))
+        );
       }
       match /messages/{messageId} {
-        allow read: if isAuthenticated();
-        allow create: if isAuthenticated() && isValidId(roomId) && isValidId(messageId) && request.resource.data.senderId == request.auth.uid;
+        allow read: if isAuthenticated() && canAccessRoom(roomId);
+        allow create: if isVerifiedUser() && isValidId(roomId) && isValidId(messageId) && request.resource.data.keys().size() <= 8 && request.resource.data.senderId == request.auth.uid;
         allow update, delete: if false;
       }
     }

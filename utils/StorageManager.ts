@@ -87,24 +87,28 @@ export class StorageManager {
         return null;
     }
 
+    private static isGuestScope(userId: string | undefined): boolean {
+        return !userId || userId === 'parsaplan_local_user' || userId === 'parsaplan_main_user';
+    }
+
     private static getScopedKey(userId: string | undefined): string {
-        if (!userId || userId === 'parsaplan_local_user' || userId === 'parsaplan_main_user') {
+        if (this.isGuestScope(userId)) {
             return KEY_DATA_DEFAULT;
         }
         return `${KEY_PREFIX}user_${userId}_data`;
     }
 
     /**
-     * Stores Gemini API key strictly locally (never sent to Firestore cloud doc).
+     * Stores legacy Gemini API key strictly locally (never sent to Firestore cloud doc).
      */
     static saveLocalGeminiKey(key: string): void {
         try {
+            // Always clean legacy duplicate key
+            localStorage.removeItem('gemini_api_key');
             if (key) {
                 localStorage.setItem(KEY_LOCAL_GEMINI, key);
-                localStorage.setItem('gemini_api_key', key);
             } else {
                 localStorage.removeItem(KEY_LOCAL_GEMINI);
-                localStorage.removeItem('gemini_api_key');
             }
         } catch {
             // Ignore private mode restrictions
@@ -116,6 +120,18 @@ export class StorageManager {
             return localStorage.getItem(KEY_LOCAL_GEMINI) || localStorage.getItem('gemini_api_key') || '';
         } catch {
             return '';
+        }
+    }
+
+    /**
+     * Clears sensitive transient secrets from browser storage (e.g., on logout).
+     */
+    static clearSensitiveLocalState(): void {
+        try {
+            localStorage.removeItem(KEY_LOCAL_GEMINI);
+            localStorage.removeItem('gemini_api_key');
+        } catch {
+            // Ignore private mode restrictions
         }
     }
 
@@ -140,13 +156,19 @@ export class StorageManager {
         }
     }
 
+    /**
+     * Strictly per-account rolling backup (prevents cross-account data leakage on shared browsers).
+     */
     static async createBackup(userId?: string): Promise<boolean> {
         try {
             const key = this.getScopedKey(userId);
             const currentData = await get(key);
             if (currentData) {
                 await set(key + '_backup', currentData);
-                await set(KEY_BACKUP, currentData);
+                // Only guest/local scope touches the legacy unscoped backup key
+                if (this.isGuestScope(userId)) {
+                    await set(KEY_BACKUP, currentData);
+                }
                 return true;
             }
             return false;
@@ -188,13 +210,17 @@ export class StorageManager {
         try {
             const key = this.getScopedKey(userId);
             const backupKey = key + '_backup';
-            let parsedBackup = (await get(backupKey)) || (await get(KEY_BACKUP));
+            const isGuest = this.isGuestScope(userId);
+
+            // Security invariant (Cross-Account Isolation):
+            // Authenticated accounts NEVER fall back to the unscoped global KEY_BACKUP.
+            let parsedBackup = (await get(backupKey)) || (isGuest ? await get(KEY_BACKUP) : undefined);
 
             if (!parsedBackup) {
-                const localBackupRaw = localStorage.getItem(backupKey) || localStorage.getItem(KEY_BACKUP);
+                const localBackupRaw = localStorage.getItem(backupKey) || (isGuest ? localStorage.getItem(KEY_BACKUP) : null);
                 if (localBackupRaw) {
                     parsedBackup = JSON.parse(localBackupRaw);
-                    await set(KEY_BACKUP, parsedBackup);
+                    await set(backupKey, parsedBackup);
                 }
             }
 
@@ -243,7 +269,7 @@ export class StorageManager {
     }
 
     static async clearAll(userId?: string) {
-        if (userId) {
+        if (userId && !this.isGuestScope(userId)) {
             const key = this.getScopedKey(userId);
             await del(key);
             await del(key + '_backup');

@@ -1,7 +1,15 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleGeminiChat, handleGeminiGenerate, type ApiRequestLike, type ApiResponseLike } from './api/_shared/geminiHandler.js';
+import {
+  handleGeminiChat,
+  handleGeminiChatStream,
+  handleGeminiGenerate,
+  type ApiRequestLike,
+  type ApiResponseLike,
+} from './api/_shared/geminiHandler.js';
+import { handleGamificationValidate } from './api/_shared/antiFraudEngine.js';
+import { applyApiSecurityHeaders, generateTraceId, handleCorsPreflight } from './api/_shared/securityCore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,23 +20,28 @@ const HOST = '0.0.0.0';
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '12mb' }));
+
+  // Route-scoped JSON body size limits (defense against payload DoS)
+  const smallJsonParser = express.json({ limit: '16kb' });
+  const textAiJsonParser = express.json({ limit: '128kb' });
+  const mediaAiJsonParser = express.json({ limit: '12mb' });
 
   const isProduction =
     process.env.NODE_ENV === 'production' || process.env.npm_lifecycle_event === 'start';
 
-  // Security headers (defense-in-depth for client & API routes)
+  // Defense-in-depth security headers (parity with vercel.json)
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
     if (isProduction) {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
       res.setHeader(
         'Content-Security-Policy',
         [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com",
+          "script-src 'self' https://apis.google.com https://www.gstatic.com",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' https://fonts.gstatic.com data:",
           "img-src 'self' data: blob: https:",
@@ -44,20 +57,40 @@ async function startServer() {
     next();
   });
 
+  // Strict CORS preflight handler for API routes
+  app.options('/api/{*splat}', (req, res) => {
+    const traceId = generateTraceId();
+    applyApiSecurityHeaders(res, traceId);
+    handleCorsPreflight(req, res, traceId);
+  });
+
   app.get('/api/health', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    const traceId = generateTraceId();
+    applyApiSecurityHeaders(res, traceId);
+    const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
     res.json({
       ok: true,
-      aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      aiConfigured: configured,
+      geminiConfigured: configured,
+      runtime: 'express',
+      traceId,
     });
   });
 
-  app.post('/api/gemini/generate', async (req, res) => {
+  app.post('/api/gemini/generate', textAiJsonParser, async (req, res) => {
     await handleGeminiGenerate(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
   });
 
-  app.post('/api/gemini/chat', async (req, res) => {
+  app.post('/api/gemini/chat', mediaAiJsonParser, async (req, res) => {
     await handleGeminiChat(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
+  });
+
+  app.post('/api/gemini/stream', mediaAiJsonParser, async (req, res) => {
+    await handleGeminiChatStream(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
+  });
+
+  app.post('/api/gamification/validate', smallJsonParser, async (req, res) => {
+    await handleGamificationValidate(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
   });
 
   if (!isProduction) {
@@ -91,9 +124,28 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`ParsaPlan server listening on http://${HOST}:${PORT}`);
   });
+
+  // Slowloris & hung-connection hardening + graceful shutdown
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 70_000;
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.info(`Received ${signal}; draining connections...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    const forceTimer = setTimeout(() => process.exit(1), 10_000);
+    if (typeof forceTimer.unref === 'function') forceTimer.unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

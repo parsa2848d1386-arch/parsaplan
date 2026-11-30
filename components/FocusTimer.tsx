@@ -480,7 +480,17 @@ const FocusTimer: React.FC = () => {
                 return { prevMessages, prevText };
             },
             mutationFn: async () => {
-                const res = await liveRoomService.sendRoomMessage(db, roomCode, userId, userName || 'کاربر', text);
+                const res = await liveRoomService.sendRoomMessage(
+                    db,
+                    roomCode,
+                    userId,
+                    userName || 'کاربر',
+                    text,
+                    roomInfo?.dailyMessageQuota
+                );
+                if (res.quotaExceeded) {
+                    throw new Error('سقف مجاز پیام روزانه این اتاق تکمیل شده است');
+                }
                 if (res.throttled) {
                     throw new Error('لطفاً لحظه‌ای صبر کنید');
                 }

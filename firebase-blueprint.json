@@ -6,9 +6,13 @@
       "type": "object",
       "properties": {
         "userName": { "type": "string", "maxLength": 80 },
-        "xp": { "type": "number" },
+        "xp": { "type": "number", "maximum": 5000000 },
         "startDate": { "type": "string" },
         "totalDays": { "type": "number" },
+        "routine": { "type": "array" },
+        "routineTemplate": { "type": "array" },
+        "notes": { "type": "object" },
+        "stylusStrokes": { "type": "array" },
         "lastUpdated": { "type": "number" },
         "schemaVersion": { "type": "number" }
       }
@@ -22,8 +26,9 @@
         "dayId": { "type": "number" },
         "date": { "type": "string" },
         "subject": { "type": "string", "maxLength": 80 },
-        "topic": { "type": "string", "maxLength": 200 },
-        "isCompleted": { "type": "boolean" }
+        "topic": { "type": "string", "maxLength": 240 },
+        "isCompleted": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
       },
       "required": ["id", "date", "subject", "topic"]
     },
@@ -34,8 +39,9 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "subjectName": { "type": "string", "maxLength": 80 },
-        "durationSeconds": { "type": "number" },
-        "logicalDate": { "type": "string" }
+        "durationSeconds": { "type": "number", "maximum": 57600 },
+        "logicalDate": { "type": "string" },
+        "updatedAt": { "type": "number" }
       },
       "required": ["id", "durationSeconds", "logicalDate"]
     },
@@ -45,9 +51,10 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
-        "question": { "type": "string", "maxLength": 1000 },
-        "answer": { "type": "string", "maxLength": 2000 },
-        "boxId": { "type": "number" }
+        "question": { "type": "string", "maxLength": 1500 },
+        "answer": { "type": "string", "maxLength": 3000 },
+        "boxId": { "type": "number", "maximum": 10 },
+        "updatedAt": { "type": "number" }
       },
       "required": ["id", "question", "answer", "boxId"]
     },
@@ -57,24 +64,25 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
-        "title": { "type": "string", "maxLength": 160 }
+        "title": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "number" }
       },
       "required": ["id", "title"]
     },
     "PublicProfileSummary": {
       "title": "PublicProfileSummary",
-      "description": "Non-PII public leaderboard index summary.",
+      "description": "Non-PII public leaderboard index summary validated by anti-fraud rules.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "userName": { "type": "string", "maxLength": 80 },
-        "xp": { "type": "number" },
-        "level": { "type": "number" },
-        "progress": { "type": "number" },
-        "tasksCompleted": { "type": "number" },
-        "totalTasks": { "type": "number" },
+        "xp": { "type": "number", "maximum": 5000000 },
+        "level": { "type": "number", "maximum": 100 },
+        "progress": { "type": "number", "maximum": 100 },
+        "tasksCompleted": { "type": "number", "maximum": 100000 },
+        "totalTasks": { "type": "number", "maximum": 100000 },
         "lastActive": { "type": "number" },
-        "examAverage": { "type": "number" }
+        "examAverage": { "type": "number", "maximum": 100 }
       },
       "required": ["id", "userName", "xp"]
     },
@@ -85,8 +93,8 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "userName": { "type": "string", "maxLength": 80 },
-        "xp": { "type": "number" },
-        "tasks": { "type": "array" }
+        "xp": { "type": "number", "maximum": 5000000 },
+        "tasks": { "type": "array", "maxItems": 30 }
       },
       "required": ["id", "userName", "xp"]
     },
@@ -105,36 +113,37 @@
     },
     "StudyRoom": {
       "title": "StudyRoom",
-      "description": "Collaborative focus group room identified by 6-char room code.",
+      "description": "Collaborative focus group room identified by 6-char CSPRNG room code.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 32 },
         "code": { "type": "string", "maxLength": 16 },
         "name": { "type": "string", "maxLength": 80 },
         "creatorId": { "type": "string", "maxLength": 128 },
-        "maxMembers": { "type": "number" },
-        "targetHours": { "type": "number" },
+        "maxMembers": { "type": "number", "maximum": 200 },
+        "targetHours": { "type": "number", "maximum": 16 },
         "isPublic": { "type": "boolean" }
       },
-      "required": ["id", "name", "creatorId"]
+      "required": ["id", "name", "creatorId", "isPublic"]
     },
     "StudyRoomMember": {
       "title": "StudyRoomMember",
-      "description": "Member live status and study counter inside a group room.",
+      "description": "Member live status and study counter inside a group room (16h daily cap).",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "maxLength": 128 },
         "displayName": { "type": "string", "maxLength": 60 },
         "status": { "type": "string", "enum": ["STUDYING", "RESTING", "OFFLINE"] },
-        "dailyStudySeconds": { "type": "number" },
-        "cheersReceived": { "type": "number" },
+        "dailyStudySeconds": { "type": "number", "maximum": 57600 },
+        "cheersReceived": { "type": "number", "maximum": 100000 },
+        "lastCheerAt": { "type": "number" },
         "lastPing": { "type": "number" }
       },
       "required": ["uid", "status"]
     },
     "StudyRoomMessage": {
       "title": "StudyRoomMessage",
-      "description": "Short encouragement message inside a study room.",
+      "description": "Short immutable encouragement message inside a study room.",
       "type": "object",
       "properties": {
         "senderId": { "type": "string", "maxLength": 128 },

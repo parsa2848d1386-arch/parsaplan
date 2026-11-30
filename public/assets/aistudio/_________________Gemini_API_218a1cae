@@ -1,0 +1,202 @@
+﻿وضعیت جامع Gemini API رایگان گوگل تا آذر ۱۴۰۵
+تا آذر ۱۴۰۵ (اواخر نوامبر و دسامبر ۲۰۲۶)، ساختار پلن رایگان (Free Tier) گوگل برای توسعه‌دهندگان در Gemini API و محیط Google AI Studio دستخوش تغییرات بنیادین در فهرست مدل‌ها، سیاست‌های سهمیه و قوانین حریم خصوصی شده است1. با عرضه خانواده Gemini 4 در آبان ۱۴۰۵، گوگل تنها مدل gemini-4-hydrogen را در پلن رایگان API قرار داده و مدل‌های استدلالی و پرچم‌دار gemini-4-carbon، gemini-4-neon و gemini-4-argon را به‌طور کامل به پلن پولی محدود کرده است2. در کنار Hydrogen، مدل‌های نسل ۳ شامل gemini-3.8-flash، gemini-3.6-flash، gemini-3.1-flash-lite، مدل‌های صوتی و مکالمه زنده (gemini-3.8-live، gemini-3.8-flash-tts، gemini-3.5-transcribe)، مدل طبقه‌بندی gemini-decision-1 و مدل بردارساز gemini-embedding-2 نیز با تعرفه صفر در دسترس هستند2.
+مهم‌ترین تحول عملیاتی در همین مقطع (۱۰ آذر ۱۴۰۵ / ۱ دسامبر ۲۰۲۶)، مسیریابی خودکار و اجباری مدل‌های قدیمی‌تر سری ۲.۵ است14. از این تاریخ به بعد، تمامی درخواست‌های API به مقصد gemini-2.5-pro به‌صورت خودکار به gemini-3.8-flash و درخواست‌های gemini-2.5-flash به gemini-3.5-flash-lite هدایت می‌شوند و تغییرات ناسازگار (Breaking Changes) مرتبط با امضای تفکر (thought_signature) و پارامترهای فراخوانی توابع اعمال می‌گردد7. همچنین گوگل دیگر جدول عمومی و ثابتی برای سقف درخواست در دقیقه (RPM) و روز (RPD) اغلب مدل‌های متنی رایگان منتشر نمی‌کند و سهمیه فعال هر پروژه به‌صورت پویا در داشبورد Google AI Studio نمایش داده می‌شود3.
+در کنار محدودیت‌های ظرفیت، قیود اجرایی و حقوقی پلن رایگان نیز سخت‌گیرانه‌تر شده است: داده‌های ارسالی در پلن رایگان برای بهبود محصولات گوگل استفاده می‌شوند و امکان بازبینی انسانی آن‌ها وجود دارد2؛ قابلیت‌های Batch API و Grounding with Google Search روی مدل‌های جدید در پلن رایگان غیرفعال‌اند2؛ اعتبار ۳۰۰ دلاری آزمایشی Google Cloud برای حساب‌های ایجادشده پس از ۱۱ اسفند ۱۴۰۴ (۲ مارس ۲۰۲۶) دیگر شامل Gemini API نمی‌شود1؛ و بر اساس گزارش‌های فنی، دسترسی رایگان خط فرمان Gemini CLI نیز از ۲۸ خرداد ۱۴۰۵ (۱۸ ژوئن ۲۰۲۶) متوقف شده است1.
+مدل‌های در دسترس در پلن رایگان و وضعیت مدل‌های پولی
+در وضعیت فعلی (آذر ۱۴۰۵)، مدل‌های اکوسیستم Gemini به دو گروه مجزا تقسیم می‌شوند: مدل‌های سریع، چندرسانه‌ای و صوتی که سهمیه رایگان API دارند، و مدل‌های استدلالی سنگین یا تولید تصویر و ویدئو که صرفاً با اتصال حساب پرداخت (Billing) فعال می‌شوند2. جدول زیر فهرست مدل‌های دارای دسترسی رایگان و وضعیت عمر آن‌ها را تا آذر ۱۴۰۵ خلاصه می‌کند:
+
+
+نام مدل
+	شناسه Endpoint
+	کاربرد اصلی
+	وضعیت پلن رایگان
+	تاریخ انتشار / وضعیت انقضا تا آذر ۱۴۰۵
+	Gemini 4 Hydrogen
+	gemini-4-hydrogen
+	کدنویسی روزمره، ایجنت‌ها و استدلال سریع19
+	رایگان (ورودی، خروجی و کش)2
+	۲۱ آبان ۱۴۰۵ (بدون تاریخ توقف)7
+	Gemini 3.8 Flash
+	gemini-3.8-flash
+	مدل پیشنهادی Flash و جایگزین خودکار 2.5 Pro3
+	رایگان (ورودی، خروجی و کش)2
+	۱۱ شهریور ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.6 Flash
+	gemini-3.6-flash
+	وظایف چندرسانه‌ای و حلقه‌های ایجنتی نسل ۳17
+	رایگان (ورودی، خروجی و کش)17
+	۳۰ تیر ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.5 Flash-Lite
+	gemini-3.5-flash-lite
+	سریع‌ترین مدل سبک نسل ۳.۵؛ جایگزین 2.5 Flash14
+	گزارش‌شده به‌عنوان رایگان در راهنماهای غیررسمی3
+	۳۰ تیر ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.1 Flash-Lite
+	gemini-3.1-flash-lite
+	ترجمه، طبقه‌بندی و استخراج ساختاریافته کم‌هزینه8
+	رایگان (ورودی و خروجی)8
+	۱۷ اردیبهشت ۱۴۰۵؛ توقف: ۱۷ اردیبهشت ۱۴۰۶14
+	Gemini 2.5 Flash-Lite
+	gemini-2.5-flash-lite
+	مدل سبک نسل ۲.۵ برای پردازش پرتعداد20
+	رایگان (همراه با ۵۰۰ RPD جستجو)22
+	۳۱ تیر ۱۴۰۴ (هنوز منقضی نشده است)14
+	Gemini Decision 1
+	gemini-decision-1
+	تصمیم‌گیری باینری و دسته‌بندی با صفر توکن خروجی7
+	رایگان با سهمیه مشخص10
+	۲۰ آبان ۱۴۰۵ (Decisions API)7
+	Gemini 3.8 Live
+	gemini-3.8-live
+	مکالمه صوتی و ویدئویی بی‌درنگ با تاخیر پایین20
+	رایگان (ورودی رایگان در مستندات؛ تأییدشده در گزارش‌ها)13
+	۲۴ شهریور ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.8 Live Extended Thinking
+	gemini-3.8-live-extended-thinking
+	مکالمه صوتی زنده با استدلال غیرهمگام در پس‌زمینه20
+	رایگان (ورودی رایگان در مستندات)24
+	۲۴ شهریور ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.8 Flash TTS و Flash-Lite TTS
+	gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts
+	تبدیل متن به گفتار استودیویی (۱۳۰ زبان) و پرسرعت (۱۰۱ زبان)9
+	رایگان (نیازمند تنظیم نسخه v1beta)9
+	۳۱ شهریور ۱۴۰۵ (بدون تاریخ توقف)14
+	Gemini 3.5 Transcribe و Live
+	gemini-3.5-transcribe / gemini-3.5-transcribe-live
+	رونویسی صوتی، تشخیص گوینده و ویرایش با صدا7
+	رایگان (ورودی و خروجی)12
+	مرداد ۱۴۰۵ / اوت ۲۰۲۶ (بدون تاریخ توقف)14
+	Gemini Embedding 2
+	gemini-embedding-2
+	بردارسازی چندرسانه‌ای (متن، تصویر، صوت، ویدئو، PDF)11
+	رایگان (تمام ورودی‌های چندرسانه‌ای)11
+	۲ اردیبهشت ۱۴۰۵ (بدون تاریخ توقف)7
+	Gemini Embedding 001
+	gemini-embedding-001
+	بردارسازی متنی نسل قبل14
+	توصیه رسمی به جایگزینی با نسخه ۲14
+	۲۳ تیر ۱۴۰۴؛ توقف: اردیبهشت ۱۴۰۷ (۱۴ مه ۲۰۲۸)14
+	در سوی مقابل، دسترسی رایگان در Gemini API برای مدل‌های پرچم‌دار و مولد رسانه‌های سنگین مسدود شده است. سه مدل استدلالی خانواده جدید، یعنی gemini-4-carbon (قوی‌ترین مدل کدنویسی، علمی و امنیت سایبری)، gemini-4-neon (مدل هوشمند با تکمیل سریع وظایف پیچیده) و gemini-4-argon (مدل استدلالی بهینه)، همگی در ستون Free Tier فاقد دسترسی («Not available») هستند2. اگرچه کاربران اشتراک‌های مصرفی Google AI Pro و AI Ultra می‌توانند از Neon و Carbon درون محیط وب AI Studio استفاده کنند، این امتیاز به کلید API رایگان منتقل نمی‌شود1. در نسل سوم نیز gemini-3.1-pro-preview فقط پولی است و مدل‌های قدیمی gemini-2.5-pro و gemini-2.5-flash پس از خروج از AI Studio، از ۱۰ آذر ۱۴۰۵ به‌طور خودکار به gemini-3.8-flash و gemini-3.5-flash-lite هدایت می‌شوند3.
+در حوزه تولید رسانه و ایجنت‌های مدیریت‌شده نیز محدودیت مشابهی حاکم است. مدل تولید تصویر gemini-nano-banana-2.1 (که جایگزین سری خاموش‌شده Imagen 4 شده است) در پلن رایگان API ارائه نمی‌شود و مدل قدیمی‌تر gemini-2.5-flash-image نیز در اسفند ۱۴۰۵ (۱۵ مارس ۲۰۲۷) خاموش خواهد شد14. مدل تولید ویدئوی gemini-omni-1.2-flash (جایگزین سری منقضی‌شده Veo) و مدل شبیه‌سازی تعاملی جهان‌های سه‌بعدی genie-4 صراحتاً از پلن رایگان حذف شده‌اند و برای کار با آن‌ها حداقل ارتقا به Tier 1 ضروری است10. همچنین مدل موسیقی lyria-3.5 نیازمند پلن پولی یا اشتراک AI Pro در وب است و در ایجنت‌های مدیریت‌شده (antigravity-preview-09-2026 و deep-research-preview-04-2026)، تمامی توکن‌های استنتاج و حلقه‌های میانی با نرخ استاندارد مدل محاسبه می‌شوند و تنها هزینه پردازش محیط ایزوله در دوره پیش‌نمایش بخشیده شده است25. شایان ذکر است که سه مدل پیش‌نمایش صوتی gemini-3.1-flash-tts-preview، gemini-2.5-flash-preview-tts و gemini-2.5-pro-preview-tts در ۲۷ آذر ۱۴۰۵ (۱۸ دسامبر ۲۰۲۶) به‌طور کامل خاموش می‌شوند و مدل ویدئویی gemini-omni-1.1-flash نیز از ۱۲ آذر ۱۴۰۵ (۳ دسامبر ۲۰۲۶) به نسخه 1.2 مسیریابی می‌شود7.
+ظرفیت توکن و نحوه محاسبه در مدل‌های رایگان
+ساختار پنجره زمینه (Context Window) و سقف خروجی در مدل‌های ۲۰۲۵ و ۲۰۲۶ با مفهوم پنجره یکپارچه (Unified Context) و احتساب توکن‌های تفکر (Thinking Tokens) بازطراحی شده است4. مطابق مستندات پشتیبانی گوگل، امکان آزمایش پنجره زمینه ۱ میلیون توکنی در پلن رایگان از طریق محیط Google AI Studio و روی مدل‌های منتخب رایگان وجود دارد18.
+در مدل gemini-4-hydrogen (تنها مدل رایگان نسل ۴)، پنجره زمینه ۱,۰۴۸,۵۷۶ توکنی به‌صورت یکپارچه بین ورودی و خروجی تقسیم می‌شود؛ به این معنا که مجموع توکن‌های پرامپت و پاسخ نباید از ۱ میلیون توکن فراتر رود19. در این معماری، پارامتر max_output_tokens به‌طور هم‌زمان سقف مجموع توکن‌های استدلال داخلی (تفکر) و متن خروجی نهایی را کنترل می‌کند4. به همین دلیل گوگل هشدار می‌دهد که اگر برنامه‌ها مقدار ثابتی مانند ۸,۱۹۲ توکن را برای max_output_tokens تنظیم کرده باشند، مدل ممکن است کل بودجه خروجی را صرف تفکر کرده و پاسخ نهایی را نیمه‌کاره رها کند؛ راهکار پیشنهادی، حفظ سقف پیش‌فرض ۶۵,۵۳۶ توکن و تنظیم سطح تفکر (thinking_level) بر اساس نیاز است5. در ادامه، مشخصات توکنی مدل‌های رایگان شناخته‌شده مقایسه شده است:
+
+
+مدل
+	پنجره زمینه (ورودی)
+	سقف خروجی (Max Output)
+	سطوح تفکر (Thinking Levels)
+	جزئیات و محدودیت‌های خاص توکن
+	gemini-4-hydrogen
+	۱,۰۴۸,۵۷۶ توکن (یکپارچه ورودی+خروجی)19
+	۶۵,۵۳۶ پیش‌فرض / تا ۱,۰۴۸,۵۷۶ با Long Decode19
+	low، medium، high (پیش‌فرض)، xhigh7
+	برای خروجی‌های طولانی‌تر از ۶۴ هزار توکن باید background=true تنظیم شود5.
+	gemini-3.5-flash-lite
+	۱,۰۰۰,۰۰۰ توکن19
+	۶۴,۰۰۰ توکن19
+	minimal (پیش‌فرض)، low، medium، high19
+	جایگزین خودکار gemini-2.5-flash از ۱۰ آذر ۱۴۰۵14.
+	gemini-3.8-live و extended-thinking
+	۱۳۱,۰۷۲ توکن (بر اساس گزارش فنی از صفحه مدل)23
+	۶۵,۵۳۶ توکن (بر اساس گزارش فنی)23
+	در Extended Thinking: low، medium، high (MINIMAL غیرمجاز)24
+	پشتیبانی از ورودی متن، تصویر، صوت و ویدئو و خروجی متن و صوت23.
+	gemini-embedding-2
+	۸,۱۹۲ توکن11
+	بردار با ابعاد متغیر ۱۲۸ تا ۳,۰۷۲11
+	ندارد
+	ابعاد پیشنهادی ۷۶۸، ۱,۵۳۶ یا ۳,۰۷۲ برای تمام رسانه‌ها11.
+	gemini-decision-1
+	مطابق ورودی Decisions API
+	۰ توکن خروجی7
+	ندارد
+	خروجی صرفاً تصمیم باینری یا دسته‌بندی بدون تولید متن7.
+	gemini-3.5-transcribe
+	بر پایه زمان: تا ۱ ساعت (Unary) / ۱۰ دقیقه (Live)12
+	متن و برچسب زمانی کلمات12
+	ندارد
+	با فعال‌سازی تشخیص گوینده (تا ۸ نفر) یا برچسب زمانی، سقف فایل ۳۰ دقیقه می‌شود؛ نرخ تخمینی ورودی ۲۵ توکن صوتی در ثانیه است12.
+	برای مدل gemini-3.8-flash در مستندات عمومی استخراج‌شده عدد دقیقی برای پنجره زمینه در جدول اختصاصی درج نشده است، اگرچه در راهنمای کلی صورت‌حساب به پشتیبانی مدل‌های منتخب رایگان از پنجره ۱ میلیون توکنی اشاره شده است18.
+محدودیت‌های نرخ درخواست و صلاحیت پروژه در پلن رایگان
+سیاست گوگل در اعمال محدودیت‌های نرخ درخواست (Rate Limits) در سال ۲۰۲۶ بر دو اصل کلیدی استوار است: سهمیه‌بندی در سطح پروژه و نمایش پویای سقف‌ها به‌جای انتشار اعداد ثابت عمومی. محدودیت‌ها در ابعاد RPM (درخواست در دقیقه)، TPM (توکن ورودی در دقیقه)، RPD (درخواست در روز)، IPM (تصویر در دقیقه برای مدل‌های تصویری) و TPD (توکن در روز برای مدل‌های منتخب) محاسبه می‌شوند و سهمیه‌های روزانه رأس نیمه‌شب به وقت اقیانوس آرام (Midnight Pacific Time) صفر می‌شوند3. تمامی این سقف‌ها به ازای هر پروژه Google Cloud اعمال می‌شوند و ساخت کلیدهای API متعدد در یک پروژه هیچ سهمیه مضاعفی ایجاد نمی‌کند10.
+برخلاف سال‌های قبل، گوگل در صفحه رسمی Rate Limits دیگر جدول ثابتی برای RPM و RPD مدل‌های عمومی رایگان (مانند gemini-4-hydrogen یا gemini-3.8-flash) منتشر نمی‌کند و بررسی دقیق آن را به پنل کاربری Google AI Studio ارجاع می‌دهد3. با این حال، محدودیت‌های معدودی همچنان به‌صورت صریح در مستندات رسمی ثبت شده‌اند: مدل gemini-decision-1 در پلن رایگان دارای سقف ۲۰۰ RPM، ۵۰,۰۰۰ TPM و ۱۰,۰۰۰ RPD است، در حالی که gemini-omni-1.2-flash و genie-4 در پلن رایگان به‌کلی پشتیبانی نمی‌شوند10. برای سایر مدل‌ها، وبلاگ‌های فنی راهنمایی می‌کنند که با مراجعه به بخش Dashboard > Usage and limits در AI Studio سهمیه لحظه‌ای خود را ببینید3. گوگل تصریح می‌کند که مقادیر پلن رایگان تضمین‌شده نیستند و ظرفیت واقعی ممکن است تغییر کند10؛ به‌طوری که در مهر و آبان ۱۴۰۵ چندین گزارش کاربری در انجمن توسعه‌دهندگان گوگل درباره بروز خطای مکرر 429 RESOURCE_EXHAUSTED در پلن رایگان gemini-3.8-flash حتی در مصرف بسیار پایین ثبت شده است30. همچنین محدودیت‌های مالی ۱۰ دقیقه‌ای (Spend-based limits) در پلن رایگان کاربردی ندارند (N/A) و از Tier 1 با سقف ۱۰ دلار در هر ۱۰ دقیقه آغاز می‌شوند10.
+در لایه دسترسی و احراز هویت نیز دو مانع مهم در پلن رایگان وجود دارد. بر اساس مستندات رسمی، برخی پروژه‌های رایگان نیازمند تأیید هویت (Project Verification) هستند و بر پایه بررسی‌های فنی وبلاگ‌های توسعه‌دهندگان، پروژه‌های فرعی یا پروژه‌های ساخته‌شده در خارج از AI Studio ممکن است پیش از تأیید شماره موبایل با خطای 403 FREE_TIER_VERIFICATION_REQUIRED مواجه شوند1. علاوه بر این، همان گزارش‌ها نشان می‌دهند برخی پروژه‌ها از ابتدا پیام Free tier unavailable می‌گیرند؛ در این وضعیت ساخت کلید جدید در همان پروژه بی‌نتیجه است و تنها راهکار ارائه‌شده از سوی گوگل، اتصال حساب پرداخت است که مستقیماً پروژه را به رده پولی (Tier 1) منتقل می‌کند و سهمیه رایگان را باز نمی‌گرداند1.
+محدودیت ابزارها و قابلیت‌های جانبی
+در پلن رایگان، گوگل دسترسی به ابزارهای پرهزینه یا پردازش‌های غیرهم‌زمان انبوه را به‌شدت محدود کرده است. جدول زیر وضعیت قابلیت‌های جانبی را در پلن رایگان در مقایسه با پلن پولی نشان می‌دهد:
+
+
+قابلیت یا ابزار
+	وضعیت در پلن رایگان (مدل‌های سری ۴ و ۳.۸ / ۳.۶)
+	وضعیت در پلن پولی (Tier 1 به بالا)
+	نکات فنی و محدودیت‌ها
+	Grounding with Google Search
+	غیرفعال روی gemini-4-hydrogen، 3.8-flash و 3.6-flash1
+	۵,۰۰۰ درخواست رایگان در ماه (مشترک بین مدل‌های ۳ به بالا؛ سقف ۱,۵۰۰ RPD)، سپس ۱۴ دلار به‌ازای ۱,۰۰۰ جستجو5
+	تنها روی مدل قدیمی gemini-2.5-flash-lite سهمیه ۵۰۰ RPD رایگان ثبت شده است22.
+	Grounding with Google Maps
+	غیرفعال روی gemini-4-hydrogen و 3.6-flash2
+	۵,۰۰۰ درخواست رایگان در ماه (مشترک)، سپس ۱۴ دلار به‌ازای ۱,۰۰۰ جستجو5
+	در gemini-2.5-flash-lite سهمیه ۵۰۰ RPD ذکر شده است22.
+	Context Caching
+	رایگان روی 4-hydrogen، 3.8-flash و 3.6-flash2
+	تعرفه بر اساس میلیون توکن کش‌شده و ساعت نگهداری2
+	خانواده Gemini 4 فقط از Implicit Caching پشتیبانی می‌کنند و Explicit Caching در آن‌ها فعال نیست4.
+	Batch API
+	غیرفعال در تمام مدل‌ها2
+	فعال با ۵۰ درصد تخفیف؛ ۱۰۰ درخواست هم‌زمان، فایل تا ۲ گیگابایت و ذخیره تا ۲۰ گیگابایت3
+	سقف توکن در صف مدل‌های متنی ۳ تا ۱۰ میلیون (و برای TTS بین ۲۵ تا ۱۰۰ هزار) توکن است10.
+	Flex Inference
+	غیرفعال1
+	فعال روی مدل‌های متنی و TTS پشتیبانی‌شده4
+	در genie-4 و 3.5-transcribe در هیچ پلنی پشتیبانی نمی‌شود12.
+	Priority Inference
+	فعال روی gemini-4-hydrogen (مطابق جدول قیمت‌گذاری)2
+	فعال روی مدل‌های پشتیبانی‌شده4
+	سقف نرخ درخواست Priority معادل ۰.۳ برابر (۳۰ درصد) سقف استاندارد همان رده است10.
+	Code Execution و File Search و Tool Retrieval
+	بدون کارمزد جداگانه ابزار؛ مصرف توکن از سهمیه مدل حساب می‌شود31
+	تعرفه استاندارد توکن مدل (و نرخ امبدینگ در File Search)31
+	قابلیت جستجوی پویای ابزار (tool_search) در آبان ۱۴۰۵ روی مدل‌های ۳.۶ به بعد اضافه شده است7.
+	در استفاده از مدل‌های جدید گفتار (gemini-3.8-flash-tts و gemini-3.8-flash-lite-tts) باید در نظر داشت که SDKهای جدید به‌طور پیش‌فرض روی نسخه v1 تنظیم شده‌اند، اما ویژگی‌های تولید گفتار فعلاً نیازمند فراخوانی نسخه v1beta هستند9. همچنین در آبان ۱۴۰۵ پردازش مستقیم فایل‌های آفیس و OpenDocument (از جمله DOC، PPT، ODP و ODS) و برش بازه‌های زمانی یا صفحات در پرامپت‌ها به قابلیت‌های API افزوده شده است7.
+حریم خصوصی داده‌ها، قوانین منطقه‌ای و مسیرهای جایگزین رایگان
+مهم‌ترین ملاحظه حقوقی در استفاده از پلن رایگان، سیاست پردازش داده است. طبق قوانین تکمیلی Gemini API (بخش Unpaid Services)، تمام پرامپت‌ها و خروجی‌های ارسال‌شده در پلن رایگان برای بهبود محصولات و آموزش مدل‌های گوگل استفاده می‌شوند و بازرسان انسانی ممکن است آن‌ها را مطالعه و پردازش کنند2. از این رو گوگل صراحتاً توصیه می‌کند داده‌های حساس، محرمانه یا اطلاعات هویتی کاربران (PII) به پلن رایگان ارسال نشوند16. در پلن پولی داده‌ها برای آموزش به کار نمی‌روند، هرچند از ۴ آبان ۱۴۰۵ ذخیره درخواست‌ها (store=true) برای پروژه‌های پولی جدید به‌طور پیش‌فرض روشن است و در صورت نیاز باید با store=false غیرفعال شود7.
+از نظر جغرافیایی، استفاده از Gemini API و AI Studio نیازمند حداقل سن ۱۸ سال است و سرویس در فهرست مناطق مجاز (شامل حدود ۲۳۰ کشور و قلمرو بر اساس بررسی‌های فنی؛ به‌استثنای مناطقی مانند سرزمین اصلی چین، هنگ‌کنگ و روسیه) ارائه می‌شود که در محیط Google Colab موقعیت سرور Colab ملاک عمل است1. یک استثنای مهم درباره منطقه اقتصادی اروپا، بریتانیا و سوئیس وجود دارد: کاربران مقیم این مناطق حتی در استفاده رایگان نیز تحت حفاظت قوانین داده سرویس‌های پولی قرار می‌گیرند، اما اگر توسعه‌دهنده‌ای بخواهد اپلیکیشن خود را در دسترس کاربران نهایی این مناطق قرار دهد، الزاماً باید از پلن پولی استفاده کند و مجاز به سرویس‌دهی از طریق سهمیه رایگان نیست1. همچنین طبق گزارش‌های فنی، قابلیت شبیه‌سازی صدا (Voice Replication) در رابط وب AI Studio برای بریتانیا، منطقه اقتصادی اروپا، سوئیس، هند، ایلینوی و تگزاس غیرفعال است23.
+برای کاربرانی که به دنبال سایر ابزارها یا اعتبارهای رایگان گوگل در کنار API هستند، سال ۱۴۰۵ با چند محدودیت و تغییر کلیدی همراه بوده است. نخست آنکه اعتبار خوش‌آمدگویی ۳۰۰ دلاری Google Cloud برای تمامی حساب‌های ایجادشده پس از ۱۱ اسفند ۱۴۰۴ (۲ مارس ۲۰۲۶) از پوشش Gemini API و AI Studio خارج شده و فقط در سایر سرویس‌های کلود قابل مصرف است1. دوم اینکه بر اساس گزارش‌های فنی، سرویس رایگان Gemini CLI در ۲۸ خرداد ۱۴۰۵ (۱۸ ژوئن ۲۰۲۶) متوقف شده و استفاده از آن اکنون مستلزم کلید پولی API است1؛ همچنین پلتفرم Firebase Studio ثبت‌نام جدید را از تیر ۱۴۰۵ (۲۲ ژوئن ۲۰۲۶) متوقف کرده و طبق گزارش‌های وبلاگ‌های فنی در فروردین ۱۴۰۶ (۲۲ مارس ۲۰۲۷) به‌طور کامل خاموش می‌شود15. در عوض، در محیط Build Mode داخل Google AI Studio، حساب‌های شخصی واجد شرایط همچنان می‌توانند در قالب Google Cloud Starter Tier حداکثر ۲ اپلیکیشن فول‌استک را بدون نیاز به ساخت پروژه کلود یا حساب بانکی به‌صورت رایگان میزبانی و منتشر کنند15.
+در نهایت، اشتراک‌های مصرفی Google AI Pro و AI Ultra روی اکانت‌های شخصی @gmail.com ضمن افزایش سهمیه روزانه در رابط وب AI Studio، به‌ترتیب ۱۰ دلار (Pro)، ۴۰ دلار (Ultra 5x) و ۱۰۰ دلار (Ultra 20x) اعتبار ماهانه برای کلیدهای API ارائه می‌دهند25. با این حال، با استقرار نظام Prepay از فروردین ۱۴۰۵ (۲۳ مارس ۲۰۲۶)، کاربران جدید برای فعال‌سازی کلید پولی و استفاده از همین اعتبارهای هدیه باید حداقل ۵ دلار شارژ اولیه بپردازند؛ نکته مهم آنکه در صورت صفر شدن موجودی پولی، کلیدهای API فوراً متوقف می‌شوند (به پلن رایگان برنمی‌گردند) تا زمانی که حساب مجدداً شارژ شود18. برای تیم‌هایی که قصد مهاجرت از پلن رایگان به Tier 1 را دارند، توجه به افزایش قیمت پیش‌رو ضروری است: از ۱۱ دی ۱۴۰۵ (۱ ژانویه ۲۰۲۷)، تعرفه پولی gemini-3.8-flash و gemini-3.6-flash از ۰.۷۵ دلار ورودی و ۳.۷۵ دلار خروجی به ۱.۵۰ دلار ورودی و ۷.۵۰ دلار خروجی (به‌ازای هر ۱ میلیون توکن) دو برابر می‌شود و نرخ gemini-3.8-flash-lite-tts نیز افزایش دو برابری خواهد داشت2. با این اوصاف، تا آذر ۱۴۰۵ ترکیب gemini-4-hydrogen برای کارهای استدلالی و ایجنتی و gemini-3.5-flash-lite یا gemini-3.1-flash-lite برای پردازش‌های سبک و پرسرعت، اصلی‌ترین گزینه‌های رایگان در Gemini API به‌شمار می‌روند2.
+منابع مورداستناد
+1. Is the Gemini 4 API free? Only Hydrogen has a free tier - Ofox, https://ofox.ai/blog/gemini-4-free-api-tier/
+2. Gemini Developer API pricing - Google AI Studio, https://aistudio.google.com/docs/pricing
+3. Gemini API Free Tier 2026 - PDNob PDF Editor, https://www.pdnob.com/pdf-tips/gemini-api-free-tier.html
+4. Gemini 4 Argon - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/gemini-4-argon
+5. What's new in Gemini 4 Neon - Google AI Studio, https://aistudio.google.com/docs/whats-new-gemini-4-neon
+6. What's new in Gemini 4 Hydrogen - Google AI Studio, https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen
+7. https://aistudio.google.com/docs/changelog
+8. Gemini 3.1 Flash-Lite - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.1-flash-lite
+9. Gemini 3.8 Flash-Lite TTS - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.8-flash-lite-tts
+10. Rate limits - Gemini API | Google AI Studio, https://aistudio.google.com/docs/rate-limits
+11. Gemini Embedding 2 model - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/gemini-embedding-2
+12. Gemini 3.5 Transcribe - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.5-transcribe
+13. Gemini 3.8 Live - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.8-live?hl=fr
+14. Gemini deprecations - Gemini API - Google AI Studio, https://aistudio.google.com/docs/deprecations
+15. 7 Google AI Studio Alternatives Worth Trying in 2026 - Awesomic, https://www.awesomic.com/blog/google-ai-studio-alternatives
+16. Does Your AI Vendor Train on Your Data? What to Ask | Blog, https://kabas-ai.com/resources/blog/ai-vendor-data-training-questions
+17. Gemini 3.6 Flash - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.6-flash
+18. Billing - Gemini API | Google AI Studio, https://aistudio.google.com/docs/billing
+19. Latest Gemini models - Gemini API | Google AI Studio, https://aistudio.google.com/docs/latest-model
+20. Models - Gemini API | Google AI Studio, https://aistudio.google.com/docs/models
+21. Gemini 3.8 Flash - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.8-flash
+22. Gemini 2.5 Flash-Lite - Google AI Studio, https://aistudio.google.com/docs/models/gemini-2.5-flash-lite?utm_source=chatgpt.com
+23. Gemini 3.8 Live and TTS: pricing, benchmarks and known issues, https://aiwiz.uk/blog/gemini-3-8-live/
+24. Gemini 3.8 Live Extended Thinking - Google AI Studio, https://aistudio.google.com/docs/models/gemini-3.8-live-extended-thinking
+25. Google AI plans - Gemini API, https://aistudio.google.com/docs/google-ai-plans
+26. Gemini Nano Banana 2.1 - Google AI Studio, https://aistudio.google.com/docs/models/gemini-nano-banana-2.1
+27. Genie 4 - Gemini API - Google AI Studio, https://aistudio.google.com/docs/models/genie-4
+28. Deep Research preview - Gemini API | Google AI Studio, https://aistudio.google.com/docs/models/deep-research-preview-04-2026
+29. Request for Guidance on Gemini API Pricing and Future Publication, https://discuss.ai.google.dev/t/request-for-guidance-on-gemini-api-pricing-and-future-publication-of-nit-buddy/189847/2
+30. Gemini 3.8 Flash Free Tier: repeated 429, https://discuss.ai.google.dev/t/gemini-3-8-flash-free-tier-repeated-429-resource-exhausted-without-quota-details/195185
+31. Using tools with Gemini API - Google AI Studio, https://aistudio.google.com/docs/tools
+32. Google turns on Gemini API request storage by default for new paid, https://www.datastudios.org/post/google-gemini-api-generate-content-request-storage-on-by-default-new-paid-projects
+33. AI assistance within Firebase Studio - Google, https://firebase.google.com/docs/studio/ai-assistance
+34. Gemini API Additional Terms of Service - Google AI Studio, https://aistudio.google.com/docs/terms

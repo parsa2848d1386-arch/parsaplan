@@ -23,7 +23,16 @@ dist-ssr
 *.sln
 *.sw?
 
+# Environment & Secret Hygiene
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+serviceAccountKey*.json
+
 # Agent files
 .agents/
+.claude/
 skills-lock.json
 

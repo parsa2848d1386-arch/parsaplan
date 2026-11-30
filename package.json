@@ -50,5 +50,10 @@
     "tailwindcss": "^4.1.18",
     "typescript": "~5.8.2",
     "vitest": "^4.0.18"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6",
+    "glob": "^13.0.7",
+    "minimatch": "^11.0.1"
   }
 }

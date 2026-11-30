@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { get, set } from 'idb-keyval';
 import { toIsoString } from '../../utils';
-import { buildGeminiHeaders, parseGeminiResponse } from '../../utils/aiClient';
+import { buildAuthGeminiHeaders, normalizeGeminiModelId, parseGeminiResponse } from '../../utils/aiClient';
 import type { ChatSession } from './ChatSidebar';
 
 export const useProactiveAI = () => {
@@ -16,7 +16,7 @@ export const useProactiveAI = () => {
 
             if (lastCheck === todayIso) return; // Already checked today
 
-            const activeModel = settings.geminiModel || 'gemini-4-hydrogen';
+            const activeModel = normalizeGeminiModelId(settings.geminiModel);
 
             // Only run if user is active and has done something
             if (tasks.filter(t => t.isCompleted).length === 0) return;
@@ -45,24 +45,20 @@ export const useProactiveAI = () => {
                 if (overdue < 3) return; // Not interesting enough to bother if no test stats and few overdue
             }
 
-            const sysPrompt = `
-            You are the ParsaPlan Ultra Intelligence. You are proactively checking up on the user.
-            Analyze the following context.
-            If the user has a test score below 50% recently, suggest a review session for that topic.
-            If the user has many overdue tasks, suggest them to use the Rebalance feature in the dashboard.
-            If the user is doing great, give a very short encouraging message.
-            Keep it under 3-4 sentences. Speak completely in Persian. Friendly and supportive tone.
-            If there is nothing really important to say, return "IGNORE".
-
-            Context:
-            ${promptContext}
-            `;
-
             try {
+                const headers = await buildAuthGeminiHeaders();
                 const res = await fetch('/api/gemini/generate', {
                     method: 'POST',
-                    headers: buildGeminiHeaders(),
-                    body: JSON.stringify({ prompt: sysPrompt, model: activeModel }),
+                    headers,
+                    body: JSON.stringify({
+                        intent: 'proactive_nudge',
+                        prompt: promptContext.trim(),
+                        context: {
+                            userName: userName || 'دوست من',
+                            todayIso,
+                        },
+                        model: activeModel,
+                    }),
                 });
 
                 const data = await parseGeminiResponse(res);

@@ -5,7 +5,7 @@ import { Target, BrainCircuit, Activity, BookOpen, Star, Sparkles, Moon } from '
 import { MacroPlannerSkeleton } from './Skeleton';
 import { getErrorMessage } from '../utils/formHelpers';
 import { macroPlannerReportSchema, type MacroPlannerReport } from '../utils/schemas';
-import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
+import { buildAuthGeminiHeaders, normalizeGeminiModelId, parseGeminiResponse } from '../utils/aiClient';
 import { formatToPersianDigits } from '../utils';
 
 const tryParseJson = (str: string): unknown => {
@@ -73,37 +73,31 @@ export default function SmartMacroPlanner() {
         const totalTests = testTasks.reduce((acc, t) => acc + (t.testStats?.total || 0), 0);
         const totalCorrect = testTasks.reduce((acc, t) => acc + (t.testStats?.correct || 0), 0);
 
-        const modeContext = isAcademicStream
-            ? `Iranian University Entrance Exam / Study consultant. Target: ${profile.targetRank}, Exam Provider: ${profile.examProvider}, Score/Level: ${profile.examScore}, Math/Physics Level: ${profile.mathLevel}, Science Level: ${profile.scienceLevel}`
-            : `Productivity, personal goals & deep-work coach (stream: ${currentStream}). Primary Goal: ${profile.targetRank}, Execution Focus: ${profile.examProvider}, Current Blockers/Baseline: ${profile.examScore}, Intensity Preference: ${profile.mathLevel}, Energy Load: ${profile.scienceLevel}`;
-
-        const prompt = `
-        You are an expert ${modeContext}.
-        Analyze the user's status based on real logged data and questionnaire:
-        - Tracked Hours: ${totalDuration.toFixed(1)} hours
-        - Completed Tasks: ${completed.length}
-        - Practice Tests: ${totalTests} (Correct: ${totalCorrect})
-        - General Progress: ${getProgress()}%
-        - Daily Sleep: ${profile.sleepHours} hours
-
-        Return ONLY plain JSON with this exact shape:
-        {
-            "overview": "concise paragraph of overall situation",
-            "strengths": ["point 1", "point 2"],
-            "weaknesses": ["point 1", "point 2"],
-            "actionPlan": ["action 1", "action 2", "action 3"],
-            "resourceAdvice": "specific actionable advice on tools/resources/schedule"
-        }
-        Do not wrap in markdown code fences. Write in natural, warm Persian.
-        `;
+        const structuredSummary = JSON.stringify({
+            mode: isAcademicStream ? 'academic_exam' : 'productivity_life',
+            stream: currentStream,
+            target: profile.targetRank,
+            focusStyle: profile.examProvider,
+            baseline: profile.examScore,
+            sleepHours: profile.sleepHours,
+            intensityLevel: profile.mathLevel,
+            scienceLevel: profile.scienceLevel,
+            trackedHours: Number(totalDuration.toFixed(1)),
+            completedTasks: completed.length,
+            totalTests,
+            totalCorrect,
+            generalProgressPct: getProgress(),
+        });
 
         try {
+            const headers = await buildAuthGeminiHeaders();
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: buildGeminiHeaders(),
+                headers,
                 body: JSON.stringify({
-                    prompt,
-                    model: settings?.geminiModel || 'gemini-3.8-flash',
+                    intent: 'macro_plan',
+                    prompt: structuredSummary,
+                    model: normalizeGeminiModelId(settings?.geminiModel),
                     responseMimeType: 'application/json',
                 }),
             });

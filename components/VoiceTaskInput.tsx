@@ -11,7 +11,7 @@ import {
 } from '../types';
 import { addDays, toIsoString } from '../utils';
 import { aiVoiceTaskItemSchema } from '../utils/schemas';
-import { buildGeminiHeaders, parseGeminiResponse } from '../utils/aiClient';
+import { buildAuthGeminiHeaders, normalizeGeminiModelId, parseGeminiResponse } from '../utils/aiClient';
 
 export const VoiceTaskInput: React.FC = () => {
     const [isListening, setIsListening] = useState(false);
@@ -62,27 +62,18 @@ export const VoiceTaskInput: React.FC = () => {
         showToast('در حال پردازش فرمان صوتی...', 'info');
 
         try {
-            const modelName = settings?.geminiModel || 'gemini-4-hydrogen';
-
-            const prompt = `
-            کاربر یک فرمان صوتی برای برنامه ریزی درسی داده است. متن: "${text}"
-            لطفا اطلاعات را استخراج کن و دقیقا یک آرایه JSON برگردان شامل آبجکت‌های زیر:
-            [
-              {
-                "subject": "نام درس (مثلا فیزیک, زیست, ریاضی)",
-                "topic": "مبحث یا فصل مشخص شده",
-                "details": "نوع فعالیت (مطالعه, تست, مرور)",
-                "dateOffset": 0, // 0 = امروز، 1 = فردا، 2 = پس‌فردا و ...
-                "estimatedMinutes": 45 // تخمین زمان به دقیقه در صورت ذکر شدن، وگرنه 60
-              }
-            ]
-            *فقط* خروجی JSON با کروشه [] بده و هیچ توضیحات دیگری ننویس.
-            `;
+            const modelName = normalizeGeminiModelId(settings?.geminiModel);
+            const headers = await buildAuthGeminiHeaders();
 
             const res = await fetch('/api/gemini/generate', {
                 method: 'POST',
-                headers: buildGeminiHeaders(),
-                body: JSON.stringify({ prompt, model: modelName }),
+                headers,
+                body: JSON.stringify({
+                    intent: 'voice_parse',
+                    prompt: text.trim(),
+                    model: modelName,
+                    responseMimeType: 'application/json',
+                }),
             });
             const data = await parseGeminiResponse(res);
 

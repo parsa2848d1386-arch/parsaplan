@@ -293,14 +293,67 @@ class LeaderboardApiService {
             const safeSummary: PublicProfileSummary = {
                 id: uid,
                 userName: (summary.userName || 'کاربر').trim().slice(0, 60),
-                xp: Math.max(0, Number(summary.xp || 0)),
-                level: Math.max(1, Number(summary.level || 1)),
+                xp: Math.min(5_000_000, Math.max(0, Number(summary.xp || 0))),
+                level: Math.min(100, Math.max(1, Number(summary.level || 1))),
                 progress: Math.min(100, Math.max(0, Number(summary.progress || 0))),
                 tasksCompleted: Math.max(0, Number(summary.tasksCompleted || 0)),
                 totalTasks: Math.max(0, Number(summary.totalTasks || 0)),
                 lastActive: Date.now(),
                 examAverage: Math.min(100, Math.max(0, Number(summary.examAverage || 0))),
             };
+
+            // Server-side anti-fraud validation gate when running in browser with active Firebase Auth.
+            // Hard-blocks explicit 401/403/422 rejections; falls back to strict Firestore rules on transient network/5xx errors.
+            if (typeof fetch === 'function' && typeof window !== 'undefined') {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 5000);
+                try {
+                    const { getAuth } = await import('firebase/auth');
+                    const { getApps } = await import('firebase/app');
+                    const activeUser = getApps().length > 0 ? getAuth().currentUser : null;
+                    const idToken = activeUser ? await activeUser.getIdToken().catch(() => '') : '';
+                    if (idToken) {
+                        const valResp = await fetch('/api/gamification/validate', {
+                            method: 'POST',
+                            signal: controller.signal,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: `Bearer ${idToken}`,
+                            },
+                            body: JSON.stringify({
+                                xp: safeSummary.xp,
+                                level: safeSummary.level,
+                                progress: safeSummary.progress,
+                                tasksCompleted: safeSummary.tasksCompleted,
+                                totalTasks: safeSummary.totalTasks,
+                                examAverage: safeSummary.examAverage,
+                            }),
+                        });
+                        if (valResp.status === 422 || valResp.status === 403 || valResp.status === 401) {
+                            const problem = (await valResp.json().catch(() => ({}))) as {
+                                detail?: string;
+                                error?: string;
+                                code?: string;
+                            };
+                            const err = new Error(
+                                problem.detail || problem.error || 'امتیاز ارسالی توسط سیستم ضدتقلب رد شد.'
+                            ) as Error & { code?: string };
+                            err.code = valResp.status === 401 ? 'unauthenticated' : 'permission-denied';
+                            throw err;
+                        }
+                    }
+                } catch (gateErr) {
+                    const gateCode =
+                        typeof gateErr === 'object' && gateErr !== null && 'code' in gateErr
+                            ? String((gateErr as { code?: string }).code)
+                            : '';
+                    if (gateCode === 'permission-denied' || gateCode === 'unauthenticated') {
+                        throw gateErr;
+                    }
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
 
             const trimmedTasks = tasks.slice(0, 30).map((t) => ({
                 id: t.id,

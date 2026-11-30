@@ -20,6 +20,16 @@ export function sanitizeMarkdownUrl(url: string): string {
     return '';
 }
 
+const SAFE_DATA_IMAGE_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+
+export function sanitizeMediaUrl(url?: string): string {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (trimmed.startsWith('blob:')) return trimmed;
+    if (SAFE_DATA_IMAGE_REGEX.test(trimmed)) return trimmed;
+    return '';
+}
+
 type MarkdownCodeProps = React.ComponentPropsWithoutRef<'code'> &
     ExtraProps & {
         inline?: boolean;
@@ -143,27 +153,30 @@ export const ChatMessage: React.FC<MessageProps> = ({
                         {/* Attachments */}
                         {message.attachments && message.attachments.length > 0 && (
                             <div className="flex flex-wrap gap-2 mb-3">
-                                {message.attachments.map((file, idx) => (
-                                    <div key={idx} className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)]">
-                                        {file.type === 'image' && file.url ? (
-                                            <img src={file.url} alt={file.name} className="max-w-[200px] max-h-[150px] object-cover" />
-                                        ) : file.type === 'video' && file.url ? (
-                                            <div className="relative max-w-[200px]">
-                                                <video src={file.url} className="max-w-full max-h-[150px] object-cover bg-black" />
-                                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                                                    <PlayCircle className="text-white" />
+                                {message.attachments.map((file, idx) => {
+                                    const safeMedia = sanitizeMediaUrl(file.url);
+                                    return (
+                                        <div key={idx} className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+                                            {file.type === 'image' && safeMedia ? (
+                                                <img src={safeMedia} alt={file.name} className="max-w-[200px] max-h-[150px] object-cover" />
+                                            ) : file.type === 'video' && safeMedia ? (
+                                                <div className="relative max-w-[200px]">
+                                                    <video src={safeMedia} className="max-w-full max-h-[150px] object-cover bg-black" />
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                        <PlayCircle className="text-white" />
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-2 p-2.5 bg-surface-container-low text-on-surface min-w-[140px]">
-                                                {file.type === 'image' ? <ImageIcon size={17} /> : <FileText size={17} />}
-                                                <span className="text-xs truncate max-w-[130px]" title={file.name}>
-                                                    {file.name}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
+                                            ) : (
+                                                <div className="flex items-center gap-2 p-2.5 bg-surface-container-low text-on-surface min-w-[140px]">
+                                                    {file.type === 'image' ? <ImageIcon size={17} /> : <FileText size={17} />}
+                                                    <span className="text-xs truncate max-w-[130px]" title={file.name}>
+                                                        {file.name}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
 
@@ -238,16 +251,21 @@ export const ChatMessage: React.FC<MessageProps> = ({
                             </button>
                         )}
 
-                        {/* Timestamp */}
+                        {/* Timestamp + EU AI Act Art. 50 Transparency Notice */}
                         <div
-                            className={`text-[11px] mt-1.5 flex justify-end font-mono tabular-nums ${
-                                isUser ? 'text-on-primary/75' : 'text-[var(--text-secondary)]'
+                            className={`text-[11px] mt-1.5 flex items-center gap-2 ${
+                                isUser ? 'justify-end text-on-primary/75' : 'justify-between text-[var(--text-secondary)]'
                             }`}
                         >
-                            {new Date(message.timestamp).toLocaleTimeString('fa-IR', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                            })}
+                            {!isUser && !message.isError && (
+                                <span className="text-[10px] opacity-75">تولیدشده با هوش مصنوعی</span>
+                            )}
+                            <span className="font-mono tabular-nums">
+                                {new Date(message.timestamp).toLocaleTimeString('fa-IR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                })}
+                            </span>
                         </div>
                     </div>
 

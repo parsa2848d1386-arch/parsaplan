@@ -6,6 +6,39 @@ import { z } from 'zod';
 
 export const identifierRegex = /^([^\s@]+@[^\s@]+\.[^\s@]+|[a-zA-Z0-9_]{3,})$/;
 
+const COMMON_BREACHED_PASSWORDS = new Set([
+    '123456789012',
+    'password1234',
+    'qwertyuiop12',
+    'parsaplan123',
+    '1234567890ab',
+    '000000000000',
+    '111111111111',
+    'abcdefghijkl',
+    'iloveyou1234',
+    'admin1234567',
+]);
+
+/**
+ * Canonicalizes email/username identifiers (Unicode NFC + Gmail dot/+tag normalization)
+ * to prevent alias-based account farming (Domain 5 / Anti-Fraud).
+ */
+export function normalizeEmailCanonical(identifier: string): string {
+    const cleaned = identifier.normalize('NFC').trim().toLowerCase();
+    if (!cleaned.includes('@')) {
+        return `${cleaned}@parsaplan.user`;
+    }
+    const [rawLocal, rawDomain] = cleaned.split('@');
+    if (!rawLocal || !rawDomain) return cleaned;
+    const domain = rawDomain === 'googlemail.com' ? 'gmail.com' : rawDomain;
+    if (domain === 'gmail.com') {
+        const withoutPlus = rawLocal.split('+')[0] || rawLocal;
+        const withoutDots = withoutPlus.replace(/\./g, '');
+        return `${withoutDots}@gmail.com`;
+    }
+    return `${rawLocal}@${domain}`;
+}
+
 export const loginSchema = z.object({
     username: z
         .string({ error: 'نام کاربری یا ایمیل الزامی است' })
@@ -14,9 +47,11 @@ export const loginSchema = z.object({
         .regex(identifierRegex, { error: 'ایمیل معتبر یا نام کاربری انگلیسی وارد کنید' }),
     password: z
         .string({ error: 'رمز عبور الزامی است' })
-        .min(6, { error: 'رمز عبور باید حداقل ۶ کاراکتر باشد' }),
+        .min(6, { error: 'رمز عبور باید حداقل ۶ کاراکتر باشد' })
+        .max(128, { error: 'رمز عبور نباید بیشتر از ۱۲۸ کاراکتر باشد' }),
 });
 
+// NIST SP 800-63B-4: 12-128 characters, breached blocklist, zero artificial complexity rules
 export const registerSchema = z.object({
     username: z
         .string({ error: 'نام کاربری یا ایمیل الزامی است' })
@@ -30,7 +65,11 @@ export const registerSchema = z.object({
         .max(80, { error: 'نام نمایشی نباید بیشتر از ۸۰ کاراکتر باشد' }),
     password: z
         .string({ error: 'رمز عبور الزامی است' })
-        .min(6, { error: 'رمز عبور باید حداقل ۶ کاراکتر باشد' }),
+        .min(12, { error: 'رمز عبور جدید باید حداقل ۱۲ کاراکتر باشد (استاندارد NIST)' })
+        .max(128, { error: 'رمز عبور نباید بیشتر از ۱۲۸ کاراکتر باشد' })
+        .refine((val) => !COMMON_BREACHED_PASSWORDS.has(val.trim().toLowerCase()), {
+            error: 'این رمز عبور در فهرست رمزهای لو رفته است؛ عبارت امن‌تری انتخاب کنید',
+        }),
 });
 
 export const resetSchema = z.object({
@@ -163,7 +202,9 @@ export const backupImportSchema = z.object({
     flashcards: z.array(z.record(z.string(), z.unknown())).max(10_000).optional(),
     notebookPages: z.array(z.record(z.string(), z.unknown())).max(2_000).optional(),
     stylusStrokes: z.array(z.record(z.string(), z.unknown())).max(5_000).optional(),
+    routine: z.array(z.string().max(120)).max(500).optional(),
     routineTemplate: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+    notes: z.record(z.string(), z.string().max(20_000)).optional(),
     studyHoursLog: z.record(z.string(), z.number()).optional(),
     perfectDates: z.record(z.string(), z.boolean()).optional(),
     schemaVersion: z.number().int().optional(),
