@@ -1,4 +1,4 @@
-import type { BlobatarConfig, BlobatarExpression, BlobatarShape } from '../types';
+import type { BlobatarAnimationStyle, BlobatarConfig, BlobatarExpression, BlobatarShape } from '../types';
 
 export const BLOBATAR_SHAPES: readonly BlobatarShape[] = [
     'boxy',
@@ -33,6 +33,21 @@ export const BLOBATAR_EXPRESSION_LABELS: Record<BlobatarExpression, string> = {
     thinking: 'در حال پردازش',
     smug: 'بااعتمادبه‌نفس',
     energetic: 'هیجان‌زده',
+    celebrating: 'جشن و پیروزی',
+    sleepy: 'خواب‌آلود و ریکاوری',
+    fire: 'آتشین و رقابت‌جو',
+    genius: 'حالت نابغه',
+    zen: 'آرامش ذن',
+    determined: 'مصمم و شکست‌ناپذیر',
+};
+
+export const BLOBATAR_ANIMATION_LABELS: Record<BlobatarAnimationStyle, string> = {
+    auto: 'هوشمند (بر اساس حالت)',
+    float: 'شناور نرم',
+    bounce: 'پرش پرانرژی',
+    pulse: 'تپش تمرکز',
+    wiggle: 'تکان بازیگوش',
+    none: 'ثابت (بدون حرکت)',
 };
 
 const HUE_PRESETS = [238, 195, 160, 275, 330, 28, 44, 142, 210, 352] as const;
@@ -201,6 +216,54 @@ export interface GamifiedBotRank {
     title: string;
     badgeBg: string;
     tier: 'starter' | 'explorer' | 'knight' | 'legend';
+}
+
+export type BlobatarAccessory = 'glasses' | 'sparkles' | 'flame' | 'halo' | 'crown';
+
+export interface BlobatarEvolution {
+    accessories: BlobatarAccessory[];
+    nextHint: string | null;
+    unlockedCount: number;
+    totalCount: number;
+}
+
+export function getBlobatarEvolution(params: {
+    level?: number;
+    streak?: number;
+    totalStudyMinutes?: number;
+    completedTasksCount?: number;
+}): BlobatarEvolution {
+    const level = params.level ?? 1;
+    const streak = params.streak ?? 0;
+    const studyHours = (params.totalStudyMinutes ?? 0) / 60;
+    const tasksDone = params.completedTasksCount ?? 0;
+
+    const accessories: BlobatarAccessory[] = [];
+    if (tasksDone >= 1 || level >= 2) accessories.push('glasses');
+    if (studyHours >= 2 || tasksDone >= 3) accessories.push('sparkles');
+    if (streak >= 3 || studyHours >= 5) accessories.push('flame');
+    if (studyHours >= 10 || tasksDone >= 15 || level >= 5) accessories.push('halo');
+    if (studyHours >= 25 || tasksDone >= 40 || level >= 10) accessories.push('crown');
+
+    let nextHint: string | null = null;
+    if (!accessories.includes('glasses')) {
+        nextHint = '۱ تسک تکمیل کنید تا «عینک نبوغ» باز شود';
+    } else if (!accessories.includes('sparkles')) {
+        nextHint = '۲ ساعت مطالعه یا ۳ تسک تکمیل‌شده تا «درخشش تلاش»';
+    } else if (!accessories.includes('flame')) {
+        nextHint = '۳ روز زنجیره یا ۵ ساعت مطالعه تا «هاله آتشین»';
+    } else if (!accessories.includes('halo')) {
+        nextHint = '۱۰ ساعت مطالعه یا ۱۵ تسک تا «هاله نورانی استاد»';
+    } else if (!accessories.includes('crown')) {
+        nextHint = '۲۵ ساعت مطالعه یا ۴۰ تسک تا «تاج طلایی اسطوره»';
+    }
+
+    return {
+        accessories,
+        nextHint,
+        unlockedCount: accessories.length,
+        totalCount: 5,
+    };
 }
 
 export function getGamifiedBotRank(level: number, streak = 0): GamifiedBotRank {

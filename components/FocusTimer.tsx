@@ -13,6 +13,7 @@ import {
 } from '../utils/optimisticMutation';
 import { FOLLOW_THROUGH_VARIANTS, SPRING_SNAPPY } from '../utils/motionPresets';
 import { PeakEndCheckmark } from './ui/MotionPrimitives';
+import { BlobatarBot } from './ui/BlobatarBot';
 import { InSessionScratchpadDrawer } from './focus/InSessionScratchpadDrawer';
 import {
     X,
@@ -160,6 +161,35 @@ const FocusClockFace = React.memo<{
         isGracePeriodActive,
         graceRemainingSeconds,
     } = useFocusTick();
+    const {
+        userName,
+        user,
+        settings,
+        level = 1,
+        streakStats,
+        tasks,
+        sessions,
+        studyMinutesByDate,
+    } = useStore();
+
+    const botSeed =
+        settings?.blobatar?.seed?.trim() ||
+        userName ||
+        user?.displayName ||
+        user?.email?.split('@')[0] ||
+        'Parsashz';
+
+    const completedTasksCount = useMemo(
+        () => (tasks || []).filter((t) => t.isCompleted).length,
+        [tasks]
+    );
+    const totalStudyMinutes = useMemo(() => {
+        const byDate = Object.values(studyMinutesByDate || {}).reduce((acc, v) => acc + (v || 0), 0);
+        const bySessions = Math.round(
+            (sessions || []).reduce((acc, s) => acc + (s.durationSeconds || 0), 0) / 60
+        );
+        return Math.max(byDate, bySessions);
+    }, [studyMinutesByDate, sessions]);
 
     const progressPercent = useMemo(() => {
         if (mode === 'stopwatch') {
@@ -182,8 +212,29 @@ const FocusClockFace = React.memo<{
                 </div>
             )}
 
-            <div className="flex flex-col items-center gap-2">
-                <FocusFlower progress={progressPercent} status={status} />
+            <div className="flex flex-col items-center gap-3">
+                <div className="relative flex items-center justify-center p-3">
+                    <BlobatarBot
+                        seed={botSeed}
+                        config={settings?.blobatar}
+                        size="2xl"
+                        level={level}
+                        streak={streakStats?.currentStreak ?? 0}
+                        totalStudyMinutes={totalStudyMinutes}
+                        completedTasksCount={completedTasksCount}
+                        isFocusRunning={status === 'running'}
+                        isThinking={status === 'paused'}
+                        isCelebrating={status === 'completed'}
+                        interactiveGaze
+                        showLevelBadge
+                        showAura
+                    />
+                    {status === 'running' && (
+                        <span className="absolute -top-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold tabular-nums">
+                            {formatToPersianDigits(Math.round(progressPercent))}٪
+                        </span>
+                    )}
+                </div>
                 <div className="flex flex-col items-center">
                     <span className="text-4xl sm:text-5xl font-semibold text-white font-mono tabular-nums" dir="ltr">
                         {formatClockTime(displaySeconds)}

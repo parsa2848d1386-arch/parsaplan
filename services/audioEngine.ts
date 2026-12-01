@@ -8,7 +8,9 @@ import { AmbientSoundType } from '../types';
 class FocusAudioEngine {
     private ctx: AudioContext | null = null;
     private sourceNode: AudioBufferSourceNode | null = null;
+    private secondarySourceNode: AudioBufferSourceNode | null = null;
     private gainNode: GainNode | null = null;
+    private filterNode: BiquadFilterNode | null = null;
     private lfoNode: OscillatorNode | null = null;
     private oscLeft: OscillatorNode | null = null;
     private oscRight: OscillatorNode | null = null;
@@ -34,6 +36,15 @@ class FocusAudioEngine {
             try { this.sourceNode.stop(); } catch {}
             this.sourceNode.disconnect();
             this.sourceNode = null;
+        }
+        if (this.secondarySourceNode) {
+            try { this.secondarySourceNode.stop(); } catch {}
+            this.secondarySourceNode.disconnect();
+            this.secondarySourceNode = null;
+        }
+        if (this.filterNode) {
+            this.filterNode.disconnect();
+            this.filterNode = null;
         }
         if (this.lfoNode) {
             try { this.lfoNode.stop(); } catch {}
@@ -68,58 +79,26 @@ class FocusAudioEngine {
     setVolume(value: number) {
         if (this.gainNode && this.ctx) {
             const clamped = Math.max(0, Math.min(1, value));
-            this.gainNode.gain.setValueAtTime(
-                this.currentType === 'binaural' ? clamped * 0.25 : clamped,
-                this.ctx.currentTime
+            this.gainNode.gain.setTargetAtTime(
+                this.currentType === 'binaural' ? clamped * 0.45 : clamped,
+                this.ctx.currentTime,
+                0.05
             );
         }
     }
 
-    playNoise(type: AmbientSoundType, volume: number) {
-        this.stop();
-        if (type === 'none') return;
-
-        this.init();
-        if (!this.ctx) return;
-        this.currentType = type;
-
-        this.gainNode = this.ctx.createGain();
-        const clampedVol = Math.max(0, Math.min(1, volume));
-        this.gainNode.gain.setValueAtTime(
-            type === 'binaural' ? clampedVol * 0.25 : clampedVol,
-            this.ctx.currentTime
-        );
-        this.gainNode.connect(this.ctx.destination);
-
-        if (type === 'binaural') {
-            this.mergerNode = this.ctx.createChannelMerger(2);
-            this.oscLeft = this.ctx.createOscillator();
-            this.oscRight = this.ctx.createOscillator();
-
-            this.oscLeft.type = 'sine';
-            this.oscRight.type = 'sine';
-            this.oscLeft.frequency.setValueAtTime(200, this.ctx.currentTime);
-            this.oscRight.frequency.setValueAtTime(214, this.ctx.currentTime); // 14Hz Beta focus beat
-
-            this.oscLeft.connect(this.mergerNode, 0, 0);
-            this.oscRight.connect(this.mergerNode, 0, 1);
-            this.mergerNode.connect(this.gainNode);
-
-            this.oscLeft.start();
-            this.oscRight.start();
-            return;
-        }
-
-        const sampleRate = this.ctx.sampleRate;
-        const bufferSize = 2 * sampleRate;
-        const buffer = this.ctx.createBuffer(1, bufferSize, sampleRate);
+    private createNoiseBuffer(kind: 'white' | 'pink' | 'brown', seconds = 6): AudioBuffer {
+        const ctx = this.ctx!;
+        const sampleRate = ctx.sampleRate;
+        const bufferSize = seconds * sampleRate;
+        const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
         const data = buffer.getChannelData(0);
 
-        if (type === 'white') {
+        if (kind === 'white') {
             for (let i = 0; i < bufferSize; i++) {
-                data[i] = Math.random() * 2 - 1;
+                data[i] = (Math.random() * 2 - 1) * 0.45;
             }
-        } else if (type === 'pink') {
+        } else if (kind === 'pink') {
             let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
             for (let i = 0; i < bufferSize; i++) {
                 const white = Math.random() * 2 - 1;
@@ -133,55 +112,170 @@ class FocusAudioEngine {
                 b6 = white * 0.115926;
             }
         } else {
-            // brown, ocean, rain, fireplace
             let lastOut = 0.0;
             for (let i = 0; i < bufferSize; i++) {
                 const white = Math.random() * 2 - 1;
                 data[i] = (lastOut + 0.02 * white) / 1.02;
                 lastOut = data[i];
-                data[i] *= 3.5;
+                data[i] *= 3.2;
             }
         }
 
+        // Smooth 50ms crossfade at loop boundaries to eliminate loop clicks
+        const fadeSamples = Math.min(Math.floor(sampleRate * 0.05), Math.floor(bufferSize / 10));
+        for (let i = 0; i < fadeSamples; i++) {
+            const t = i / fadeSamples;
+            const endIdx = bufferSize - fadeSamples + i;
+            data[i] = data[i] * t + data[endIdx] * (1 - t);
+        }
+
+        return buffer;
+    }
+
+    playNoise(type: AmbientSoundType, volume: number) {
+        this.stop();
+        if (type === 'none') return;
+
+        this.init();
+        if (!this.ctx) return;
+        this.currentType = type;
+
+        this.gainNode = this.ctx.createGain();
+        const clampedVol = Math.max(0, Math.min(1, volume));
+        this.gainNode.gain.setValueAtTime(
+            type === 'binaural' ? clampedVol * 0.45 : clampedVol,
+            this.ctx.currentTime
+        );
+        this.gainNode.connect(this.ctx.destination);
+
+        if (type === 'binaural') {
+            // Soft 14Hz Beta binaural beats layered over a warm filtered pink-noise bed
+            this.mergerNode = this.ctx.createChannelMerger(2);
+            this.oscLeft = this.ctx.createOscillator();
+            this.oscRight = this.ctx.createOscillator();
+            const toneGain = this.ctx.createGain();
+            toneGain.gain.setValueAtTime(0.16, this.ctx.currentTime);
+
+            this.oscLeft.type = 'sine';
+            this.oscRight.type = 'sine';
+            this.oscLeft.frequency.setValueAtTime(200, this.ctx.currentTime);
+            this.oscRight.frequency.setValueAtTime(214, this.ctx.currentTime);
+
+            this.oscLeft.connect(this.mergerNode, 0, 0);
+            this.oscRight.connect(this.mergerNode, 0, 1);
+            this.mergerNode.connect(toneGain);
+            toneGain.connect(this.gainNode);
+
+            this.oscLeft.start();
+            this.oscRight.start();
+
+            const bedFilter = this.ctx.createBiquadFilter();
+            bedFilter.type = 'lowpass';
+            bedFilter.frequency.setValueAtTime(420, this.ctx.currentTime);
+            const bedGain = this.ctx.createGain();
+            bedGain.gain.setValueAtTime(0.45, this.ctx.currentTime);
+
+            this.secondarySourceNode = this.ctx.createBufferSource();
+            this.secondarySourceNode.buffer = this.createNoiseBuffer('pink', 6);
+            this.secondarySourceNode.loop = true;
+            this.secondarySourceNode.connect(bedFilter);
+            bedFilter.connect(bedGain);
+            bedGain.connect(this.gainNode);
+            this.secondarySourceNode.start();
+            return;
+        }
+
+        const bufferKind: 'white' | 'pink' | 'brown' =
+            type === 'white' ? 'white' : type === 'pink' || type === 'rain' ? 'pink' : 'brown';
+
         this.sourceNode = this.ctx.createBufferSource();
-        this.sourceNode.buffer = buffer;
+        this.sourceNode.buffer = this.createNoiseBuffer(bufferKind, 6);
         this.sourceNode.loop = true;
 
-        if (type === 'ocean' || type === 'rain') {
+        if (type === 'white') {
+            // Smooth air-flow white noise (cuts harsh sibilance above 4.8kHz)
+            this.filterNode = this.ctx.createBiquadFilter();
+            this.filterNode.type = 'lowpass';
+            this.filterNode.frequency.setValueAtTime(4800, this.ctx.currentTime);
+            this.sourceNode.connect(this.filterNode);
+            this.filterNode.connect(this.gainNode);
+        } else if (type === 'ocean') {
+            // Sweeping lowpass filter + amplitude LFO for natural rolling surf
+            this.filterNode = this.ctx.createBiquadFilter();
+            this.filterNode.type = 'lowpass';
+            this.filterNode.frequency.setValueAtTime(420, this.ctx.currentTime);
+            this.filterNode.Q.setValueAtTime(0.7, this.ctx.currentTime);
+
             const waveGain = this.ctx.createGain();
-            waveGain.gain.setValueAtTime(type === 'rain' ? 0.65 : 0.4, this.ctx.currentTime);
+            waveGain.gain.setValueAtTime(0.55, this.ctx.currentTime);
 
             this.lfoNode = this.ctx.createOscillator();
             this.lfoNode.type = 'sine';
-            this.lfoNode.frequency.setValueAtTime(type === 'rain' ? 0.22 : 0.08, this.ctx.currentTime);
+            this.lfoNode.frequency.setValueAtTime(0.09, this.ctx.currentTime);
 
-            const lfoGain = this.ctx.createGain();
-            lfoGain.gain.setValueAtTime(type === 'rain' ? 0.15 : 0.3, this.ctx.currentTime);
+            const filterLfoGain = this.ctx.createGain();
+            filterLfoGain.gain.setValueAtTime(260, this.ctx.currentTime);
+            const ampLfoGain = this.ctx.createGain();
+            ampLfoGain.gain.setValueAtTime(0.28, this.ctx.currentTime);
 
-            this.lfoNode.connect(lfoGain);
-            lfoGain.connect(waveGain.gain);
+            this.lfoNode.connect(filterLfoGain);
+            filterLfoGain.connect(this.filterNode.frequency);
+            this.lfoNode.connect(ampLfoGain);
+            ampLfoGain.connect(waveGain.gain);
 
-            this.sourceNode.connect(waveGain);
+            this.sourceNode.connect(this.filterNode);
+            this.filterNode.connect(waveGain);
             waveGain.connect(this.gainNode);
             this.lfoNode.start();
+        } else if (type === 'rain') {
+            // Warm steady rainfall bed (bandpass pink noise + soft low-end warmth)
+            this.filterNode = this.ctx.createBiquadFilter();
+            this.filterNode.type = 'lowpass';
+            this.filterNode.frequency.setValueAtTime(3200, this.ctx.currentTime);
 
-            if (type === 'rain') {
-                this.crackleInterval = setInterval(() => {
-                    if (Math.random() > 0.35) {
-                        this.playPopSound(0.004, 0.018, 2200, 0.03);
-                    }
-                }, 70);
-            }
+            const rainHighpass = this.ctx.createBiquadFilter();
+            rainHighpass.type = 'highpass';
+            rainHighpass.frequency.setValueAtTime(220, this.ctx.currentTime);
+
+            const rainGain = this.ctx.createGain();
+            rainGain.gain.setValueAtTime(0.75, this.ctx.currentTime);
+
+            this.lfoNode = this.ctx.createOscillator();
+            this.lfoNode.type = 'sine';
+            this.lfoNode.frequency.setValueAtTime(0.14, this.ctx.currentTime);
+            const lfoGain = this.ctx.createGain();
+            lfoGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+            this.lfoNode.connect(lfoGain);
+            lfoGain.connect(rainGain.gain);
+            this.lfoNode.start();
+
+            this.sourceNode.connect(rainHighpass);
+            rainHighpass.connect(this.filterNode);
+            this.filterNode.connect(rainGain);
+            rainGain.connect(this.gainNode);
+
+            // Subtle natural noise-burst raindrops (no robotic oscillator beeps)
+            this.crackleInterval = setInterval(() => {
+                if (Math.random() > 0.45) {
+                    this.playNoiseBurst(1600 + Math.random() * 1800, 0.015, 0.045);
+                }
+            }, 95);
         } else if (type === 'fireplace') {
-            this.sourceNode.connect(this.gainNode);
+            // Deep warm hearth rumble + organic filtered-noise wood crackles
+            this.filterNode = this.ctx.createBiquadFilter();
+            this.filterNode.type = 'lowpass';
+            this.filterNode.frequency.setValueAtTime(380, this.ctx.currentTime);
+            this.sourceNode.connect(this.filterNode);
+            this.filterNode.connect(this.gainNode);
+
             this.crackleInterval = setInterval(() => {
                 const rand = Math.random();
-                if (rand > 0.88) {
-                    this.playPopSound(0.003, 0.015, 1100, 0.16);
-                } else if (rand > 0.55) {
-                    this.playPopSound(0.001, 0.006, 2800, 0.05);
+                if (rand > 0.84) {
+                    this.playNoiseBurst(900 + Math.random() * 600, 0.022, 0.14);
+                } else if (rand > 0.5) {
+                    this.playNoiseBurst(2200 + Math.random() * 1200, 0.009, 0.06);
                 }
-            }, 100);
+            }, 115);
         } else {
             this.sourceNode.connect(this.gainNode);
         }
@@ -189,20 +283,32 @@ class FocusAudioEngine {
         this.sourceNode.start();
     }
 
-    private playPopSound(attack: number, decay: number, freq: number, popVol: number) {
+    private playNoiseBurst(centerFreq: number, duration: number, burstVol: number) {
         if (!this.ctx || this.ctx.state === 'suspended') return;
         try {
-            const osc = this.ctx.createOscillator();
+            const sampleRate = this.ctx.sampleRate;
+            const length = Math.max(64, Math.floor(sampleRate * duration));
+            const buffer = this.ctx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+                const env = Math.exp((-4 * i) / length);
+                data[i] = (Math.random() * 2 - 1) * env;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(centerFreq, this.ctx.currentTime);
+            bp.Q.setValueAtTime(2.4, this.ctx.currentTime);
+
             const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq + (Math.random() * 500 - 250), this.ctx.currentTime);
-            gain.gain.setValueAtTime(0, this.ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(popVol * (this.gainNode?.gain.value || 0.5), this.ctx.currentTime + attack);
-            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + attack + decay);
-            osc.connect(gain);
+            gain.gain.setValueAtTime(burstVol * (this.gainNode?.gain.value ?? 0.5), this.ctx.currentTime);
+
+            src.connect(bp);
+            bp.connect(gain);
             gain.connect(this.ctx.destination);
-            osc.start();
-            osc.stop(this.ctx.currentTime + attack + decay + 0.04);
+            src.start();
         } catch {}
     }
 

@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { ThemePreference, resolveThemeDarkMode } from '../utils/designSystemHelpers';
 
-export type ThemePaletteType = 'indigo' | 'forest' | 'rosegold';
+export type ThemePaletteType = 'indigo' | 'teal' | 'forest' | 'amber' | 'rosegold' | 'cosmic';
+export type ThemeVibeType = 'calm' | 'vibrant';
 export type { ThemePreference };
 
 interface ThemeContextType {
@@ -17,6 +18,8 @@ interface ThemeContextType {
     toggleShowQuotes: () => void;
     themePalette: ThemePaletteType;
     setThemePalette: (value: ThemePaletteType) => void;
+    themeVibe: ThemeVibeType;
+    setThemeVibe: (value: ThemeVibeType) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -66,8 +69,22 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
     const [themePalette, setThemePaletteState] = useState<ThemePaletteType>(() => {
         const saved = localStorage.getItem('parsaplan_theme_palette') as ThemePaletteType | null;
-        if (saved === 'indigo' || saved === 'forest' || saved === 'rosegold') return saved;
+        if (
+            saved === 'indigo' ||
+            saved === 'teal' ||
+            saved === 'forest' ||
+            saved === 'amber' ||
+            saved === 'rosegold' ||
+            saved === 'cosmic'
+        ) {
+            return saved;
+        }
         return 'indigo';
+    });
+
+    const [themeVibe, setThemeVibeState] = useState<ThemeVibeType>(() => {
+        const saved = localStorage.getItem('parsaplan_theme_vibe') as ThemeVibeType | null;
+        return saved === 'vibrant' ? 'vibrant' : 'calm';
     });
 
     const setThemePreference = useCallback((pref: ThemePreference) => {
@@ -117,6 +134,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setThemePaletteState(value);
     }, []);
 
+    const setThemeVibe = useCallback((value: ThemeVibeType) => {
+        localStorage.setItem('parsaplan_theme_vibe', value);
+        setThemeVibeState(value);
+    }, []);
+
     // Apply dark mode class, native color-scheme, <meta name="color-scheme">, and status bar tint
     useEffect(() => {
         const root = document.documentElement;
@@ -151,12 +173,21 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return () => window.removeEventListener('storage', handleStorage);
     }, []);
 
-    // Apply theme palette class to html tag
+    // Apply theme palette and vibe classes to html tag
     useEffect(() => {
         const root = document.documentElement;
-        root.classList.remove('theme-indigo', 'theme-forest', 'theme-rosegold');
-        root.classList.add(`theme-${themePalette}`);
-    }, [themePalette]);
+        root.classList.remove(
+            'theme-indigo',
+            'theme-teal',
+            'theme-forest',
+            'theme-amber',
+            'theme-rosegold',
+            'theme-cosmic',
+            'theme-vibe-calm',
+            'theme-vibe-vibrant'
+        );
+        root.classList.add(`theme-${themePalette}`, `theme-vibe-${themeVibe}`);
+    }, [themePalette, themeVibe]);
 
     const contextValue = useMemo<ThemeContextType>(
         () => ({
@@ -172,6 +203,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             toggleShowQuotes,
             themePalette,
             setThemePalette,
+            themeVibe,
+            setThemeVibe,
         }),
         [
             darkMode,
@@ -186,6 +219,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             toggleShowQuotes,
             themePalette,
             setThemePalette,
+            themeVibe,
+            setThemeVibe,
         ]
     );
 

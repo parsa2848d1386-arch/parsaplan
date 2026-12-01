@@ -649,37 +649,105 @@ export const Leaderboard = () => {
         myLeagueRank ? ` · رتبه #${formatToPersianDigits(myLeagueRank)}` : ''
     }`;
 
+    const sectionTabsBlock = (
+        <HeroSegmentedTabs
+            layoutId="leaderboard-section-tabs"
+            ariaLabel="بخش‌های لیگ و اتاق مطالعه"
+            value={activeSection}
+            onChange={setActiveSection}
+            items={[
+                {
+                    id: 'rooms',
+                    label: 'اتاق‌های مطالعه',
+                    icon: Users,
+                    badge: activeRoomCode ? (
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" aria-hidden="true" />
+                    ) : undefined,
+                },
+                { id: 'ranking', label: 'رده‌بندی لیگ', icon: Trophy },
+            ]}
+        />
+    );
+
     return (
         <div className="flex flex-col w-full">
-            <CompactPageHero
-                title="لیگ و هم‌مطالعه"
-                subtitleBadge={
-                    <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-normal tabular-nums">
-                        {statusLine}
-                    </span>
-                }
-                bottomSlot={
-                    <HeroSegmentedTabs
-                        layoutId="leaderboard-section-tabs"
-                        ariaLabel="بخش‌های لیگ و اتاق مطالعه"
-                        value={activeSection}
-                        onChange={setActiveSection}
-                        items={[
-                            {
-                                id: 'rooms',
-                                label: 'اتاق‌های مطالعه',
-                                icon: Users,
-                                badge: activeRoomCode ? (
-                                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" aria-hidden="true" />
-                                ) : undefined,
-                            },
-                            { id: 'ranking', label: 'رده‌بندی لیگ', icon: Trophy },
-                        ]}
-                    />
-                }
-            />
+            <div className="lg:hidden">
+                <CompactPageHero
+                    title="لیگ و هم‌مطالعه"
+                    subtitleBadge={
+                        <span className="text-xs sm:text-sm text-[var(--text-secondary)] font-normal tabular-nums">
+                            {statusLine}
+                        </span>
+                    }
+                    bottomSlot={sectionTabsBlock}
+                />
+            </div>
 
-            <div className="p-3 xs:p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-4 sm:gap-5 w-full max-app-container mx-auto">
+            <div className="p-3 xs:p-4 sm:p-5 md:p-6 lg:p-8 w-full max-app-container mx-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-start">
+                    {/* ===== Right Column on Desktop: Navigation, My Rank & Quick Actions ===== */}
+                    <aside className="hidden lg:flex lg:col-span-4 lg:sticky lg:top-6 flex-col gap-4">
+                        <div className="bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-2xl p-4 flex flex-col gap-3.5">
+                            <div className="flex flex-col gap-0.5">
+                                <h1 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                                    لیگ و هم‌مطالعه
+                                </h1>
+                                <span className="text-xs text-[var(--text-secondary)] tabular-nums">
+                                    {statusLine}
+                                </span>
+                            </div>
+                            {sectionTabsBlock}
+                        </div>
+
+                        <div className="bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-2xl p-4 flex flex-col gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex flex-col min-w-0">
+                                    <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                                        {userName || 'کاربر'}
+                                    </span>
+                                    <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                                        سطح {formatToPersianDigits(level)} · {formatToPersianDigits(xp)} XP
+                                    </span>
+                                </div>
+                                {myLeagueRank && (
+                                    <span className="px-2.5 py-1 rounded-xl bg-primary/10 text-primary text-xs font-bold tabular-nums shrink-0">
+                                        رتبه #{formatToPersianDigits(myLeagueRank)}
+                                    </span>
+                                )}
+                            </div>
+
+                            {activeRoomCode && (
+                                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 flex items-center justify-between gap-2">
+                                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                        اتاق فعال: <bdi dir="ltr">{activeRoomCode}</bdi>
+                                    </span>
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={openCreateRoomModal}
+                                    className="min-h-[38px] px-3 rounded-xl bg-primary text-on-primary text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer"
+                                >
+                                    ساخت اتاق جدید
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        activeSection === 'rooms' ? loadPublicRooms(true) : loadLeaderboardPage(true)
+                                    }
+                                    className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
+                                >
+                                    به‌روزرسانی
+                                </button>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* ===== Left Column on Desktop: Rooms Workspace or League Ranking ===== */}
+                    <div className="lg:col-span-8 min-w-0 flex flex-col gap-4 sm:gap-5">
                 {activeSection === 'rooms' ? (
                     <LiveRoomWorkspace
                         activeRoomCode={activeRoomCode}
@@ -746,6 +814,8 @@ export const Leaderboard = () => {
                         onDismissDemo={dismissDemoMode}
                     />
                 )}
+                    </div>
+                </div>
             </div>
 
             {/* Unified ModalSheet: Create Study Room */}

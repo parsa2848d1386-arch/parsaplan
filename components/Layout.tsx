@@ -760,31 +760,6 @@ const Layout = () => {
                             >
                                 {profileBotAvatar}
                             </motion.button>
-
-                            <motion.button
-                                type="button"
-                                data-testid="mobile-brand-chip"
-                                onClick={() => {
-                                    if (location.pathname === '/') {
-                                        scrollCurrentViewToTop();
-                                    } else {
-                                        haptics.selection();
-                                        navigate('/');
-                                    }
-                                }}
-                                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-                                transition={SPRING_SNAPPY}
-                                aria-label="ایترپلان - صفحه اصلی"
-                                title="ایترپلان (IterPlan)"
-                                className="h-10 ps-1.5 pe-2.5 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-1.5 transition cursor-pointer shrink-0"
-                            >
-                                <span className="w-7 h-7 rounded-full bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-                                    <BrandLogo size={16} />
-                                </span>
-                                <span className="text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                                    ایترپلان
-                                </span>
-                            </motion.button>
                         </motion.div>
 
                         {/* Top-Right Profile Liquid Glass Bubble Portal — Morphed seamlessly out of Profile icon; Close X lands directly over the icon */}

@@ -184,7 +184,24 @@ export const blobatarConfigSchema = z.object({
         ])
         .optional(),
     hue: z.union([z.literal('auto'), z.number().min(0).max(360)]).optional(),
-    expression: z.enum(['auto', 'idle', 'happy', 'focused', 'thinking', 'smug', 'energetic']).optional(),
+    expression: z
+        .enum([
+            'auto',
+            'idle',
+            'happy',
+            'focused',
+            'thinking',
+            'smug',
+            'energetic',
+            'celebrating',
+            'sleepy',
+            'fire',
+            'genius',
+            'zen',
+            'determined',
+        ])
+        .optional(),
+    animation: z.enum(['auto', 'float', 'bounce', 'pulse', 'wiggle', 'none']).optional(),
 });
 
 export const backupImportSchema = z.object({

@@ -525,13 +525,28 @@ export type BlobatarShape =
     | 'sun'
     | 'triangle';
 
-export type BlobatarExpression = 'idle' | 'happy' | 'focused' | 'thinking' | 'smug' | 'energetic';
+export type BlobatarExpression =
+    | 'idle'
+    | 'happy'
+    | 'focused'
+    | 'thinking'
+    | 'smug'
+    | 'energetic'
+    | 'celebrating'
+    | 'sleepy'
+    | 'fire'
+    | 'genius'
+    | 'zen'
+    | 'determined';
+
+export type BlobatarAnimationStyle = 'auto' | 'float' | 'bounce' | 'pulse' | 'wiggle' | 'none';
 
 export interface BlobatarConfig {
     seed?: string;
     shape?: BlobatarShape | 'auto';
     hue?: number | 'auto';
     expression?: BlobatarExpression | 'auto';
+    animation?: BlobatarAnimationStyle;
 }
 
 export type GeminiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';

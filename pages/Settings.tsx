@@ -760,7 +760,7 @@ const Settings = () => {
         streakStats,
     } = useStore();
     const { saveStatus, isSyncing, syncQueueCount, deadLetterCount } = useStoreSyncStatus();
-    const { themePalette, setThemePalette, themePreference, setThemePreference } = useTheme();
+    const { themePalette, setThemePalette, themeVibe, setThemeVibe, themePreference, setThemePreference } = useTheme();
     const navigate = useNavigate();
 
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1176,18 +1176,65 @@ const Settings = () => {
                             </div>
                         </div>
 
+                        {/* Visual Vibe Mode (Calm vs Vibrant) */}
+                        <div className="p-3 bg-surface-container-low rounded-2xl border border-[var(--border-subtle)] space-y-2.5">
+                            <span className="text-xs font-bold text-on-surface flex items-center gap-2">
+                                <Sparkles size={16} className="text-primary" aria-hidden="true" />
+                                سبک بصری و حس‌وحال رنگ‌ها
+                            </span>
+                            <div role="group" aria-label="انتخاب سبک بصری" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {(
+                                    [
+                                        {
+                                            id: 'calm',
+                                            name: 'خلوت و مینیمال',
+                                            desc: 'ساده، شیک و گرافیتی بدون شلوغی (پیش‌فرض)',
+                                        },
+                                        {
+                                            id: 'vibrant',
+                                            name: 'رنگی و پرانرژی',
+                                            desc: 'کارت‌ها و گرادیانت‌های رنگی با ترکیب چند رنگ آیکون',
+                                        },
+                                    ] as const
+                                ).map((vibe) => (
+                                    <button
+                                        key={vibe.id}
+                                        type="button"
+                                        aria-pressed={themeVibe === vibe.id}
+                                        onClick={() => setThemeVibe(vibe.id)}
+                                        className={`p-3 squircle-sm border text-start transition-colors flex flex-col gap-1 cursor-pointer ${
+                                            themeVibe === vibe.id
+                                                ? 'bg-[var(--surface-elevated)] border-primary shadow-xs ring-1 ring-primary/30'
+                                                : 'bg-transparent border-[var(--border-subtle)] hover:bg-[var(--surface-elevated)]/60'
+                                        }`}
+                                    >
+                                        <span className="text-xs font-semibold text-on-surface flex items-center justify-between gap-2">
+                                            <span>{vibe.name}</span>
+                                            {themeVibe === vibe.id && <Check size={14} className="text-primary shrink-0" aria-hidden="true" />}
+                                        </span>
+                                        <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                                            {vibe.desc}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
                         {/* Theme Palette */}
                         <div className="p-3 bg-surface-container-low rounded-2xl border border-[var(--border-subtle)] space-y-2.5">
                             <span className="text-xs font-bold text-on-surface flex items-center gap-2">
                                 <Palette size={16} className="text-primary" aria-hidden="true" />
                                 پالت رنگی برنامه
                             </span>
-                            <div role="group" aria-label="انتخاب پالت رنگی" className="grid grid-cols-3 gap-2">
+                            <div role="group" aria-label="انتخاب پالت رنگی" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 {(
                                     [
-                                        { id: 'indigo', name: 'نیلی', swatch: 'bg-[#4f46e5]', recommended: true },
+                                        { id: 'indigo', name: 'نیلی (آبی)', swatch: 'bg-[#4f46e5]', recommended: true },
+                                        { id: 'teal', name: 'فیروزه‌ای', swatch: 'bg-[#0d9488]', recommended: false },
                                         { id: 'forest', name: 'جنگل آرام', swatch: 'bg-[#15803d]', recommended: false },
+                                        { id: 'amber', name: 'کهربایی', swatch: 'bg-[#d97706]', recommended: false },
                                         { id: 'rosegold', name: 'رز گلد', swatch: 'bg-[#be123c]', recommended: false },
+                                        { id: 'cosmic', name: 'بنفش کیهانی', swatch: 'bg-[#7c3aed]', recommended: false },
                                     ] as const
                                 ).map((theme) => (
                                     <button

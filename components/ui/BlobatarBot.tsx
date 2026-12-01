@@ -4,6 +4,7 @@ import type { BlobatarConfig } from '../../types';
 import {
     resolveBlobatarTraits,
     getBlobatarShapePath,
+    getBlobatarEvolution,
 } from '../../utils/blobatar';
 import { useAnimationVisibility } from '../../hooks/useAnimationLifecycle';
 
@@ -15,8 +16,11 @@ interface BlobatarBotProps {
     size?: BlobatarSize;
     level?: number;
     streak?: number;
+    totalStudyMinutes?: number;
+    completedTasksCount?: number;
     isFocusRunning?: boolean;
     isThinking?: boolean;
+    isCelebrating?: boolean;
     interactiveGaze?: boolean;
     showLevelBadge?: boolean;
     showAura?: boolean;
@@ -44,8 +48,11 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
         size = 'md',
         level = 1,
         streak = 0,
+        totalStudyMinutes = 0,
+        completedTasksCount = 0,
         isFocusRunning = false,
         isThinking = false,
+        isCelebrating = false,
         interactiveGaze = false,
         showLevelBadge = false,
         showAura = false,
@@ -68,6 +75,42 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                 }),
             [seed, config, level, streak, isFocusRunning, isThinking]
         );
+
+        const evolution = useMemo(
+            () =>
+                getBlobatarEvolution({
+                    level,
+                    streak,
+                    totalStudyMinutes,
+                    completedTasksCount,
+                }),
+            [level, streak, totalStudyMinutes, completedTasksCount]
+        );
+
+        const effectiveExpression = isCelebrating ? 'celebrating' : traits.expression;
+
+        const animStyle = config?.animation ?? 'auto';
+        const resolvedAnim =
+            animStyle === 'auto'
+                ? isCelebrating
+                    ? 'bounce'
+                    : isFocusRunning
+                      ? 'pulse'
+                      : effectiveExpression === 'sleepy'
+                        ? 'none'
+                        : 'float'
+                : animStyle;
+
+        const bodyAnimClass =
+            prefersReducedMotion || !isAnimVisible || resolvedAnim === 'none'
+                ? ''
+                : resolvedAnim === 'bounce'
+                  ? 'animate-bounce'
+                  : resolvedAnim === 'pulse'
+                    ? 'animate-pulse'
+                    : resolvedAnim === 'wiggle'
+                      ? 'blobatar-anim-wiggle'
+                      : 'blobatar-anim-float';
 
         const bodyPath = useMemo(() => getBlobatarShapePath(traits.shape), [traits.shape]);
 
@@ -118,17 +161,26 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                   : traits.eyeSize * 1.15;
 
         const mouthPath = (() => {
-            switch (traits.expression) {
+            switch (effectiveExpression) {
                 case 'happy':
-                    return `M ${50 - 7.5} ${ey + 11} Q 50 ${ey + 19.5} ${50 + 7.5} ${ey + 11}`;
+                case 'celebrating':
+                    return `M ${50 - 7.5} ${ey + 11} Q 50 ${ey + 20} ${50 + 7.5} ${ey + 11}`;
                 case 'energetic':
+                case 'fire':
                     return `M ${50 - 8} ${ey + 11} Q 50 ${ey + 21} ${50 + 8} ${ey + 11} Z`;
                 case 'smug':
                     return `M ${50 - 5.5} ${ey + 13} Q ${50 + 1} ${ey + 16.5} ${50 + 7.5} ${ey + 10.5}`;
                 case 'focused':
+                case 'determined':
                     return `M ${50 - 5.5} ${ey + 13} L ${50 + 5.5} ${ey + 13}`;
                 case 'thinking':
                     return `M ${50 - 4} ${ey + 13.5} Q 50 ${ey + 11} ${50 + 4.5} ${ey + 13}`;
+                case 'sleepy':
+                    return `M ${50 - 3} ${ey + 14} Q 50 ${ey + 16} ${50 + 3} ${ey + 14}`;
+                case 'zen':
+                    return `M ${50 - 5} ${ey + 12} Q 50 ${ey + 15.5} ${50 + 5} ${ey + 12}`;
+                case 'genius':
+                    return `M ${50 - 6} ${ey + 12} Q 50 ${ey + 17.5} ${50 + 6} ${ey + 12}`;
                 case 'idle':
                 default:
                     return `M ${50 - 5.5} ${ey + 12} Q 50 ${ey + 16.5} ${50 + 5.5} ${ey + 12}`;
@@ -160,7 +212,7 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
 
                 <svg
                     viewBox="0 0 100 100"
-                    className={`w-full h-full relative z-10 overflow-visible ${
+                    className={`w-full h-full relative z-10 overflow-visible ${bodyAnimClass} ${
                         !prefersReducedMotion && interactiveGaze ? 'transition-transform duration-300 hover:scale-105' : ''
                     }`}
                     aria-hidden="true"
@@ -172,8 +224,43 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                         </linearGradient>
                     </defs>
 
+                    {/* Evolution Halo / Flame Aura behind body */}
+                    {evolution.accessories.includes('halo') && (
+                        <ellipse
+                            cx="50"
+                            cy="9"
+                            rx="18"
+                            ry="4.2"
+                            fill="none"
+                            stroke="#fbbf24"
+                            strokeWidth="2.4"
+                            opacity="0.92"
+                        />
+                    )}
+                    {evolution.accessories.includes('crown') && (
+                        <path
+                            d="M 36 14 L 39 4 L 46 10 L 50 2 L 54 10 L 61 4 L 64 14 Z"
+                            fill="#fbbf24"
+                            stroke="#d97706"
+                            strokeWidth="1.4"
+                            strokeLinejoin="round"
+                        />
+                    )}
+                    {evolution.accessories.includes('flame') && (
+                        <g opacity="0.9">
+                            <path
+                                d="M 14 68 C 8 58, 12 46, 18 42 C 16 50, 20 56, 22 64 Z"
+                                fill="#f97316"
+                            />
+                            <path
+                                d="M 86 68 C 92 58, 88 46, 82 42 C 84 50, 80 56, 78 64 Z"
+                                fill="#f97316"
+                            />
+                        </g>
+                    )}
+
                     {/* Optional Gamified Rank Antenna / Crown Detail */}
-                    {traits.antennaType === 'orb' && (
+                    {!evolution.accessories.includes('crown') && traits.antennaType === 'orb' && (
                         <g>
                             <line
                                 x1="50"
@@ -226,7 +313,7 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                             transition: prefersReducedMotion ? undefined : 'transform 140ms ease-out',
                         }}
                     >
-                        {traits.expression === 'smug' ? (
+                        {effectiveExpression === 'smug' ? (
                             <>
                                 <line
                                     x1={lx - eyeRx}
@@ -249,7 +336,66 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                                 <circle cx={lx} cy={ey + 2.5} r={eyeRx * 0.72} fill={traits.featureColor} />
                                 <circle cx={rx} cy={ey + 2.5} r={eyeRx * 0.72} fill={traits.featureColor} />
                             </>
-                        ) : traits.expression === 'focused' ? (
+                        ) : effectiveExpression === 'zen' || effectiveExpression === 'celebrating' ? (
+                            <>
+                                <path
+                                    d={`M ${lx - eyeRx * 1.1} ${ey + 1} Q ${lx} ${ey - eyeRy * 1.4} ${lx + eyeRx * 1.1} ${ey + 1}`}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3.2"
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                                <path
+                                    d={`M ${rx - eyeRx * 1.1} ${ey + 1} Q ${rx} ${ey - eyeRy * 1.4} ${rx + eyeRx * 1.1} ${ey + 1}`}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3.2"
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                            </>
+                        ) : effectiveExpression === 'sleepy' ? (
+                            <>
+                                <path
+                                    d={`M ${lx - eyeRx * 1.1} ${ey} Q ${lx} ${ey + 3.5} ${lx + eyeRx * 1.1} ${ey}`}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3"
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                                <path
+                                    d={`M ${rx - eyeRx * 1.1} ${ey} Q ${rx} ${ey + 3.5} ${rx + eyeRx * 1.1} ${ey}`}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3"
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                            </>
+                        ) : effectiveExpression === 'fire' || effectiveExpression === 'determined' ? (
+                            <>
+                                <line
+                                    x1={lx - eyeRx * 1.2}
+                                    y1={ey - eyeRy - 2.5}
+                                    x2={lx + eyeRx * 1.1}
+                                    y2={ey - eyeRy + 1}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3"
+                                    strokeLinecap="round"
+                                />
+                                <line
+                                    x1={rx + eyeRx * 1.2}
+                                    y1={ey - eyeRy - 2.5}
+                                    x2={rx - eyeRx * 1.1}
+                                    y2={ey - eyeRy + 1}
+                                    stroke={traits.featureColor}
+                                    strokeWidth="3"
+                                    strokeLinecap="round"
+                                />
+                                <circle cx={lx} cy={ey + 0.5} r={eyeRx * 0.92} fill={traits.featureColor} />
+                                <circle cx={rx} cy={ey + 0.5} r={eyeRx * 0.92} fill={traits.featureColor} />
+                                <circle cx={lx - 1.2} cy={ey - 1} r="1.4" fill="#fbbf24" />
+                                <circle cx={rx - 1.2} cy={ey - 1} r="1.4" fill="#fbbf24" />
+                            </>
+                        ) : effectiveExpression === 'focused' ? (
                             <>
                                 <rect
                                     x={lx - eyeRx * 1.1}
@@ -321,6 +467,15 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                             </>
                         )}
 
+                        {/* Evolution Genius Glasses */}
+                        {(evolution.accessories.includes('glasses') || effectiveExpression === 'genius') && (
+                            <g stroke={traits.featureColor} strokeWidth="2.1" fill="none" opacity="0.9">
+                                <rect x={lx - eyeRx * 1.85} y={ey - eyeRy * 1.45} width={eyeRx * 3.7} height={eyeRy * 2.9} rx="3.5" />
+                                <rect x={rx - eyeRx * 1.85} y={ey - eyeRy * 1.45} width={eyeRx * 3.7} height={eyeRy * 2.9} rx="3.5" />
+                                <line x1={lx + eyeRx * 1.85} y1={ey} x2={rx - eyeRx * 1.85} y2={ey} />
+                            </g>
+                        )}
+
                         {/* Expressive Mouth */}
                         <path
                             d={mouthPath}
@@ -328,9 +483,17 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                             strokeWidth="3.2"
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            fill={traits.expression === 'energetic' ? traits.featureColor : 'none'}
+                            fill={effectiveExpression === 'energetic' || effectiveExpression === 'fire' ? traits.featureColor : 'none'}
                         />
                     </g>
+
+                    {/* Evolution Sparkles */}
+                    {(evolution.accessories.includes('sparkles') || effectiveExpression === 'celebrating') && (
+                        <g fill="#fbbf24">
+                            <path d="M 12 22 L 13.8 25.5 L 17.5 27 L 13.8 28.5 L 12 32 L 10.2 28.5 L 6.5 27 L 10.2 25.5 Z" />
+                            <path d="M 88 18 L 89.5 21 L 92.5 22.2 L 89.5 23.4 L 88 26.4 L 86.5 23.4 L 83.5 22.2 L 86.5 21 Z" />
+                        </g>
+                    )}
                 </svg>
 
                 {showLevelBadge && (

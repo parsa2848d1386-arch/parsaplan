@@ -322,6 +322,172 @@ export const Dashboard: React.FC = () => {
 
     const streakCount = streakStats?.currentStreak ?? 0;
 
+    const todaySummaryCards = (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            {/* Card 1: Deep Focus (Opens Timer, shows Active/Next Timeblock + Streak + Live Status CTA) */}
+            <motion.button
+                type="button"
+                onClick={() => {
+                    haptics.light();
+                    setIsTimerOpen(true);
+                }}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                className={`group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors ${
+                    isFocusRunning
+                        ? 'border-primary/45 ring-1 ring-primary/15'
+                        : 'border-[var(--border-subtle)]'
+                }`}
+            >
+                <div className="flex items-center justify-between gap-2 w-full min-w-0">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
+                        <Clock size={14} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
+                        <span className="whitespace-nowrap">تمرکز عمیق</span>
+                        {streakCount > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                                <span aria-hidden="true" className="text-[var(--border-strong)] mx-0.5">·</span>
+                                <Flame size={11} strokeWidth={1.75} aria-hidden="true" />
+                                {formatToPersianDigits(streakCount)} روز
+                            </span>
+                        )}
+                    </span>
+                    {isFocusRunning ? (
+                        <span
+                            aria-label="تایمر در حال اجرا"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-semibold shrink-0"
+                        >
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" aria-hidden="true" />
+                            <span>فعال</span>
+                        </span>
+                    ) : (
+                        <span
+                            aria-label={isFocusPaused ? 'ادامه تایمر' : 'شروع تایمر'}
+                            className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center group-hover:brightness-110 transition shrink-0 shadow-xs"
+                        >
+                            <Play size={12} fill="currentColor" className="ms-0.5" aria-hidden="true" />
+                        </span>
+                    )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2.5 w-full">
+                    <div className="flex flex-col min-w-0 flex-1">
+                        <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
+                            {formatToPersianDigits(studyHoursDecimal)}{' '}
+                            <span className="text-xs font-normal text-[var(--text-tertiary)]">
+                                / {formatToPersianDigits(focusTargetHours)} ساعت
+                            </span>
+                        </span>
+                        <span className="text-xs font-normal text-[var(--text-secondary)] whitespace-normal break-words leading-relaxed mt-1 tabular-nums">
+                            {isFocusRunning && focusCtx?.selectedSubject
+                                ? `در حال تمرکز: ${focusCtx.selectedSubject}`
+                                : activeBlock
+                                  ? `${formatToPersianDigits(activeBlock.timeRange)} · ${activeBlock.title}`
+                                  : focusProgressPct >= 100
+                                    ? 'هدف امروز کامل شد'
+                                    : studyMinsToday > 0
+                                      ? `${formatToPersianDigits(studyHoursToday)} ساعت و ${formatToPersianDigits(studyRemMinsToday)} دقیقه`
+                                      : streakCount > 0
+                                        ? `${formatToPersianDigits(streakCount)} روز تداوم فعال`
+                                        : 'آماده شروع جلسه'}
+                        </span>
+                    </div>
+
+                    {/* Crisp SVG Progress Ring */}
+                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
+                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                            <circle
+                                className="text-[var(--border-strong)] fill-none"
+                                cx="24" cy="24" r="19"
+                                stroke="currentColor"
+                                strokeWidth="3.5"
+                            />
+                            <motion.circle
+                                className="text-primary fill-none"
+                                cx="24" cy="24" r="19"
+                                stroke="currentColor"
+                                strokeDasharray="119.38"
+                                initial={prefersReducedMotion ? false : { strokeDashoffset: 119.38 }}
+                                animate={{ strokeDashoffset: 119.38 - (119.38 * (focusProgressPct / 100)) }}
+                                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                                strokeLinecap="round"
+                                strokeWidth="3.5"
+                            />
+                        </svg>
+                        <span className="absolute text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+                            {formatToPersianDigits(focusProgressPct)}٪
+                        </span>
+                    </div>
+                </div>
+            </motion.button>
+
+            {/* Card 2: Today's Tasks Progress (Shows remaining estimated workload + Overdue notice) */}
+            <motion.button
+                type="button"
+                onClick={() => {
+                    haptics.light();
+                    document.getElementById('today-tasks-hub')?.scrollIntoView({
+                        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                        block: 'start',
+                    });
+                }}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                className="group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+            >
+                <div className="flex items-center justify-between gap-2 w-full">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
+                        <CheckCircle2 size={14} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
+                        <span>پیشرفت تسک‌ها</span>
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--md-secondary)] tabular-nums shrink-0">
+                        {formatToPersianDigits(dailyPct)}٪
+                    </span>
+                </div>
+
+                <div className="flex flex-col gap-2 w-full">
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
+                            {formatToPersianDigits(completedDailyTasks)}{' '}
+                            <span className="text-xs font-normal text-[var(--text-tertiary)]">
+                                از {formatToPersianDigits(dailyTasks.length)}
+                            </span>
+                        </span>
+                        <span className="text-xs font-normal text-[var(--text-secondary)] whitespace-normal tabular-nums">
+                            {dailyTasks.length > completedDailyTasks
+                                ? `${formatToPersianDigits(dailyTasks.length - completedDailyTasks)} باقی‌مانده`
+                                : dailyTasks.length > 0
+                                  ? 'تکمیل شده'
+                                  : 'بدون تسک'}
+                        </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums flex-wrap">
+                        <span className="text-[var(--text-secondary)] whitespace-normal leading-relaxed">
+                            {remainingWorkloadLabel
+                                ? `برآورد باقی‌مانده: ${remainingWorkloadLabel}`
+                                : dailyTasks.length > 0
+                                  ? 'همه تسک‌های امروز انجام شد'
+                                  : 'تسک جدید اضافه کنید'}
+                        </span>
+                        {overdueTasks.length > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-rose-600 dark:text-rose-400 font-semibold shrink-0">
+                                <AlertCircle size={11} strokeWidth={1.75} aria-hidden="true" />
+                                {formatToPersianDigits(overdueTasks.length)} معوق
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="h-1.5 w-full rounded-full bg-[var(--border-subtle)] overflow-hidden">
+                        <motion.div
+                            initial={prefersReducedMotion ? false : { width: 0 }}
+                            animate={{ width: `${dailyPct}%` }}
+                            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                            className="h-full rounded-full bg-[var(--md-secondary)]"
+                        />
+                    </div>
+                </div>
+            </motion.button>
+        </div>
+    );
+
     return (
         <div className="flex flex-col w-full">
             {/* ===== 1. Calm Graphite Header + Primary KPIs ===== */}
@@ -330,7 +496,6 @@ export const Dashboard: React.FC = () => {
                 className="dashboard-hero-section relative -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-20 pb-5 sm:pb-6 px-4 sm:px-6 lg:px-8 bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)] text-[var(--text-primary)] rounded-b-[2rem] sm:rounded-b-[2.5rem] overflow-hidden shadow-xs"
             >
                 <div className="max-app-container w-full mx-auto flex flex-col gap-3.5 sm:gap-4">
-                    {/* Title Row & New Task CTA (Desktop + Mobile unified below floating capsules) */}
                     <div className="flex items-center justify-between gap-3">
                         <div className="hidden md:flex items-baseline gap-3 min-w-0">
                             <h1 className="text-2xl font-semibold text-[var(--text-primary)] leading-tight truncate">
@@ -361,172 +526,7 @@ export const Dashboard: React.FC = () => {
                         </motion.button>
                     </div>
 
-                    {/* Two Clean Graphite KPI Cards */}
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                        {/* Card 1: Deep Focus (Opens Timer, shows Active/Next Timeblock + Streak + Live Status CTA) */}
-                        <motion.button
-                            type="button"
-                            onClick={() => {
-                                haptics.light();
-                                setIsTimerOpen(true);
-                            }}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                            className={`group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors ${
-                                isFocusRunning
-                                    ? 'border-primary/45 ring-1 ring-primary/15'
-                                    : 'border-[var(--border-subtle)]'
-                            }`}
-                        >
-                            <div className="flex items-center justify-between gap-1 w-full min-w-0">
-                                <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] min-w-0">
-                                    <Clock size={13} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0 sm:w-[14px] sm:h-[14px]" aria-hidden="true" />
-                                    <span className="whitespace-nowrap">تمرکز عمیق</span>
-                                    {streakCount > 0 && (
-                                        <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
-                                            <span aria-hidden="true" className="text-[var(--border-strong)] mx-0.5">·</span>
-                                            <Flame size={11} strokeWidth={1.75} aria-hidden="true" />
-                                            {formatToPersianDigits(streakCount)} روز
-                                        </span>
-                                    )}
-                                </span>
-                                {isFocusRunning ? (
-                                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[10px] sm:text-[11px] font-semibold shrink-0">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" aria-hidden="true" />
-                                        <span className="sm:hidden">فعال</span>
-                                        <span className="hidden sm:inline">در حال اجرا</span>
-                                    </span>
-                                ) : isFocusPaused ? (
-                                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] sm:text-[11px] font-semibold shrink-0">
-                                        <Play size={10} fill="currentColor" aria-hidden="true" />
-                                        ادامه
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[10px] sm:text-[11px] font-semibold group-hover:brightness-110 transition shrink-0">
-                                        <Play size={10} fill="currentColor" aria-hidden="true" />
-                                        <span>شروع</span>
-                                        <span className="hidden sm:inline">تایمر</span>
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 w-full">
-                                <div className="flex flex-col min-w-0">
-                                    <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
-                                        {formatToPersianDigits(studyHoursDecimal)}{' '}
-                                        <span className="text-xs font-normal text-[var(--text-tertiary)]">
-                                            / {formatToPersianDigits(focusTargetHours)} ساعت
-                                        </span>
-                                    </span>
-                                    <span className="text-[11px] sm:text-xs font-normal text-[var(--text-secondary)] truncate mt-1 tabular-nums">
-                                        {isFocusRunning && focusCtx?.selectedSubject
-                                            ? `در حال تمرکز: ${focusCtx.selectedSubject}`
-                                            : activeBlock
-                                              ? `${formatToPersianDigits(activeBlock.timeRange)} · ${activeBlock.title}`
-                                              : focusProgressPct >= 100
-                                                ? 'هدف امروز کامل شد'
-                                                : studyMinsToday > 0
-                                                  ? `${formatToPersianDigits(studyHoursToday)} ساعت و ${formatToPersianDigits(studyRemMinsToday)} دقیقه`
-                                                  : streakCount > 0
-                                                    ? `${formatToPersianDigits(streakCount)} روز تداوم فعال`
-                                                    : 'آماده شروع جلسه'}
-                                    </span>
-                                </div>
-
-                                {/* Crisp SVG Progress Ring */}
-                                <div className="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
-                                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-                                        <circle
-                                            className="text-[var(--border-strong)] fill-none"
-                                            cx="24" cy="24" r="19"
-                                            stroke="currentColor"
-                                            strokeWidth="3.5"
-                                        />
-                                        <motion.circle
-                                            className="text-primary fill-none"
-                                            cx="24" cy="24" r="19"
-                                            stroke="currentColor"
-                                            strokeDasharray="119.38"
-                                            initial={prefersReducedMotion ? false : { strokeDashoffset: 119.38 }}
-                                            animate={{ strokeDashoffset: 119.38 - (119.38 * (focusProgressPct / 100)) }}
-                                            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                                            strokeLinecap="round"
-                                            strokeWidth="3.5"
-                                        />
-                                    </svg>
-                                    <span className="absolute text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
-                                        {formatToPersianDigits(focusProgressPct)}٪
-                                    </span>
-                                </div>
-                            </div>
-                        </motion.button>
-
-                        {/* Card 2: Today's Tasks Progress (Shows remaining estimated workload + Overdue notice) */}
-                        <motion.button
-                            type="button"
-                            onClick={() => {
-                                haptics.light();
-                                document.getElementById('today-tasks-hub')?.scrollIntoView({
-                                    behavior: prefersReducedMotion ? 'auto' : 'smooth',
-                                    block: 'start',
-                                });
-                            }}
-                            whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                            className="group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
-                        >
-                            <div className="flex items-center justify-between gap-2 w-full">
-                                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
-                                    <CheckCircle2 size={14} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">پیشرفت تسک‌ها</span>
-                                </span>
-                                <span className="text-xs font-semibold text-[var(--md-secondary)] tabular-nums shrink-0">
-                                    {formatToPersianDigits(dailyPct)}٪
-                                </span>
-                            </div>
-
-                            <div className="flex flex-col gap-2 w-full">
-                                <div className="flex items-baseline justify-between gap-2 min-w-0">
-                                    <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
-                                        {formatToPersianDigits(completedDailyTasks)}{' '}
-                                        <span className="text-xs font-normal text-[var(--text-tertiary)]">
-                                            از {formatToPersianDigits(dailyTasks.length)}
-                                        </span>
-                                    </span>
-                                    <span className="text-[11px] sm:text-xs font-normal text-[var(--text-secondary)] truncate tabular-nums">
-                                        {dailyTasks.length > completedDailyTasks
-                                            ? `${formatToPersianDigits(dailyTasks.length - completedDailyTasks)} باقی‌مانده`
-                                            : dailyTasks.length > 0
-                                              ? 'تکمیل شده'
-                                              : 'بدون تسک'}
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums min-w-0">
-                                    <span className="text-[var(--text-secondary)] truncate">
-                                        {remainingWorkloadLabel
-                                            ? `برآورد باقی‌مانده: ${remainingWorkloadLabel}`
-                                            : dailyTasks.length > 0
-                                              ? 'همه تسک‌های امروز انجام شد'
-                                              : 'تسک جدید اضافه کنید'}
-                                    </span>
-                                    {overdueTasks.length > 0 && (
-                                        <span className="inline-flex items-center gap-0.5 text-rose-600 dark:text-rose-400 font-semibold shrink-0">
-                                            <AlertCircle size={11} strokeWidth={1.75} aria-hidden="true" />
-                                            {formatToPersianDigits(overdueTasks.length)} معوق
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="h-1.5 w-full rounded-full bg-[var(--border-subtle)] overflow-hidden">
-                                    <motion.div
-                                        initial={prefersReducedMotion ? false : { width: 0 }}
-                                        animate={{ width: `${dailyPct}%` }}
-                                        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                                        className="h-full rounded-full bg-[var(--md-secondary)]"
-                                    />
-                                </div>
-                            </div>
-                        </motion.button>
-                    </div>
+                    {todaySummaryCards}
                 </div>
             </section>
 

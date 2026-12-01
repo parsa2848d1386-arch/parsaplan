@@ -308,6 +308,141 @@
   --md-on-primary-fixed-variant: #fecdd3;
 }
 
+/* 4. Teal (App Icon Turquoise) */
+:root.theme-teal {
+  --color-primary: 13 148 136;
+  --md-primary: #0d9488;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #0f766e;
+  --md-on-primary-container: #ffffff;
+  --md-primary-fixed: #ccfbf1;
+  --md-on-primary-fixed: #042f2e;
+  --md-on-primary-fixed-variant: #115e59;
+
+  --color-indigo-50: #f0fdfa;
+  --color-indigo-100: #ccfbf1;
+  --color-indigo-200: #99f6e4;
+  --color-indigo-300: #5eead4;
+  --color-indigo-400: #2dd4bf;
+  --color-indigo-500: #14b8a6;
+  --color-indigo-600: #0d9488;
+  --color-indigo-700: #0f766e;
+  --color-indigo-800: #115e59;
+  --color-indigo-900: #134e4a;
+  --color-indigo-950: #042f2e;
+}
+:root.dark.theme-teal {
+  --md-primary: #2dd4bf;
+  --md-on-primary: #042f2e;
+  --md-primary-container: #0f766e;
+  --md-on-primary-container: #f0fdfa;
+  --md-primary-fixed: #0d3330;
+  --md-on-primary-fixed: #ccfbf1;
+  --md-on-primary-fixed-variant: #99f6e4;
+}
+
+/* 5. Amber (App Icon Warm Orange/Gold) */
+:root.theme-amber {
+  --color-primary: 217 119 6;
+  --md-primary: #d97706;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #b45309;
+  --md-on-primary-container: #ffffff;
+  --md-primary-fixed: #fef3c7;
+  --md-on-primary-fixed: #451a03;
+  --md-on-primary-fixed-variant: #92400e;
+
+  --color-indigo-50: #fffbeb;
+  --color-indigo-100: #fef3c7;
+  --color-indigo-200: #fde68a;
+  --color-indigo-300: #fcd34d;
+  --color-indigo-400: #fbbf24;
+  --color-indigo-500: #f59e0b;
+  --color-indigo-600: #d97706;
+  --color-indigo-700: #b45309;
+  --color-indigo-800: #92400e;
+  --color-indigo-900: #78350f;
+  --color-indigo-950: #451a03;
+}
+:root.dark.theme-amber {
+  --md-primary: #fbbf24;
+  --md-on-primary: #2d1402;
+  --md-primary-container: #b45309;
+  --md-on-primary-container: #fffbeb;
+  --md-primary-fixed: #3b2208;
+  --md-on-primary-fixed: #fef3c7;
+  --md-on-primary-fixed-variant: #fde68a;
+}
+
+/* 6. Cosmic Violet */
+:root.theme-cosmic {
+  --color-primary: 124 58 237;
+  --md-primary: #7c3aed;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #6d28d9;
+  --md-on-primary-container: #ffffff;
+  --md-primary-fixed: #ede9fe;
+  --md-on-primary-fixed: #2e1065;
+  --md-on-primary-fixed-variant: #5b21b6;
+
+  --color-indigo-50: #f5f3ff;
+  --color-indigo-100: #ede9fe;
+  --color-indigo-200: #ddd6fe;
+  --color-indigo-300: #c4b5fd;
+  --color-indigo-400: #a78bfa;
+  --color-indigo-500: #8b5cf6;
+  --color-indigo-600: #7c3aed;
+  --color-indigo-700: #6d28d9;
+  --color-indigo-800: #5b21b6;
+  --color-indigo-900: #4c1d95;
+  --color-indigo-950: #2e1065;
+}
+:root.dark.theme-cosmic {
+  --md-primary: #a78bfa;
+  --md-on-primary: #1e0b42;
+  --md-primary-container: #6d28d9;
+  --md-on-primary-container: #f5f3ff;
+  --md-primary-fixed: #2b1a4d;
+  --md-on-primary-fixed: #ede9fe;
+  --md-on-primary-fixed-variant: #ddd6fe;
+}
+
+/* ============================================================================
+   VISUAL VIBE MODE: Calm (Default Minimal Graphite) vs Vibrant (Colorful & Expressive)
+   ============================================================================ */
+:root.theme-vibe-vibrant {
+  --bg-canvas: color-mix(in srgb, var(--md-primary) 5%, #f8fafc);
+  --bg-surface-1: color-mix(in srgb, var(--md-primary) 4%, #ffffff);
+  --bg-surface-2: color-mix(in srgb, var(--md-primary) 9%, #f1f5f9);
+  --surface-elevated: color-mix(in srgb, var(--md-primary) 6%, #ffffff);
+  --border-subtle: color-mix(in srgb, var(--md-primary) 18%, rgba(15, 23, 42, 0.08));
+  --border-strong: color-mix(in srgb, var(--md-primary) 34%, rgba(15, 23, 42, 0.16));
+  --md-secondary: #0d9488;
+  --md-tertiary: #f59e0b;
+  --md-tertiary-container: rgba(245, 158, 11, 0.18);
+}
+
+:root.dark.theme-vibe-vibrant {
+  --bg-canvas: color-mix(in srgb, var(--md-primary) 8%, #0b0d14);
+  --bg-surface-1: color-mix(in srgb, var(--md-primary) 10%, #121520);
+  --bg-surface-2: color-mix(in srgb, var(--md-primary) 16%, #181c2b);
+  --surface-elevated: color-mix(in srgb, var(--md-primary) 12%, #151926);
+  --border-subtle: color-mix(in srgb, var(--md-primary) 26%, rgba(255, 255, 255, 0.08));
+  --border-strong: color-mix(in srgb, var(--md-primary) 42%, rgba(255, 255, 255, 0.18));
+  --md-secondary: #2dd4bf;
+  --md-tertiary: #fbbf24;
+  --md-tertiary-container: rgba(251, 191, 36, 0.2);
+}
+
+:root.theme-vibe-vibrant .dashboard-hero-section {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--md-primary) 14%, var(--bg-surface-1)) 0%,
+    color-mix(in srgb, var(--md-secondary) 10%, var(--bg-surface-1)) 55%,
+    color-mix(in srgb, var(--md-tertiary) 10%, var(--bg-surface-1)) 100%
+  );
+}
+
 /* ============================================================================
    BIO-CIRCADIAN SUBTLE TEMPERATURE SHIFTS (Graphite-Safe)
    ============================================================================ */
@@ -328,4 +463,23 @@ html[data-bio-phase='night'].dark {
   --md-surface: #121213;
   --bg-surface-1: #18181a;
   --md-surface-container-lowest: #18181a;
+}
+
+@keyframes blobatarFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes blobatarWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
+}
+
+.blobatar-anim-float {
+  animation: blobatarFloat 3.4s ease-in-out infinite;
+}
+
+.blobatar-anim-wiggle {
+  animation: blobatarWiggle 2.2s ease-in-out infinite;
 }
