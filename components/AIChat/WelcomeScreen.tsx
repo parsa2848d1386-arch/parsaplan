@@ -49,7 +49,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     const rank = getGamifiedBotRank(level, streak);
 
     return (
-        <div className="flex flex-col items-center justify-center py-4 sm:py-8 px-1 sm:px-4 text-center select-none max-w-2xl mx-auto">
+        <div className="flex flex-col items-center justify-center min-h-full py-4 sm:py-8 pb-24 sm:pb-10 px-2 sm:px-4 text-center select-none max-w-xl mx-auto">
             {/* User's Personalized Gamified Blobatar Bot Centerpiece */}
             <div className="mb-3 flex flex-col items-center gap-2">
                 <BlobatarBot
@@ -78,17 +78,20 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 </div>
             </div>
 
-            {/* Minimal Conversational Prompt Header */}
-            <h2 className="text-lg sm:text-xl font-semibold text-on-surface mb-4">
+            {/* Crisp Conversational Prompt Header */}
+            <h2 className="text-xl sm:text-2xl font-bold text-on-surface mb-1.5 tracking-tight">
                 دستیار هوشمند {displayName}
             </h2>
+            <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] mb-5">
+                یک مسیر شروع انتخاب کنید یا سوالتان را پایین بنویسید
+            </p>
 
-            {/* Concise Action Starters */}
+            {/* Harmonized Floating Action Starters */}
             <motion.div
                 variants={STAGGER_CONTAINER_VARIANTS}
                 initial={prefersReducedMotion ? false : 'hidden'}
                 animate="visible"
-                className="flex flex-col gap-2 w-full mb-2"
+                className="flex flex-col gap-2 w-full"
             >
                 {BENTO_PROMPTS.map((prompt, idx) => {
                     const Icon = prompt.Icon;
@@ -98,13 +101,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                             variants={STAGGER_ITEM_VARIANTS}
                             type="button"
                             onClick={() => onPromptSelect(prompt.text)}
-                            className="group w-full text-start p-3.5 sm:p-4 rounded-2xl bg-[var(--surface-elevated)] hover:bg-surface-container-low transition-colors flex items-center justify-between gap-3 active:scale-[0.99] border border-[var(--border-subtle)] cursor-pointer"
+                            className="group w-full text-start p-3 sm:p-3.5 rounded-[20px] bg-[var(--surface-elevated)]/80 hover:bg-surface-container-low transition-colors flex items-center justify-between gap-3 active:scale-[0.99] border border-[var(--border-subtle)] cursor-pointer shadow-2xs"
                         >
-                            <span className="text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors flex-1 leading-6 font-medium">
+                            <span className="text-[12.5px] sm:text-[13px] text-on-surface group-hover:text-primary transition-colors flex-1 leading-6 font-medium">
                                 {prompt.text}
                             </span>
-                            <div className="w-9 h-9 shrink-0 rounded-xl bg-surface-container text-[var(--text-secondary)] group-hover:text-primary transition-colors flex items-center justify-center">
-                                <Icon size={17} strokeWidth={1.75} />
+                            <div className="w-8 h-8 shrink-0 rounded-xl bg-surface-container text-[var(--text-secondary)] group-hover:text-primary transition-colors flex items-center justify-center">
+                                <Icon size={16} strokeWidth={1.75} />
                             </div>
                         </motion.button>
                     );

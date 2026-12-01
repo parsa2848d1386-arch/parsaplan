@@ -18,7 +18,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ visible, onDismiss
         <AnimatePresence>
             {visible && (
                 <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0.94, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -26,12 +26,12 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ visible, onDismiss
                 >
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                <BrandLogo size={20} />
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                                <BrandLogo size={22} />
                             </div>
                             <div className="min-w-0">
                                 <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
-                                    شروع سریع با <bdi dir="ltr">ParsaPlan</bdi>
+                                    شروع سریع با <bdi dir="ltr">IterPlan</bdi>
                                 </h2>
                                 <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
                                     برنامه روزانه، تایم‌لاین ۲۴ ساعته و تایمر تمرکز را در یک فضا مدیریت کنید.

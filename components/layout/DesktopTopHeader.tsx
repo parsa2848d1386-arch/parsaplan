@@ -13,6 +13,7 @@ interface DesktopTopHeaderProps {
     avatarSlot: React.ReactNode;
     dynamicIslandSlot?: React.ReactNode;
     notificationSlot: React.ReactNode;
+    isCompactPane?: boolean;
 }
 
 /**
@@ -32,6 +33,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = React.memo(
         avatarSlot,
         dynamicIslandSlot,
         notificationSlot,
+        isCompactPane = false,
     }) => {
         const prefersReducedMotion = useReducedMotion();
 
@@ -48,7 +50,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = React.memo(
                               }
                     }
                     transition={{ type: 'spring', stiffness: 400, damping: 18, mass: 0.75, restDelta: 0.01 }}
-                    style={{ transformOrigin: 'top right', willChange: 'transform, opacity' }}
+                    style={{ transformOrigin: 'top right' }}
                     className="hidden md:flex fixed top-3 right-3 z-40 pointer-events-auto items-center p-1 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shrink-0"
                 >
                     <motion.button
@@ -71,9 +73,12 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = React.memo(
                 </motion.div>
 
                 {/* Top-Center Dynamic Island + Top-Left Search & Notifications Capsule (inside main so AI drawer never overlaps it) */}
-                <header className="hidden md:flex md:absolute md:top-3 md:inset-x-3 items-center justify-between gap-3 z-40 pointer-events-none">
+                <header className="hidden md:flex md:absolute md:top-3 md:inset-x-3 items-center justify-between gap-2 z-40 pointer-events-none">
                     {/* Right balance spacer matching top-left capsule width for centered Dynamic Island */}
-                    <div className="w-[104px] shrink-0" aria-hidden="true" />
+                    <div
+                        className={`${isCompactPane ? 'w-[58px]' : 'w-[104px]'} shrink-0 transition-[width] duration-200`}
+                        aria-hidden="true"
+                    />
 
                     {/* Center Floating Zone: Desktop Dynamic Island (invisible when idle) */}
                     <div className="flex-1 flex items-center justify-center min-w-0">
@@ -92,7 +97,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = React.memo(
                                   }
                         }
                         transition={{ type: 'spring', stiffness: 400, damping: 18, mass: 0.75, restDelta: 0.01 }}
-                        style={{ transformOrigin: 'top left', willChange: 'transform, opacity' }}
+                        style={{ transformOrigin: 'top left' }}
                         className="pointer-events-auto flex items-center gap-0.5 p-1 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shrink-0"
                     >
                         <motion.button

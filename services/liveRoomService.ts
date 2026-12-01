@@ -231,21 +231,73 @@ class LiveRoomService {
         });
     }
 
-    async upsertMemberPresence(
-        db: Firestore,
-        roomCode: string,
-        peer: LiveRoomPeer
-    ): Promise<void> {
-        const code = roomCode.trim().toUpperCase();
-        const safePeer: LiveRoomPeer = {
-            ...peer,
+    private buildPresenceUpdatePayload(
+        peer: Omit<LiveRoomPeer, 'cheersReceived'> & { cheersReceived?: number }
+    ): Omit<LiveRoomPeer, 'cheersReceived'> {
+        return {
+            uid: peer.uid,
             displayName: (peer.displayName || 'کاربر').trim().slice(0, 60),
+            avatar: peer.avatar || '🎓',
+            status: peer.status,
+            ...(peer.activeSubject !== undefined ? { activeSubject: peer.activeSubject } : {}),
+            ...(peer.activeTopic !== undefined ? { activeTopic: peer.activeTopic } : {}),
+            elapsedSeconds: Math.max(0, Math.round(Number(peer.elapsedSeconds) || 0)),
             dailyStudySeconds: Math.min(
                 MAX_REALISTIC_DAILY_STUDY_SECONDS,
                 Math.max(0, Math.round(Number(peer.dailyStudySeconds) || 0))
             ),
+            lastPing: Number(peer.lastPing) || Date.now(),
         };
-        await setDoc(doc(db, 'study_rooms', code, 'members', peer.uid), safePeer, { merge: true });
+    }
+
+    async upsertMemberPresence(
+        db: Firestore,
+        roomCode: string,
+        peer: Omit<LiveRoomPeer, 'cheersReceived'> & { cheersReceived?: number }
+    ): Promise<void> {
+        const code = roomCode.trim().toUpperCase();
+        const memberRef = doc(db, 'study_rooms', code, 'members', peer.uid);
+        const updatePayload = this.buildPresenceUpdatePayload(peer);
+
+        // Firestore rules forbid owners from modifying cheersReceived / lastCheerAt on updates.
+        // Only initialize cheersReceived: 0 when creating the member document for the first time.
+        const existingSnap = await getDoc(memberRef);
+        if (existingSnap.exists()) {
+            await updateDoc(memberRef, updatePayload as Record<string, unknown>);
+        } else {
+            const createPayload: LiveRoomPeer = {
+                ...updatePayload,
+                cheersReceived: 0,
+            };
+            await setDoc(memberRef, createPayload);
+        }
+    }
+
+    async heartbeatMemberPresence(
+        db: Firestore,
+        roomCode: string,
+        peer: Omit<LiveRoomPeer, 'cheersReceived'>
+    ): Promise<void> {
+        const code = roomCode.trim().toUpperCase();
+        const memberRef = doc(db, 'study_rooms', code, 'members', peer.uid);
+        const updatePayload = this.buildPresenceUpdatePayload(peer);
+        try {
+            // Fast path: 0 extra reads; never touches cheersReceived or lastCheerAt
+            await updateDoc(memberRef, updatePayload as Record<string, unknown>);
+        } catch (err: unknown) {
+            const codeStr =
+                typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: string }).code) : '';
+            const msg = err instanceof Error ? err.message : String(err || '');
+            if (codeStr.includes('not-found') || msg.includes('No document to update')) {
+                const createPayload: LiveRoomPeer = {
+                    ...updatePayload,
+                    cheersReceived: 0,
+                };
+                await setDoc(memberRef, createPayload);
+                return;
+            }
+            throw err;
+        }
     }
 
     async updateMemberStatus(
@@ -258,18 +310,26 @@ class LiveRoomService {
         elapsedSeconds?: number
     ): Promise<void> {
         const code = roomCode.trim().toUpperCase();
-        await setDoc(
-            doc(db, 'study_rooms', code, 'members', uid),
-            {
+        try {
+            // Use updateDoc so FocusContext status ticks NEVER create partial member docs
+            // missing cheersReceived: 0 (which would break peer cheers under firestore.rules:287).
+            await updateDoc(doc(db, 'study_rooms', code, 'members', uid), {
                 uid,
                 status,
                 activeSubject: activeSubject || 'تمرکز آزاد',
                 activeTopic: activeTopic || '',
-                elapsedSeconds: elapsedSeconds ?? 0,
+                elapsedSeconds: Math.max(0, Math.round(Number(elapsedSeconds) || 0)),
                 lastPing: Date.now(),
-            },
-            { merge: true }
-        );
+            });
+        } catch (err: unknown) {
+            const codeStr =
+                typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: string }).code) : '';
+            const msg = err instanceof Error ? err.message : String(err || '');
+            if (codeStr.includes('not-found') || msg.includes('No document to update')) {
+                return;
+            }
+            throw err;
+        }
     }
 
     async leaveGroupRoom(db: Firestore, roomCode: string, uid: string): Promise<void> {
@@ -383,6 +443,11 @@ class LiveRoomService {
     }
 
     private dailyRoomMessageCounts = new Map<string, number>();
+
+    clearSessionState(): void {
+        this.dailyRoomMessageCounts.clear();
+        backendCache.invalidate('ypt_rooms_');
+    }
 
     resetDailyMessageQuotasForTests(): void {
         this.dailyRoomMessageCounts.clear();

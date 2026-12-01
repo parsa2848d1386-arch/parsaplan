@@ -174,7 +174,7 @@ describe('E2E Application Flow & Navigation Suite (Milestone 5)', { timeout: 250
 
         // 1. Verify Branding & App Shell
         await waitFor(() => {
-            expect(screen.getAllByText('پارساپلان').length).toBeGreaterThanOrEqual(1);
+            expect(screen.getAllByText('ایترپلان').length).toBeGreaterThanOrEqual(1);
         });
 
         // 2. Verify Desktop Main Navigation items are rendered
@@ -210,7 +210,7 @@ describe('E2E Application Flow & Navigation Suite (Milestone 5)', { timeout: 250
         render(<FullAppTestHarness initialPath="/" />);
 
         await waitFor(() => {
-            expect(screen.getAllByText('پارساپلان').length).toBeGreaterThanOrEqual(1);
+            expect(screen.getAllByText('ایترپلان').length).toBeGreaterThanOrEqual(1);
         });
 
         const desktopNav = screen.getByRole('navigation', { name: 'منوی اصلی' });
@@ -264,7 +264,7 @@ describe('E2E Application Flow & Navigation Suite (Milestone 5)', { timeout: 250
         render(<FullAppTestHarness initialPath="/" />);
 
         await waitFor(() => {
-            expect(screen.getAllByText('پارساپلان').length).toBeGreaterThanOrEqual(1);
+            expect(screen.getAllByText('ایترپلان').length).toBeGreaterThanOrEqual(1);
         });
 
         const mobileNav = screen.getByRole('navigation', { name: 'منوی موبایل' });
@@ -311,7 +311,7 @@ describe('E2E Application Flow & Navigation Suite (Milestone 5)', { timeout: 250
         render(<FullAppTestHarness initialPath="/" />);
 
         await waitFor(() => {
-            expect(screen.getAllByText('پارساپلان').length).toBeGreaterThanOrEqual(1);
+            expect(screen.getAllByText('ایترپلان').length).toBeGreaterThanOrEqual(1);
         });
 
         // Click search button
@@ -336,7 +336,7 @@ describe('E2E Application Flow & Navigation Suite (Milestone 5)', { timeout: 250
         render(<FullAppTestHarness initialPath="/" />);
 
         await waitFor(() => {
-            expect(screen.getAllByText('پارساپلان').length).toBeGreaterThanOrEqual(1);
+            expect(screen.getAllByText('ایترپلان').length).toBeGreaterThanOrEqual(1);
         });
 
         // Find AI Assistant button in header

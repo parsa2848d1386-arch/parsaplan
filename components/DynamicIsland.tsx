@@ -214,7 +214,6 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({ isOnline, cloudSta
                                     }}
                                     style={{
                                         transformOrigin: desktopMode ? 'top center' : 'top right',
-                                        willChange: 'transform, opacity',
                                     }}
                                     onClick={(e) => e.stopPropagation()}
                                     className={`${

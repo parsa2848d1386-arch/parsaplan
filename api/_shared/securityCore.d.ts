@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+export declare function resolveFirebaseProjectId(override?: string): string;
 export declare function generateTraceId(): string;
 export declare function timingSafeEqualStr(a: string, b: string): boolean;
 export declare function redactSecrets(text: string): string;

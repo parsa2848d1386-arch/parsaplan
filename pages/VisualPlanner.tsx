@@ -2,7 +2,7 @@ import React, { useState, useMemo, useTransition, useRef, useEffect } from 'reac
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
-import { useUI } from '../context/UIContext';
+import { useUIActions } from '../context/UIContext';
 import { SubjectTask } from '../types';
 import { getLogicalDateKey } from '../utils/streakEngine';
 import { addDays, toIsoString, getDiffDays, formatToPersianDigits, getShamsiDate } from '../utils';
@@ -61,7 +61,7 @@ export const VisualPlanner: React.FC = () => {
         isDemoActive,
         dismissDemoMode,
     } = useStore();
-    const { setMorningModalOpen, setEveningModalOpen } = useUI();
+    const { setMorningModalOpen, setEveningModalOpen } = useUIActions();
 
     const cutoffHour = settings.dayCutoffHour ?? 5;
     const todayLogical = useMemo(() => getLogicalDateKey(new Date(), cutoffHour), [cutoffHour]);

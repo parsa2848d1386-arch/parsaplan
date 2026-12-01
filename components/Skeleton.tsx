@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { BrandLogo } from './BrandLogo';
+import { useAnimationVisibility } from '../hooks/useAnimationLifecycle';
 
 interface SkeletonProps {
     className?: string;
@@ -14,6 +15,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     width,
     height,
 }) => {
+    const elRef = useRef<HTMLDivElement>(null);
+    const isAnimVisible = useAnimationVisibility(elRef);
     const baseClasses = 'shimmer bg-[var(--bg-surface-2)] dark:bg-[#232325]';
     const variantClasses = {
         text: 'rounded h-4 w-full',
@@ -23,6 +26,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
     return (
         <div
+            ref={elRef}
+            data-anim-paused={!isAnimVisible ? 'true' : undefined}
             aria-hidden="true"
             className={`${baseClasses} ${variantClasses[variant]} ${className}`}
             style={{ width, height }}
@@ -502,14 +507,14 @@ export const AppShellSkeleton: React.FC = () => {
         <div
             role="status"
             aria-live="polite"
-            aria-label="در حال آماده‌سازی پارساپلان"
+            aria-label="در حال آماده‌سازی ایترپلان"
             dir="rtl"
             className="min-h-[100dvh] flex bg-[var(--surface-canvas)] text-[var(--text-primary)]"
         >
             {/* Desktop Sidebar Placeholder */}
             <div className="hidden md:flex flex-col w-72 shrink-0 border-s border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-5 gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 squircle-sm bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 squircle-sm bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
                         <BrandLogo size={22} />
                     </div>
                     <Skeleton className="h-5 w-28 rounded-md" />

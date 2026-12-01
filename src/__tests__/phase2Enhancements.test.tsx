@@ -139,7 +139,7 @@ describe('Phase 2 Enhancements — SlideToComplete, Mobile Calendar, Welcome Car
         expect(resolveModel('gemini-3.8-flash')).toBe('gemini-3.8-flash');
         expect(resolveModel('gemini-3.5-flash-lite')).toBe('gemini-3.5-flash-lite');
         expect(resolveModel('gemini-1.5-flash')).toBe('gemini-3.5-flash-lite');
-        expect(resolveModel('unknown-model')).toBe('gemini-3.8-flash');
+        expect(resolveModel('unknown-model')).toBe('gemini-3.5-flash-lite');
     });
 
     it('handleGeminiChat enforces POST method and reports missing GEMINI_API_KEY gracefully', async () => {
@@ -182,10 +182,11 @@ describe('Phase 2 Enhancements — SlideToComplete, Mobile Calendar, Welcome Car
         }
     });
 
-    it('parseGeminiResponse handles non-JSON server error bodies gracefully and sanitizes API key headers', async () => {
+    it('parseGeminiResponse handles non-JSON server error bodies gracefully and never attaches client API keys', async () => {
         localStorage.setItem('parsaplan_local_gemini_key', ' "AIzaSyTestKey123" ');
         const headers = buildGeminiHeaders();
-        expect(headers['x-gemini-api-key']).toBe('AIzaSyTestKey123');
+        expect(headers['x-gemini-api-key']).toBeUndefined();
+        expect(headers['Content-Type']).toBe('application/json');
 
         const text500 = new Response('A server error has occurred', { status: 500 });
         await expect(parseGeminiResponse(text500)).rejects.toThrow(/کد 500/);

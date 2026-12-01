@@ -40,9 +40,17 @@ import {
     Wrench,
     Clock,
     ShieldCheck,
+    Volume2,
+    Bell,
 } from 'lucide-react';
 import { formatToPersianDigits, getFullShamsiDate, toJalaali, toGregorian, toIsoString } from '../utils';
-import { FREE_TIER_GEMINI_MODELS, normalizeGeminiModelId } from '../utils/aiClient';
+import {
+    FREE_TIER_GEMINI_MODELS,
+    THINKING_LEVEL_META,
+    getSupportedThinkingLevelsForModel,
+    normalizeGeminiModelId,
+    normalizeThinkingLevelForModel,
+} from '../utils/aiClient';
 import { FirebaseConfig, StreamType } from '../types';
 import { IS_DEFAULT_FIREBASE_ENABLED } from '../firebaseConfig';
 import { useForm } from 'react-hook-form';
@@ -67,7 +75,7 @@ const HelpSection = () => {
         { q: 'چگونه حوزه‌ها یا دروس شخصی جدید اضافه کنم؟', a: 'به صفحه «حوزه‌ها» بروید. در آنجا می‌توانید حوزه‌های پیش‌فرض را ویرایش کنید یا موضوع جدید با آیکون و رنگ دلخواه بسازید.', icon: BookOpen },
         { q: 'تحلیل‌ها چه کمکی به من می‌کنند؟', a: 'در بخش تحلیل، نمودار توزیع هفتگی، تعادل مطالعاتی و هیت‌مپ تداوم، ثبات و الگوی تمرکز شما را نمایش می‌دهند.', icon: Target },
         { q: 'تسک‌های ویژه (آزمون و تحلیل) چه تفاوتی دارند؟', a: 'این تسک‌ها امکان ثبت تعداد تست، زمان صرف‌شده و درصد پاسخگویی را برای تحلیل روند آزمون‌ها فراهم می‌کنند.', icon: BarChart2 },
-        { q: 'چگونه پارساپلان را روی گوشی نصب کنم؟ (PWA)', a: 'در آیفون گزینه Share و سپس Add to Home Screen را بزنید؛ در اندروید از منوی کروم گزینه Install app را انتخاب کنید.', icon: Smartphone },
+        { q: 'چگونه ایترپلان را روی گوشی نصب کنم؟ (PWA)', a: 'در آیفون گزینه Share و سپس Add to Home Screen را بزنید؛ در اندروید از منوی کروم گزینه Install app را انتخاب کنید.', icon: Smartphone },
     ];
 
     return (
@@ -218,6 +226,8 @@ const InlineAuthForm = () => {
 const GeminiModelSettings = () => {
     const { settings, updateSettings } = useStore();
     const activeModel = normalizeGeminiModelId(settings?.geminiModel);
+    const activeThinkingLevel = normalizeThinkingLevelForModel(activeModel, settings?.geminiThinkingLevel);
+    const supportedLevels = getSupportedThinkingLevelsForModel(activeModel);
 
     return (
         <div className="space-y-4">
@@ -228,7 +238,7 @@ const GeminiModelSettings = () => {
                 <div>
                     <h3 className="font-bold text-on-surface text-xs sm:text-sm">مدل دستیار هوشمند (پلن رایگان آذر ۱۴۰۵)</h3>
                     <p className="text-[11px] text-[var(--text-secondary)]">
-                        انتخاب موتور پردازش از میان مدل‌های فعال Free Tier گوگل با جایگزینی خودکار هنگام پر شدن سهمیه
+                        مدل پیش‌فرض روی ۳.۵ فلش‌لایت تنظیم شده و هنگام پر شدن سهمیه به‌صورت خودکار روی مدل‌های جایگزین اجرا می‌شود
                     </p>
                 </div>
             </div>
@@ -246,7 +256,7 @@ const GeminiModelSettings = () => {
                         }`}
                     >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-xs font-semibold text-on-surface" dir="ltr">{m.label}</span>
+                            <span className="text-xs font-semibold text-on-surface">{m.shortLabel}</span>
                             {m.badge && (
                                 <span className="text-[11px] font-medium text-primary">
                                     {m.badge}
@@ -258,12 +268,41 @@ const GeminiModelSettings = () => {
                 ))}
             </div>
 
+            <div className="p-3.5 rounded-2xl bg-surface-container-low border border-[var(--border-subtle)] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-on-surface">عمق تفکر مدل (Thinking Level)</span>
+                    <span className="text-[11px] text-[var(--text-secondary)]" dir="ltr">
+                        {THINKING_LEVEL_META[activeThinkingLevel].label}
+                    </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {supportedLevels.map((lvl) => {
+                        const meta = THINKING_LEVEL_META[lvl];
+                        const isSelected = activeThinkingLevel === lvl;
+                        return (
+                            <button
+                                key={lvl}
+                                type="button"
+                                onClick={() => updateSettings({ geminiThinkingLevel: lvl })}
+                                className={`min-h-[42px] px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1 ${
+                                    isSelected
+                                        ? 'bg-primary text-on-primary border-primary shadow-xs font-semibold'
+                                        : 'bg-[var(--surface-elevated)] text-on-surface border-[var(--border-subtle)] hover:border-primary/40'
+                                }`}
+                            >
+                                <span>{meta.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
             <div className="p-3.5 rounded-2xl bg-surface-container-low border border-[var(--border-subtle)] flex items-start gap-2.5">
                 <ShieldCheck size={16} strokeWidth={1.75} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
                     <p className="text-xs font-semibold text-on-surface">حریم خصوصی پلن رایگان و پایداری خودکار</p>
                     <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                        چون در پلن رایگان Gemini داده‌ها ممکن است برای بهبود سرویس‌های گوگل بررسی شوند، سرور پارساپلان به‌طور خودکار شماره‌تلفن، ایمیل و شماره کارت را پیش از ارسال سانسور می‌کند. در صورت تکمیل سهمیه یک مدل، درخواست به‌صورت خودکار روی مدل رایگان جایگزین اجرا می‌شود.
+                        چون در پلن رایگان Gemini داده‌ها ممکن است برای بهبود سرویس‌های گوگل بررسی شوند، سرور ایترپلان به‌طور خودکار شماره‌تلفن، ایمیل و شماره کارت را پیش از ارسال سانسور می‌کند. در صورت تکمیل سهمیه یک مدل، درخواست به‌صورت خودکار روی مدل رایگان جایگزین اجرا می‌شود.
                     </p>
                 </div>
             </div>
@@ -285,6 +324,15 @@ service cloud.firestore {
       let room = get(/databases/$(database)/documents/study_rooms/$(roomId)).data;
       return room.isPublic == true || room.creatorId == request.auth.uid || exists(/databases/$(database)/documents/study_rooms/$(roomId)/members/$(request.auth.uid));
     }
+    function isValidOccMeta(data) {
+      return (!('version' in data) || isValidNonNegNumber(data.version, 10000000)) &&
+        (!('clientMutationId' in data) || isValidBoundedString(data.clientMutationId, 128)) &&
+        (!('deletedAt' in data) || data.deletedAt == null || isValidNonNegNumber(data.deletedAt, 9999999999999));
+    }
+    function isMonotonicVersion(incoming, existing) {
+      return !('version' in existing) || !(existing.version is number) ||
+        ('version' in incoming && incoming.version is number && incoming.version >= existing.version);
+    }
 
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -295,10 +343,36 @@ service cloud.firestore {
         (!('xp' in request.resource.data) || isValidNonNegNumber(request.resource.data.xp, 5000000)) &&
         (!('userName' in request.resource.data) || isValidBoundedString(request.resource.data.userName, 80));
       allow delete: if isOwner(userId) && isValidId(userId);
-      match /tasks/{taskId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(taskId); allow create, update: if isOwner(userId) && isValidId(taskId) && request.resource.data.keys().size() <= 25; }
-      match /sessions/{sessionId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(sessionId); allow create, update: if isOwner(userId) && isValidId(sessionId) && request.resource.data.keys().size() <= 16; }
-      match /flashcards/{cardId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(cardId); allow create, update: if isOwner(userId) && isValidId(cardId) && request.resource.data.keys().size() <= 20; }
-      match /pages/{pageId} { allow list: if isOwner(userId); allow get, delete: if isOwner(userId) && isValidId(pageId); allow create, update: if isOwner(userId) && isValidId(pageId) && request.resource.data.keys().size() <= 16; }
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) && isValidId(taskId) && request.resource.data.keys().size() <= 25 && isValidOccMeta(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(taskId) && request.resource.data.keys().size() <= 25 && isValidOccMeta(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
+      match /sessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isOwner(userId) && isValidId(sessionId) && request.resource.data.keys().size() <= 22 && isValidOccMeta(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(sessionId) && request.resource.data.keys().size() <= 22 && isValidOccMeta(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
+      match /flashcards/{cardId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(cardId);
+        allow create: if isOwner(userId) && isValidId(cardId) && request.resource.data.keys().size() <= 20 && isValidOccMeta(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(cardId) && request.resource.data.keys().size() <= 20 && isValidOccMeta(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
+      match /pages/{pageId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(pageId);
+        allow create: if isOwner(userId) && isValidId(pageId) && request.resource.data.keys().size() <= 20 && isValidOccMeta(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(pageId) && request.resource.data.keys().size() <= 20 && isValidOccMeta(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
+      match /chats/{chatId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(chatId);
+        allow create: if isOwner(userId) && isValidId(chatId) && request.resource.data.keys().size() <= 14 && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 200)) && isValidOccMeta(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(chatId) && request.resource.data.keys().size() <= 14 && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 200)) && isValidOccMeta(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
     }
     match /publicProfiles/{profileId} {
       allow read: if isAuthenticated();
@@ -661,6 +735,7 @@ const ShamsiDatePicker = ({ date, onChange }: { date: string; onChange: (iso: st
 const Settings = () => {
     const {
         user,
+        userId,
         logout,
         userName,
         setUserName,
@@ -680,15 +755,20 @@ const Settings = () => {
         settings,
         updateSettings,
         archiveCurrentPlan,
+        cloudStatus,
         level = 1,
         streakStats,
     } = useStore();
-    const { deadLetterCount } = useStoreSyncStatus();
+    const { saveStatus, isSyncing, syncQueueCount, deadLetterCount } = useStoreSyncStatus();
     const { themePalette, setThemePalette, themePreference, setThemePreference } = useTheme();
     const navigate = useNavigate();
 
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const nameInputRef = useRef<HTMLInputElement>(null);
+    const [nameInput, setNameInput] = useState(userName || '');
+
+    useEffect(() => {
+        setNameInput(userName || '');
+    }, [userName]);
 
     const [activeTab, setActiveTab] = useState<SettingsTabId>('plan');
     const [isBlobStudioOpen, setIsBlobStudioOpen] = useState(false);
@@ -698,7 +778,22 @@ const Settings = () => {
     const [isCustomRhythmOpen, setIsCustomRhythmOpen] = useState(false);
     const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
     const [archiveTitleInput, setArchiveTitleInput] = useState('');
-    const [hapticsActive, setHapticsActive] = useState<boolean>(() => isHapticsEnabled());
+    const [hapticsActive, setHapticsActive] = useState<boolean>(() =>
+        settings?.hapticsEnabled !== undefined ? Boolean(settings.hapticsEnabled) : isHapticsEnabled()
+    );
+
+    useEffect(() => {
+        if (settings?.hapticsEnabled !== undefined) {
+            setHapticsActive(Boolean(settings.hapticsEnabled));
+            setHapticsEnabled(Boolean(settings.hapticsEnabled));
+        }
+    }, [settings?.hapticsEnabled]);
+
+    useEffect(() => {
+        if (settings?.targetExamTitle) {
+            setIsDdayOpen(true);
+        }
+    }, [settings?.targetExamTitle]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -713,13 +808,58 @@ const Settings = () => {
     };
 
     const handleSaveName = () => {
-        if (nameInputRef.current && nameInputRef.current.value.trim()) {
-            setUserName(nameInputRef.current.value.trim());
+        const trimmed = nameInput.trim();
+        if (trimmed && trimmed !== userName) {
+            setUserName(trimmed);
         }
     };
 
-    const displayUsername = user?.email ? user.email.split('@')[0] : userName || user?.displayName || 'کاربر مهمان';
+    const displayUsername =
+        userName || user?.displayName || (user?.email ? user.email.split('@')[0] : 'کاربر مهمان');
     const botSeed = userName || user?.displayName || user?.email?.split('@')[0] || 'Parsashz';
+
+    const saveStatusLabel =
+        saveStatus === 'saving'
+            ? 'در حال ذخیره...'
+            : saveStatus === 'error'
+              ? 'خطا در ذخیره محلی'
+              : 'ذخیره‌شده روی دستگاه';
+
+    const [isOffline, setIsOffline] = useState(() =>
+        typeof navigator !== 'undefined' ? !navigator.onLine : false
+    );
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onOnline = () => setIsOffline(false);
+        const onOffline = () => setIsOffline(true);
+        window.addEventListener('online', onOnline);
+        window.addEventListener('offline', onOffline);
+        return () => {
+            window.removeEventListener('online', onOnline);
+            window.removeEventListener('offline', onOffline);
+        };
+    }, []);
+
+    const effectiveUid = userId || user?.uid;
+    const isCloudAccount = Boolean(user && effectiveUid !== 'parsaplan_local_user' && !user.isAnonymous);
+    const syncIndicator = !isCloudAccount
+        ? {
+              label: isOffline ? 'آفلاین · حالت محلی' : 'حالت محلی',
+              dotClass: isOffline ? 'bg-amber-500' : 'bg-[var(--text-tertiary)]',
+          }
+        : (deadLetterCount ?? 0) > 0
+          ? {
+                label: `خطا در همگام‌سازی (${formatToPersianDigits(deadLetterCount)})`,
+                dotClass: 'bg-amber-500',
+            }
+          : cloudStatus === 'error'
+            ? { label: 'خطای اتصال ابر', dotClass: 'bg-rose-500' }
+            : isOffline
+              ? { label: 'آفلاین · ذخیره در صف', dotClass: 'bg-amber-500' }
+              : isSyncing || (syncQueueCount ?? 0) > 0
+                ? { label: 'در حال همگام‌سازی...', dotClass: 'bg-primary animate-pulse' }
+                : { label: 'همگام ابری', dotClass: 'bg-[var(--color-success)]' };
 
     return (
         <div className="max-w-4xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 pt-2 md:pt-6 pb-28 space-y-4 sm:space-y-5">
@@ -728,12 +868,12 @@ const Settings = () => {
                 <div>
                     <h1 className="text-xl sm:text-2xl font-semibold text-on-surface">تنظیمات</h1>
                     <p className="text-xs text-[var(--text-secondary)] mt-0.5 tabular-nums">
-                        ذخیره خودکار · نسخه ۲.۴
+                        {saveStatusLabel} · نسخه ۲.۴
                     </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                    <span className={`w-1.5 h-1.5 rounded-full ${user ? 'bg-[var(--color-success)]' : 'bg-[var(--text-tertiary)]'}`} aria-hidden="true" />
-                    {user ? 'همگام ابری' : 'حالت محلی'}
+                    <span className={`w-1.5 h-1.5 rounded-full ${syncIndicator.dotClass}`} aria-hidden="true" />
+                    {syncIndicator.label}
                 </span>
             </div>
 
@@ -1176,11 +1316,32 @@ const Settings = () => {
                                         }
                                     />
                                     <AnimatedSwitch
+                                        checked={settings?.soundEnabled !== false}
+                                        onChange={() => updateSettings({ soundEnabled: !(settings?.soundEnabled !== false) })}
+                                        label={
+                                            <>
+                                                <Volume2 size={16} aria-hidden="true" />
+                                                <span>صدای پایان تایمر و بازخورد صوتی</span>
+                                            </>
+                                        }
+                                    />
+                                    <AnimatedSwitch
+                                        checked={settings?.notifications !== false}
+                                        onChange={() => updateSettings({ notifications: !(settings?.notifications !== false) })}
+                                        label={
+                                            <>
+                                                <Bell size={16} aria-hidden="true" />
+                                                <span>اعلان‌های هوشمند و یادآورهای مرور</span>
+                                            </>
+                                        }
+                                    />
+                                    <AnimatedSwitch
                                         checked={hapticsActive}
                                         onChange={() => {
                                             const next = !hapticsActive;
                                             setHapticsActive(next);
                                             setHapticsEnabled(next);
+                                            updateSettings({ hapticsEnabled: next });
                                             if (next) haptics.medium();
                                         }}
                                         label={
@@ -1253,9 +1414,16 @@ const Settings = () => {
 
                         <div className="flex gap-2">
                             <input
-                                ref={nameInputRef}
-                                defaultValue={userName}
+                                value={nameInput}
+                                onChange={(e) => setNameInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleSaveName();
+                                    }
+                                }}
                                 type="text"
+                                maxLength={80}
                                 autoComplete="name"
                                 aria-label="نام نمایشی"
                                 placeholder="نام نمایشی..."
@@ -1264,8 +1432,9 @@ const Settings = () => {
                             <button
                                 type="button"
                                 onClick={handleSaveName}
+                                disabled={!nameInput.trim() || nameInput.trim() === userName}
                                 aria-label="ذخیره نام نمایشی"
-                                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary text-on-primary p-2 rounded-xl cursor-pointer hover:brightness-110 transition"
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-primary text-on-primary p-2 rounded-xl cursor-pointer hover:brightness-110 transition disabled:opacity-45 disabled:cursor-not-allowed"
                             >
                                 <Save size={18} />
                             </button>
@@ -1294,7 +1463,7 @@ const Settings = () => {
                         </div>
 
                         <div className="pt-2 border-t border-[var(--border-subtle)]">
-                            {user ? (
+                            {isCloudAccount ? (
                                 <div className="bg-secondary-container/40 rounded-2xl p-3.5 border border-secondary/20 flex items-center justify-between gap-2">
                                     <div>
                                         <span className="font-bold text-on-surface text-sm block">{displayUsername}</span>
@@ -1314,7 +1483,7 @@ const Settings = () => {
                         </div>
                     </div>
 
-                    {firebaseConfig && (
+                    {firebaseConfig && isCloudAccount && (
                         <div className="bg-[var(--surface-elevated)] p-4 sm:p-5 squircle-lg shadow-xs border border-[var(--border-subtle)] space-y-3">
                             <h2 className="font-bold text-sm text-on-surface flex items-center gap-2">
                                 <RefreshCw size={17} className="text-primary" /> همگام‌سازی دستی

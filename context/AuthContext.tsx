@@ -1,6 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, Firestore } from 'firebase/firestore';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react';
+import { initializeApp, getApps, deleteApp, FirebaseApp } from 'firebase/app';
+import {
+    getFirestore,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+    terminate,
+    clearIndexedDbPersistence,
+    doc,
+    getDocFromServer,
+    Firestore,
+} from 'firebase/firestore';
 import {
     getAuth,
     signInWithEmailAndPassword,
@@ -17,11 +27,19 @@ import {
 } from 'firebase/auth';
 import { FirebaseConfig } from '../types';
 import { DEFAULT_FIREBASE_CONFIG, IS_DEFAULT_FIREBASE_ENABLED } from '../firebaseConfig';
-import { useUI } from './UIContext';
+import { useUIActions } from './UIContext';
 import { getErrorCode, getErrorMessage } from '../utils/formHelpers';
 import { normalizeEmailCanonical } from '../utils/schemas';
-import { backendCache } from '../services/backendApi';
+import { backendCache, leaderboardApi } from '../services/backendApi';
 import { StorageManager } from '../utils/StorageManager';
+import {
+    beginSessionTeardown,
+    broadcastSessionLogout,
+    endSessionTeardown,
+    markUserOnboarded,
+    purgeAccountLocalData,
+    subscribeCrossTabLogout,
+} from '../utils/sessionIsolation';
 
 // --- TYPES ---
 interface AuthContextType {
@@ -29,6 +47,7 @@ interface AuthContextType {
     userId: string;
     userName: string;
     setUserName: (name: string) => void;
+    syncAuthDisplayName: (name: string) => Promise<void>;
     authError: string | null;
     clearAuthError: () => void;
     login: (identifier: string, password: string) => Promise<boolean>;
@@ -82,7 +101,8 @@ const formatFirebaseAuthError = (
         return 'کلید تنظیمات فایربیس (API Key) نامعتبر است. مقادیر تنظیمات فایربیس را بررسی کنید.';
     }
     if (code === 'auth/email-already-in-use') {
-        return `حسابی با «${identifier || 'این ایمیل'}» قبلاً ثبت شده است؛ لطفاً از تب ورود وارد شوید.`;
+        // Security invariant (Anti-Enumeration): never confirm whether a specific email/account exists
+        return 'امکان تکمیل ثبت‌نام با این مشخصات وجود ندارد. اگر قبلاً ثبت‌نام کرده‌اید، از بخش ورود اقدام کنید.';
     }
     if (code === 'auth/weak-password') {
         return 'رمز عبور ضعیف است و باید حداقل ۶ کاراکتر باشد.';
@@ -125,31 +145,66 @@ const formatFirebaseAuthError = (
 };
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { showToast, askConfirm } = useUI();
+    const { showToast, askConfirm } = useUIActions();
     const KEY_PREFIX = 'parsa_plan_v4_';
     const KEY_FB_CONFIG = KEY_PREFIX + 'firebase_config';
 
     const [user, setUser] = useState<User | null>(null);
     const [userId, setUserId] = useState<string>('parsaplan_local_user');
+    const activeUidRef = useRef<string>('parsaplan_local_user');
+    activeUidRef.current = userId;
     const [userName, setUserNameState] = useState('');
+    const userNameRef = useRef(userName);
+    userNameRef.current = userName;
     const [authError, setAuthError] = useState<string | null>(null);
     const [firebaseConfig, setFirebaseConfig] = useState<FirebaseConfig | null>(null);
     const [db, setDb] = useState<Firestore | null>(null);
     const [auth, setAuth] = useState<Auth | null>(null);
+    const dbRef = useRef<Firestore | null>(null);
+    dbRef.current = db;
+    const authRef = useRef<Auth | null>(null);
+    authRef.current = auth;
+    const firebaseConfigRef = useRef<FirebaseConfig | null>(null);
+    firebaseConfigRef.current = firebaseConfig;
     const [cloudStatus, setCloudStatus] = useState<'disconnected' | 'connected' | 'error'>('disconnected');
     const [cloudError, setCloudError] = useState<string | null>(null);
 
-    const clearAuthError = () => setAuthError(null);
+    const clearAuthError = useCallback(() => setAuthError(null), []);
 
-    const reportCloudStatus = (status: 'disconnected' | 'connected' | 'error', errorMessage?: string | null) => {
-        setCloudStatus(status);
-        setCloudError(status === 'error' ? errorMessage || null : null);
-    };
+    const reportCloudStatus = useCallback(
+        (status: 'disconnected' | 'connected' | 'error', errorMessage?: string | null) => {
+            setCloudStatus(status);
+            setCloudError(status === 'error' ? errorMessage || null : null);
+        },
+        []
+    );
 
-    const setUserName = (name: string) => {
-        setUserNameState(name);
-        showToast('نام ذخیره شد', 'success');
-    };
+    const syncAuthDisplayName = useCallback(async (name: string) => {
+        const trimmed = name.trim().slice(0, 80);
+        setUserNameState(trimmed);
+        const currentUser = authRef.current?.currentUser;
+        if (
+            trimmed &&
+            currentUser &&
+            !currentUser.isAnonymous &&
+            currentUser.displayName !== trimmed &&
+            typeof updateProfile === 'function'
+        ) {
+            try {
+                await updateProfile(currentUser, { displayName: trimmed });
+            } catch (err) {
+                console.warn('[Auth] Best-effort displayName sync skipped:', getErrorCode(err));
+            }
+        }
+    }, []);
+
+    const setUserName = useCallback(
+        (name: string) => {
+            void syncAuthDisplayName(name);
+            showToast('نام ذخیره شد', 'success');
+        },
+        [showToast, syncAuthDisplayName]
+    );
 
     // --- FIREBASE INITIALIZATION ---
     useEffect(() => {
@@ -167,6 +222,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 } catch (e) {
                     console.error('Error loading default firebase config', e);
                 }
+                return;
+            }
+
+            if (import.meta.env.PROD) {
+                try {
+                    localStorage.removeItem(KEY_FB_CONFIG);
+                } catch {}
                 return;
             }
 
@@ -198,36 +260,63 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 app = initializeApp(config);
             }
 
+            const databaseId = config.firestoreDatabaseId?.trim() || undefined;
             let firestore: Firestore;
             try {
-                firestore = initializeFirestore(app, {
-                    localCache: persistentLocalCache({
-                        tabManager: persistentMultipleTabManager(),
-                    }),
-                });
+                firestore = initializeFirestore(
+                    app,
+                    {
+                        localCache: persistentLocalCache({
+                            tabManager: persistentMultipleTabManager(),
+                        }),
+                    },
+                    databaseId
+                );
             } catch {
-                firestore = getFirestore(app);
+                firestore = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
             }
             const firebaseAuth = getAuth(app);
+
+            void getDocFromServer(doc(firestore, 'test', 'connection')).catch((connErr) => {
+                if (connErr instanceof Error && connErr.message.includes('the client is offline')) {
+                    console.error('Please check your Firebase configuration.');
+                }
+            });
 
             setDb(firestore);
             setAuth(firebaseAuth);
             setCloudStatus('connected');
 
             const unsub = onAuthStateChanged(firebaseAuth, (currentUser) => {
+                const prevUid = activeUidRef.current;
+                const nextUid = currentUser ? currentUser.uid : 'parsaplan_local_user';
+
+                // Security invariant (Cross-Account Isolation):
+                // If transitioning away from an authenticated account to another account or local mode,
+                // synchronously tear down in-memory contexts before switching userId so zero state leaks.
+                if (prevUid && prevUid !== 'parsaplan_local_user' && prevUid !== nextUid) {
+                    beginSessionTeardown(prevUid);
+                    setUserNameState('');
+                    endSessionTeardown();
+                }
+
                 setUser(currentUser);
                 if (currentUser) {
+                    backendCache.setScope(currentUser.uid);
+                    activeUidRef.current = currentUser.uid;
                     setUserId(currentUser.uid);
                     setCloudStatus('connected');
                     setCloudError(null);
-                    if (currentUser.displayName && !userName) {
+                    if (currentUser.displayName && !userNameRef.current) {
                         setUserNameState(currentUser.displayName);
                     }
-                    try {
-                        localStorage.setItem('parsaplan_onboarded', '1');
-                    } catch {}
+                    markUserOnboarded(currentUser.uid);
                 } else {
+                    backendCache.setScope('parsaplan_local_user');
+                    leaderboardApi.clearSessionState();
+                    activeUidRef.current = 'parsaplan_local_user';
                     setUserId('parsaplan_local_user');
+                    setUserNameState('');
                     setCloudError(null);
                 }
             });
@@ -240,22 +329,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
     };
 
-    const updateFirebaseConfig = (config: FirebaseConfig) => {
+    const updateFirebaseConfig = useCallback((config: FirebaseConfig) => {
+        if (IS_DEFAULT_FIREBASE_ENABLED || import.meta.env.PROD) {
+            showToast('تغییر تنظیمات فایربیس در محیط رسمی غیرفعال است.', 'warning');
+            return;
+        }
         localStorage.setItem(KEY_FB_CONFIG, JSON.stringify(config));
         setFirebaseConfig(config);
         window.location.reload();
-    };
+    }, [KEY_FB_CONFIG, showToast]);
 
-    const removeFirebaseConfig = () => {
+    const removeFirebaseConfig = useCallback(() => {
+        if (IS_DEFAULT_FIREBASE_ENABLED || import.meta.env.PROD) {
+            localStorage.removeItem(KEY_FB_CONFIG);
+            showToast('تنظیمات فایربیس پیش‌فرض سیستم فعال است.', 'info');
+            return;
+        }
         localStorage.removeItem(KEY_FB_CONFIG);
         setFirebaseConfig(null);
         setDb(null);
         setCloudStatus('disconnected');
         showToast('تنظیمات فایربیس حذف شد.', 'warning');
         window.location.reload();
-    };
+    }, [KEY_FB_CONFIG, showToast]);
 
-    const login = async (identifier: string, password: string): Promise<boolean> => {
+    const login = useCallback(async (identifier: string, password: string): Promise<boolean> => {
         setAuthError(null);
         if (!auth) {
             const msg = 'اتصال فایربیس برقرار نیست — می‌توانید از ادامه آفلاین استفاده کنید';
@@ -265,10 +363,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
         try {
             const email = normalizeAuthEmail(identifier);
-            await signInWithEmailAndPassword(auth, email, password);
-            try {
-                localStorage.setItem('parsaplan_onboarded', '1');
-            } catch {}
+            const cred = await signInWithEmailAndPassword(auth, email, password);
+            markUserOnboarded(cred?.user?.uid);
             showToast('خوش آمدید 🎉', 'success');
             return true;
         } catch (e: unknown) {
@@ -278,9 +374,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             showToast(msg, 'error');
             return false;
         }
-    };
+    }, [auth, showToast]);
 
-    const register = async (identifier: string, password: string, name: string): Promise<boolean> => {
+    const register = useCallback(async (identifier: string, password: string, name: string): Promise<boolean> => {
         setAuthError(null);
         if (!auth) {
             const msg = 'اتصال فایربیس برقرار نیست — تنظیمات فایربیس را بررسی کنید یا از ادامه آفلاین استفاده کنید';
@@ -292,12 +388,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const email = normalizeAuthEmail(identifier);
             const cred = await createUserWithEmailAndPassword(auth, email, password);
             if (name.trim() && cred?.user && typeof updateProfile === 'function') {
-                await updateProfile(cred.user, { displayName: name.trim() }).catch(() => {});
+                try {
+                    await updateProfile(cred.user, { displayName: name.trim() });
+                } catch (profileErr) {
+                    console.warn('[Auth] Failed to sync displayName to Firebase Auth profile:', getErrorCode(profileErr));
+                    showToast('ثبت‌نام انجام شد اما ذخیره نام در پروفایل احراز هویت با تاخیر انجام می‌شود.', 'warning');
+                }
             }
             if (name.trim()) setUserNameState(name.trim());
-            try {
-                localStorage.setItem('parsaplan_onboarded', '1');
-            } catch {}
+            markUserOnboarded(cred?.user?.uid);
             showToast(`خوش آمدی ${name || 'دوست من'} 🎉`, 'success');
             return true;
         } catch (e: unknown) {
@@ -307,9 +406,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             showToast(msg, 'error');
             return false;
         }
-    };
+    }, [auth, showToast]);
 
-    const loginWithGoogle = async (): Promise<boolean> => {
+    const loginWithGoogle = useCallback(async (): Promise<boolean> => {
         setAuthError(null);
         if (!auth) {
             const msg = 'ابتدا اتصال فایربیس را در تنظیمات فعال کنید یا از ادامه آفلاین استفاده نمایید';
@@ -321,12 +420,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const provider = new GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
             const cred = await signInWithPopup(auth, provider);
-            if (cred?.user?.displayName) {
+            // Do NOT blindly overwrite an offline-edited name; StoreContext owns authoritative userName
+            // and prompts via GuestMergeModal when guest changes exist.
+            if (cred?.user?.displayName && !userNameRef.current) {
                 setUserNameState(cred.user.displayName);
             }
-            try {
-                localStorage.setItem('parsaplan_onboarded', '1');
-            } catch {}
+            markUserOnboarded(cred?.user?.uid);
             showToast('ورود با گوگل موفقیت‌آمیز بود 🎉', 'success');
             return true;
         } catch (e: unknown) {
@@ -341,9 +440,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             showToast(msg, 'error');
             return false;
         }
-    };
+    }, [auth, showToast]);
 
-    const resetPassword = async (identifier: string): Promise<boolean> => {
+    const resetPassword = useCallback(async (identifier: string): Promise<boolean> => {
         setAuthError(null);
         if (!auth) {
             const msg = 'اتصال فایربیس برقرار نیست';
@@ -374,37 +473,35 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             showToast(msg, 'error');
             return false;
         }
-    };
+    }, [auth, showToast]);
 
-    const loginOffline = () => {
+    const loginOffline = useCallback(() => {
         setAuthError(null);
+        const displayName = userNameRef.current || 'کاربر محلی';
         const dummyUser = {
             uid: 'parsaplan_local_user',
-            displayName: userName || 'کاربر محلی',
+            displayName,
             isAnonymous: true,
             email: 'local@parsaplan.local',
         };
         setUser(dummyUser as unknown as User);
+        activeUidRef.current = 'parsaplan_local_user';
         setUserId('parsaplan_local_user');
-        setUserNameState(userName || 'کاربر محلی');
-        try {
-            localStorage.setItem('parsaplan_onboarded', '1');
-        } catch {}
+        setUserNameState(displayName);
+        markUserOnboarded('parsaplan_local_user');
         showToast('ورود آفلاین موفقیت‌آمیز بود 🔌', 'success');
-    };
+    }, [showToast]);
 
-    const loginAsGuest = async (): Promise<boolean> => {
+    const loginAsGuest = useCallback(async (): Promise<boolean> => {
         setAuthError(null);
         if (!auth) {
             loginOffline();
             return true;
         }
         try {
-            await signInAnonymously(auth);
+            const cred = await signInAnonymously(auth);
             setUserNameState((prev) => prev || 'مهمان');
-            try {
-                localStorage.setItem('parsaplan_onboarded', '1');
-            } catch {}
+            markUserOnboarded(cred?.user?.uid || 'parsaplan_local_user');
             showToast('به عنوان مهمان ابری وارد شدید 👋', 'info');
             return true;
         } catch (e: unknown) {
@@ -412,69 +509,180 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             loginOffline();
             return true;
         }
-    };
+    }, [auth, loginOffline, showToast]);
 
-    const logout = async () => {
-        if (userId === 'parsaplan_local_user') {
-            backendCache.clear();
-            StorageManager.clearSensitiveLocalState();
-            setUser(null);
-            showToast('از حساب آفلاین خارج شدید', 'info');
+    const performAtomicLogout = useCallback(
+        async (exitingUid: string, options?: { broadcast?: boolean; toastMessage?: string }) => {
+            // 1. Synchronously freeze auto-saves, detach onSnapshot listeners, and wipe in-memory contexts
+            beginSessionTeardown(exitingUid);
+            try {
+                if (options?.broadcast !== false) {
+                    broadcastSessionLogout(exitingUid);
+                }
+                setUser(null);
+                setUserNameState('');
+                setCloudError(null);
+                activeUidRef.current = 'parsaplan_local_user';
+                setUserId('parsaplan_local_user');
+                backendCache.setScope('parsaplan_local_user');
+
+                // 2. Sign out from Firebase Auth if active
+                const currentAuth = authRef.current;
+                if (currentAuth && exitingUid !== 'parsaplan_local_user') {
+                    try {
+                        await signOut(currentAuth);
+                    } catch (err) {
+                        console.warn('[Auth] signOut warning during atomic logout:', err);
+                    }
+                }
+
+                // 3. Purge all account-scoped IndexedDB, localStorage, memory caches & SW runtime caches
+                await purgeAccountLocalData(exitingUid);
+
+                // 4. Purge Firestore local IndexedDB persistence so User B never sees User A's cached docs
+                const currentDb = dbRef.current;
+                const currentCfg = firebaseConfigRef.current;
+                if (
+                    currentDb &&
+                    exitingUid !== 'parsaplan_local_user' &&
+                    typeof terminate === 'function' &&
+                    typeof clearIndexedDbPersistence === 'function'
+                ) {
+                    try {
+                        await terminate(currentDb);
+                        await clearIndexedDbPersistence(currentDb);
+                        const existingApps = getApps();
+                        if (existingApps.length > 0 && typeof deleteApp === 'function' && currentCfg) {
+                            await deleteApp(existingApps[0]);
+                            const freshApp = initializeApp(currentCfg);
+                            const databaseId = currentCfg.firestoreDatabaseId?.trim() || undefined;
+                            let freshDb: Firestore;
+                            try {
+                                freshDb = initializeFirestore(
+                                    freshApp,
+                                    {
+                                        localCache: persistentLocalCache({
+                                            tabManager: persistentMultipleTabManager(),
+                                        }),
+                                    },
+                                    databaseId
+                                );
+                            } catch {
+                                freshDb = databaseId ? getFirestore(freshApp, databaseId) : getFirestore(freshApp);
+                            }
+                            const freshAuth = getAuth(freshApp);
+                            setDb(freshDb);
+                            setAuth(freshAuth);
+                        }
+                    } catch (cacheErr) {
+                        // Safe fallback if another tab holds an active Firestore lock or in mocked tests
+                        console.warn('[Auth] Firestore persistence clear skipped:', cacheErr);
+                    }
+                }
+
+                if (options?.toastMessage) {
+                    showToast(options.toastMessage, 'info');
+                }
+            } finally {
+                endSessionTeardown();
+            }
+        },
+        [showToast]
+    );
+
+    // Cross-tab logout synchronization (BroadcastChannel + localStorage fallback)
+    useEffect(() => {
+        return subscribeCrossTabLogout((remoteExitingUid) => {
+            const currentUid = activeUidRef.current;
+            if (currentUid === remoteExitingUid || currentUid !== 'parsaplan_local_user') {
+                void performAtomicLogout(currentUid, {
+                    broadcast: false,
+                    toastMessage: 'نشست شما در تب دیگری بسته شد',
+                });
+            }
+        });
+    }, [performAtomicLogout]);
+
+    const logout = useCallback(async () => {
+        const exitingUid = activeUidRef.current || 'parsaplan_local_user';
+        if (exitingUid === 'parsaplan_local_user') {
+            await performAtomicLogout(exitingUid, { toastMessage: 'از حساب آفلاین خارج شدید' });
             return;
         }
-        if (!auth) {
-            backendCache.clear();
-            StorageManager.clearSensitiveLocalState();
-            setUser(null);
-            showToast('خارج شدید', 'info');
+        if (!authRef.current) {
+            await performAtomicLogout(exitingUid, { toastMessage: 'خارج شدید' });
             return;
         }
         askConfirm(
             'خروج از حساب',
-            'آیا مطمئن هستید؟ دیتای لوکال باقی می‌ماند.',
+            'آیا مطمئن هستید؟ کش و داده‌های محلی این حساب روی مرورگر به‌طور کامل پاک‌سازی می‌شود.',
             async () => {
-                backendCache.clear();
-                StorageManager.clearSensitiveLocalState();
-                await signOut(auth);
-                showToast('خارج شدید', 'info');
+                await performAtomicLogout(exitingUid, { toastMessage: 'خارج شدید و حافظه محلی حساب پاک‌سازی شد' });
             },
             'info'
         );
-    };
+    }, [askConfirm, performAtomicLogout]);
 
-    return (
-        <AuthContext.Provider
-            value={{
-                user,
-                userId,
-                userName,
-                setUserName,
-                authError,
-                clearAuthError,
-                login,
-                register,
-                loginWithGoogle,
-                resetPassword,
-                loginAsGuest,
-                loginOffline,
-                logout,
-                firebaseConfig,
-                updateFirebaseConfig,
-                removeFirebaseConfig,
-                cloudStatus,
-                cloudError,
-                reportCloudStatus,
-                db,
-                auth,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
+    const contextValue = useMemo<AuthContextType>(
+        () => ({
+            user,
+            userId,
+            userName,
+            setUserName,
+            syncAuthDisplayName,
+            authError,
+            clearAuthError,
+            login,
+            register,
+            loginWithGoogle,
+            resetPassword,
+            loginAsGuest,
+            loginOffline,
+            logout,
+            firebaseConfig,
+            updateFirebaseConfig,
+            removeFirebaseConfig,
+            cloudStatus,
+            cloudError,
+            reportCloudStatus,
+            db,
+            auth,
+        }),
+        [
+            user,
+            userId,
+            userName,
+            setUserName,
+            syncAuthDisplayName,
+            authError,
+            clearAuthError,
+            login,
+            register,
+            loginWithGoogle,
+            resetPassword,
+            loginAsGuest,
+            loginOffline,
+            logout,
+            firebaseConfig,
+            updateFirebaseConfig,
+            removeFirebaseConfig,
+            cloudStatus,
+            cloudError,
+            reportCloudStatus,
+            db,
+            auth,
+        ]
     );
+
+    return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
     if (!context) throw new Error('useAuth must be used within AuthProvider');
     return context;
+};
+
+export const useOptionalAuth = () => {
+    return useContext(AuthContext);
 };

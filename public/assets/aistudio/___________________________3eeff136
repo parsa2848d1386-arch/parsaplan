@@ -1,0 +1,212 @@
+﻿گزارش مهندسی کانتکست و پرامپت جامع برای بازسازی ریشه‌ای وب‌اپ وایب‌کدشده
+برای اینکه هوش مصنوعی کدنویس شما (مانند Claude Code، Cursor، OpenAI Codex یا Cline) ریشه خطاهای اپلیکیشن را شناسایی کرده و تمام باگ‌های هم‌خانواده آن‌ها را در لایه سرور، احراز هویت، همگام‌سازی و کش پاک‌سازی کند، در بخش سوم همین گزارش یک پرامپت آماده کپی و ارسال مستقیم قرار دارد که مطابق با جدیدترین روش‌های مهندسی کانتکست و عامل‌های کدنویس تا آذر ۱۴۰۵ (نوامبر–دسامبر ۲۰۲۶) طراحی شده است. پنج علامتی که به عنوان مثال مطرح کردید (به‌هم‌ریختگی تیک و شمارش تسک‌ها بین دو دستگاه، جایگزین‌شدن نام آفلاین با مقدار قبلی پس از ورود مجدد با گوگل، همگام‌نشدن چت‌های اخیر هوش مصنوعی، نشت اطلاعات بین اکانت‌ها و ذخیره‌نشدن برخی تنظیمات) باگ‌های تصادفی و مجزا نیستند؛ بلکه نتیجه الگوی رایج در وب‌اپ‌های وایب‌کدشده هستند که در آن‌ها مدل هوش مصنوعی به جای پیاده‌سازی مرزهای اعتماد سرور، کنترل هم‌زمانی و جداسازی کش، کدی تولید می‌کند که صرفاً در مسیر خوش‌بینانه و تک‌کاربره اجرا شود1.
+یک محدودیت مهم که پیش از اجرای این پرامپت باید در نظر بگیرید آن است که حتی قوی‌ترین مدل‌های کدنویس در سال ۱۴۰۵ نیز اگر در یک گفت‌وگوی طولانی و بدون ساختار کل کدبیس را یک‌جا بازنویسی کنند، دچار «فرسایش کانتکست» (Context Rot) می‌شوند و مجوزها یا مدیریت خطاها را از قلم می‌اندازند4. به همین دلیل، پرامپت ارائه‌شده عامل کدنویس را وادار می‌کند ابتدا کل مخزن را بدون ویرایش کد ممیزی کند و با الگوبرداری از خطاهای نمونه، تمام باگ‌های مشابه پنهان را بیابد، سپس از شما درباره تصمیم‌های مبهم محصول سوال بپرسد و طرح فازبندی‌شده بنویسد، و در نهایت اصلاحات را در مایلستون‌های کوچک با راستی‌آزمایی خودکار چندکاربره تحویل دهد7.
+تحلیل ریشه‌های ساختاری خطاها و کشف موارد مشابه
+شواهد صنعتی گردآوری‌شده تا پاییز ۱۴۰۵ نشان می‌دهد که شکاف میان «ظاهر کارکردی کد» و «ایمنی و انسجام واقعی سیستم» مشکل فراگیر کدهای تولیدشده با هوش مصنوعی است. بر اساس جمع‌بندی‌های صنعتی از گزارش‌های شرکت امنیتی Veracode، میانگین قبولی کدهای تولیدشده توسط مدل‌ها در آزمون‌های امنیتی در به‌روزرسانی ۲۸ ژوئیه ۲۰۲۶ (مرداد ۱۴۰۵) ۵۶ درصد بوده که نسبت به ۵۵ درصد در گزارش نخست این شرکت (و بیش از ۹۵ درصد صحت نحوی در برابر حدود ۵۵ درصد قبولی امنیتی در گزارش ۲۴ مارس ۲۰۲۶) تقریباً ثابت مانده است2. در بررسی‌های میدانی نیز پژوهش آزمایشگاه Wiz Research در ۱۸ سپتامبر ۲۰۲۵ گزارش داد که ۱ از هر ۵ سازمان با ساخت نرم‌افزار روی پلتفرم‌های وایب‌کدینگ خود را به‌طور ناخواسته در معرض ریسک پیکربندی‌های نادرست—از جمله احراز هویت کاملاً مرورگری—قرار می‌دهد2؛ اسکن ۱۶۴۵ اپلیکیشن Lovable توسط پژوهشگر امنیتی مت پالمر (Matt Palmer) در ۱۷۰ مورد (حدود ۱۰/۳ درصد) تنظیمات ناکافی Row Level Security در Supabase را با شناسه CVE-2025-48757 و امتیاز بحرانی CVSS 9.3 ثبت کرد11؛ گزارش نشریه WIRED در ۷ مه ۲۰۲۶ به نقل از شرکت RedAccess از نبود کنترل امنیتی یا احراز هویت واقعی در بیش از ۵۰۰۰ وب‌اپ و نشت داده حساس در حدود ۴۰ درصد آن‌ها خبر داد2؛ و شرکت مشاوره‌ای FNB Solutions در یادداشت ممیزی سال ۲۰۲۶ خود (بدون اعلام حجم کل نمونه) گزارش کرد که ۷ مورد از هر ۱۰ اپلیکیشن Next.js بررسی‌شده دست‌کم یک Server Action بدون چک مجوز دسترسی داشته‌اند و نیمی از آن‌ها داده‌های بیشتری از آنچه در رابط کاربری نمایش داده می‌شد به کلاینت برمی‌گرداندند12. همچنین پلتفرم ارزیابی LaunchReadyCode در گزارش ژوئن ۲۰۲۶ خود بر پایه ۱۲۷ اسکن مبتنی بر URL (بین مارس تا ژوئن ۲۰۲۶) مدعی شد ۷۱ درصد اپلیکیشن‌ها (۹۰ از ۱۲۷ مورد) دست‌کم یک آسیب‌پذیری بحرانی P0 و ۶۳ درصد از کل مجموعه داده‌اش فقدان کامل پایش خطا داشته‌اند13؛ با توجه به اینکه اسکنرهای بیرونی مبتنی بر URL قادر به تشخیص نقص‌هایی نظیر نبود auth.uid() در سیاست‌های RLS دیتابیس نیستند1، نرخ واقعی نقص‌های سرور و دسترسی می‌تواند از آمار اسکن‌های سطحی نیز فراتر باشد.
+دلیل تکرار گسترده این باگ‌ها در یک وب‌اپ وایب‌کدشده به دو مکانیزم ساختاری بازمی‌گردد. نخست، تحلیل شرکت امنیتی Arnica در ژوئن ۲۰۲۶ توضیح می‌دهد که نقص اصلی کدهای هوش مصنوعی اغلب نه وجود یک دستور خطرناک آشکار، بلکه «نبود کنترل» (Absent-Control) و گسست بین فایل‌هاست؛ یعنی مسیر API در یک فایل نوشته می‌شود اما بررسی مالکیت یا کنترل هم‌زمانی در فایل دیگری فراموش می‌شود و ابزارهای ساده متوجه نبود آن نمی‌شوند3. دوم، بنا بر مشاهدات راهنمای Vibe-Eval، هوش مصنوعی الگوهای اولیه کدبیس (معمولاً ۳ فایل نخست تولیدشده) را به عنوان قرارداد پیش‌فرض در سراسر پروژه تکثیر می‌کند14؛ بنابراین اگر در اولین جدول دیتابیس RLS فعال نشده، اولین کوئری کش کلاینت بدون userId کلیدگذاری شده، یا اولین خطای ذخیره در یک catch خالی پنهان شده باشد، به احتمال بسیار زیاد ده‌ها مورد مشابه دقیقاً به همان شکل در بخش‌های دیگر برنامه پنهان شده‌اند.
+
+
+نمونه علامت گزارش‌شده
+	ریشه فنی و معماری خطا
+	موارد مشابه پنهان که AI باید در کل اپ پیدا و اصلاح کند
+	استاندارد اصلاح مهندسی (تا آذر ۱۴۰۵)
+	تیک‌زدن و برداشتن هم‌زمان تسک‌ها در دو دستگاه و مغایرت شمارش (۲ در برابر ۱)
+	نبود کنترل هم‌زمانی خوش‌بینانه (OCC)، بازنویسی کور کل رکورد، نبود کلید یکتا برای عملیات (Idempotency) و جدابودن شمارنده‌ها از تراکنش دیتابیس15.
+	تکرار رکورد هنگام کلیک دوگانه یا قطع و وصل شبکه، پاک‌شدن مخفیانه ویرایش هم‌زمان یادداشت یا متن توسط دستگاه دوم، مغایرت بج‌ها با لیست واقعی و شرایط مسابقه در سهمیه‌ها15.
+	افزودن ستون version یا updated_at همراه با ETag/If-Match و خطای HTTP 409 Conflict، ارسال client_mutation_id با ایندکس یکتا، ادغام سطح فیلد و محاسبه تراکنشی شمارنده‌ها15.
+	تغییر نام در حالت آفلاین/مهمان و برگشت به نام قبلی پس از ورود مجدد با گوگل
+	جدابودن ذخیره‌سازی محلی از اکانت سرور، نبود صف پایدار تغییرات آفلاین (Outbox) و بازنویسی کور کلاینت با داده کهنه سرور هنگام اتصال یا ورود مجدد16.
+	ازبین‌رفتن تسک‌ها، پیش‌نویس‌ها، تنظیمات یا چت‌های ساخته‌شده در حالت آفلاین/مهمان پس از لاگین گوگل، و خطر پیوند ناامن نشست مهمان به اکانت دائمی بدون احراز مالکیت17.
+	ساخت صف تراکنشی Outbox با نگاشت مجدد شناسه‌های موقت temp_*، ادغام سطح فیلد یا پرچم‌گذاری تعارض (validateSyncBatch) و پیوند امن نشست مهمان به OAuth با تایید مالکیت17.
+	نیامدن چت‌های اخیر هوش مصنوعی در همه دستگاه‌های متصل به گوگل
+	ذخیره تاریخچه چت در localStorage یا IndexedDB مرورگر به جای دیتابیس سرور، کلیدگذاری با شناسه نشست موقت به جای user_id یکتا یا نبود هیدراتاسیون اولیه از سرور11.
+	محبوس‌ماندن پرامپت‌های ذخیره‌شده، تنظیمات مدل، پیش‌نویس‌ها یا پیوست‌ها در یک مرورگر؛ و ریسک فراخوانی مستقیم API مدل هوش مصنوعی از مرورگر و افشای کلید در باندل JS یا NEXT_PUBLIC_1.
+	انتقال کامل تاریخچه چت و حافظه بین‌دستگاهی به دیتابیس سرور با کلید ثابت کاربر (user_id / OAuth sub)، واکشی خودکار پس از ورود و انتقال تمام کلیدها و فراخوانی‌های هوش مصنوعی به سرور1.
+	نشت یا اشتراک‌گذاری اطلاعات بین اکانت‌های مختلف
+	نبود userId در کلید کش (مانند queryKey) همراه با staleTime > 0، پاک‌نشدن کش مرورگر و Service Worker در خروج، نبود RLS، اتکای صرف به Middleware (CVE-2025-29927) یا کش ایستا برای کاربران ناشناس12.
+	دسترسی یک کاربر به داده کاربر دیگر با تغییر ID در URL یا API (IDOR)، نمایش داده کاربر قبلی تا زمان Refresh اجباری (Ctrl+F5) و باقی‌ماندن نشست در تب‌های باز دیگر12.
+	اجبار RLS (auth.uid() = user_id یا معادل آن) و چک مالکیت در تمام جداول، باکت‌ها، APIها و Server Actionها؛ کلیدگذاری کش با userId؛ و اجرای queryClient.clear() + پاک‌سازی IndexedDB/SW و همگام‌سازی خروج بین تب‌ها12.
+	ذخیره‌نشدن برخی تنظیمات پس از تغییر
+	خطای خاموش در try/catch خالی یا Promise بدون await، به‌روزرسانی خوش‌بینانه UI بدون درخواست واقعی یا بدون Rollback هنگام خطا، ناهم‌خوانی اسکیما و شکست بی‌صدای OPFS در مرورگرهایی مثل Safari17.
+	تغییر تم، نوتیفیکیشن، پروفایل، حذف آیتم یا انتخاب‌های فرم که موقتاً اعمال می‌شوند ولی با رفرش صفحه می‌پرند و هیچ پیام خطایی هم به کاربر نمایش داده نمی‌شود17.
+	حذف کامل catchهای خالی، الگوی onMutate (اسنپ‌شات)، onError (بازگشت و خطای واضح) و onSettled (تایید سرور)، یکسان‌سازی اسکیما و Fallback پایدار از OPFS به IndexedDB17.
+	ناپایداری کلی زیرساخت سرور، ورود گوگل و احراز هویت
+	نگهداری توکن در localStorage در دسترس XSS، نبود PKCE/CSRF، لغونشدن نشست در سرور هنگام خروج، نسخه آسیب‌پذیر فریم‌ورک (CVE-2025-55182) یا بسته‌های جعلی تولیدی AI2.
+	ورود خودکار ناخواسته در پس‌زمینه (RFC 10017)، معتبر ماندن کوکی سرقت‌شده پس از Logout، نبود محدودیت نرخ (Rate Limit) و استفاده از بسته‌های منسوخ یا خیالی (۵/۲ درصد در مدل‌های تجاری و ۲۱/۷ درصد در متن‌باز بنا بر پژوهش USENIX 2025)2.
+	الگوی Backend-for-Frontend (BFF) با کوکی‌های __Host-، HttpOnly، Secure و SameSite=Strict، جریان Authorization Code + PKCE (S256)، محافظت CSRF، لغو سمت سرور در Logout و به‌روزرسانی فریم‌ورک12.
+	در زمینه ادغام داده‌های آفلاین یا مهمان با ورود گوگل، یک آسیب‌پذیری مهم سال ۲۰۲۶ زنگ خطر جدی به صدا درآورده است: در آسیب‌پذیری CVE-2026-126801 (در نرم‌افزار Rote نسخه‌های ۱.۲.۰ تا ۲.۶.۰)، نقطه اتصال و ادغام اکانت OAuth بدون احراز مالکیت واقعی اجازه می‌داد یک کاربر احرازهویت‌شده اکانت کاربر دیگری را به حساب خود پیوند بزند22. از این رو، هر منطق همگام‌سازی و ادغام حساب آفلاین یا مهمان با گوگل باید بر پایه تایید نشست و مالکیت معتبر طراحی شود و هرگز نباید صرفاً بر مبنای تطابق ایمیل یا نام کاربری دست به ادغام خودکار بزند21.
+اصول روز مهندسی کانتکست و پرامپت‌نویسی کدنویسی تا آذر ۱۴۰۵
+بزرگ‌ترین تحول روش‌شناختی هوش مصنوعی از اواسط ۲۰۲۵ تا آذر ۱۴۰۵ (نوامبر–دسامبر ۲۰۲۶)، گذار از «پرامپت‌نویسی صرف» به مهندسی کانتکست (Context Engineering) است44. تیم مهندسی Anthropic در سپتامبر ۲۰۲۵ مهندسی کانتکست را هنر گزینش و نگهداری «کوچک‌ترین مجموعه توکن‌های پُرسیگنال» در کل ورودی مدل—شامل دستورالعمل سیستم، ابزارها، سرورهای MCP، حافظه و تاریخچه گفت‌وگو—تعریف کرد44. دلیل فنی این حساسیت در مطالعه تجربی سال ۲۰۲۵ شرکت Chroma (توسعه‌دهنده دیتابیس برداری) روی ۱۹۴,۴۸۰ فراخوانی از ۱۸ مدل شرکت‌های Anthropic، OpenAI، Google و Alibaba نشان داده شد: دقت مدل‌ها با افزایش طول ورودی حتی پیش از پرشدن پنجره کانتکست افت می‌کند و متون مرتبط اما انحرافی (Distractors) عملکرد را بیشتر تضعیف می‌کنند، هرچند شدت این افت بسته به مدل، نوع کار و جنس محتوا متفاوت است4. در ارزیابی داخلی Anthropic در ۲۹ سپتامبر ۲۰۲۵ روی Claude Sonnet 4.5 نیز گزارش شد که قابلیت ویرایش خودکار کانتکست (Context Editing) به‌تنهایی ۲۹ درصد بهبود عملکرد به همراه داشته و در آزمون ۱۰۰مرحله‌ای جست‌وجوی وب مصرف توکن را ۸۴ درصد کاهش داده است48. بسیاری از راهنماهای عملی مهندسی نرم‌افزار در سال ۲۰۲۶ بر پایه تجربه میدانی (و نه بنچمارک‌های کنترل‌شده آکادمیک) توصیه می‌کنند اشغال پنجره کانتکست زیر ۳۰ تا ۴۰ درصد نگه داشته شود و حوالی ۵۰ درصد فشرده‌سازی انجام گیرد45.
+در سطح عامل‌های کدنویس (Agentic Coding) تا نوامبر ۲۰۲۶، راهنماهای رسمی Anthropic برای Claude Code (که مطالعه مهارتی آن تا پایان اکتبر ۲۰۲۵ فعالیت عامل‌های کدنویس را بر اساس برچسب‌های هم‌تالیف گیت در حدود ۱۶ تا ۲۳ درصد از ۱۲۸ هزار مخزن عمومی گیت‌هاب و بیش از دو برابر آن در مخازن جدیدتر برآورد کرده است)49 و مستندات رسمی OpenAI برای Codex و خانواده GPT-5 (به‌همراه زیست‌بوم GPT-5.5 عرضه‌شده در ۲۳ آوریل ۲۰۲۶)50 روی چند اصل کلیدی هم‌گرا شده‌اند. نخست، ایده توسعه مشخصات‌محور (Spec-Driven Development) که شان گرو از OpenAI در ژوئن ۲۰۲۵ مطرح کرد و در آن فایل مشخصات (SPEC.md) به جای چت‌های پراکنده، دارایی اصلی و مبنای رفتار سیستم قرار می‌گیرد52. دوم، چرخه Plan ← Explore ← Execute ← Verify8: عامل ابتدا بدون تغییر کد کل مخزن را کاوش می‌کند و یافته‌های قطعی ([CONFIRMED]) را از حدس‌ها تفکیک می‌نماید53، سپس برای تصمیم‌های محصول از کاربر سوال می‌پرسد و طرح مکتوب می‌دهد5. سوم، ساختاردهی تمیز با تگ‌های XML و تنظیم «ارتفاع مناسب دستورالعمل» (Right Altitude)47، شکستن بازسازی‌های بزرگ‌تر از ۱۰ فایل یا ۵۰۰ خط به نشست‌های جداگانه با فایل‌های پیشرفت خارجی (AUDIT_PROGRESS.md / claude-progress.txt) و کامیت‌های گیت6، و کنترل رفتارهای مدل‌های جدید—از جمله پرهیز از درخواست گزارش‌های کلامی میانی در راهنمای Codex تا عامل وسط کار متوقف نشود50، استفاده از عبارت هدفمند برای پوشش کامل حالات مرزی به جای تکیه بر حداقل‌گرایی پیش‌فرض10، و واگذاری راستی‌آزمایی به ابزارهای قطعی (tsc --noEmit، تست‌های ایزولاسیون Playwright با browser.newContext() و context.setOffline(true)، و چک‌های RLS) بدون ایجاد حلقه‌های بازبینی وسواسی بی‌مورد9.
+
+
+بعد مقایسه
+	روش سنتی وایب‌کدینگ (۲۰۲۴ تا اوایل ۲۰۲۵)
+	روش مهندسی کانتکست و مشخصات (تا آذر ۱۴۰۵ / نوامبر ۲۰۲۶)
+	نوع ورودی به مدل
+	درخواست‌های مبهم گفت‌وگویی («این پنج باگ را درست کن»)
+	پرامپت تگ‌گذاری‌شده XML + فایل‌های SPEC.md و AUDIT_PROGRESS.md با مرزهای شفاف10
+	نقطه شروع عامل
+	ویرایش فوری فایل‌ها بر پایه حدس از نام پوشه‌ها
+	کاوش فقط-خواندنی کل مخزن با استناد خط‌به‌خط (file:line) و کشف الگوهای معیوب هم‌خانواده8
+	مدیریت ابهام محصول
+	تصمیم‌گیری بی‌صدا و سلیقه‌ای مدل در موارد حساس
+	توقف اجباری در Plan Mode و طرح سوالات چندگزینه‌ای پیش از تغییر هر فایل5
+	اندازه جلسات و جلوگیری از Context Rot
+	بازنویسی یک‌جا در یک چت طولانی تا بروز تناقض داخلی
+	فازبندی مایلستون‌های کوچک (کمتر از ۱۰ فایل / ۵۰۰ خط) در سشن‌های تمیز با Git Commit4
+	معیار اتمام کار (Done)
+	ادعای متنی هوش مصنوعی («همه چیز اصلاح شد»)
+	اجرای تازه و کامل Typecheck، تست‌های امنیتی API/RLS و تست هم‌زمان چندنشستی Playwright9
+	پرامپت آماده اجرا برای هوش مصنوعی کدنویس
+کل متن داخل کادر زیر را عیناً کپی کرده و در یک نشست جدید و تمیز (ترجیحاً پس از فعال‌کردن Plan Mode) برای عامل کدنویس خود ارسال کنید تا هم پاسخ‌ها و سوالات را به فارسی دقیق برای شما بنویسد و هم کد و تست‌ها را به انگلیسی استاندارد پیاده‌سازی کند:
+<language_and_communication>
+* Communicate ALL audit reports, architectural plans, clarifying questions, risk warnings, and verification summaries to the user in clear, precise Persian (فارسی).
+* Write all source code, SQL migrations, schema definitions, tests, configuration files, and internal engineering artifacts (SPEC.md, REMEDIATION_PLAN.md, AUDIT_PROGRESS.md) in clean English matching repository conventions.
+</language_and_communication>
+<context_engineering_and_safety_rules>
+   1. Evidence Over Inference: Never assume how an endpoint, store, database table, or auth flow works. Inspect actual files and cite exact file:line references. Separate [CONFIRMED] findings from [ASSUMPTION] or [UNKNOWN].
+   2. Pattern-Cloning Sweep: Vibe-coded codebases replicate early flawed patterns across dozens of files. Whenever you locate a root defect (e.g., an unguarded Server Action/endpoint, a missing userId cache key, an empty catch, or localStorage trapping data), grep and audit the ENTIRE repository for every sibling occurrence.
+   3. Scoped Execution (Prevent Context Rot): Do NOT refactor >10 files or >500 lines in one unstructured pass. Work strictly through small, dependency-ordered milestones tracked in SPEC.md and AUDIT_PROGRESS.md.
+   4. Supply-Chain & Destructive Action Safety: Verify any newly recommended package exists and is actively maintained before installation (prevent slopsquatting). Never run destructive database resets, drop tables, delete secrets, or modify production data without explicit user confirmation.
+   5. Be Ambitious on Completeness & Fail-Closed Security: Do not settle for minimal happy-path fixes. Handle edge cases, offline indicators, conflict feedback, error states, and fail-closed authorization checks thoroughly.
+   6. Deterministic Verification: Never claim a bug or milestone is fixed from code inspection alone. Run the actual build, typecheck, lint, backend security checks, and automated E2E tests fresh once per milestone and inspect full exit codes and outputs.
+</context_engineering_and_safety_rules>
+<symptom_probes_non_exhaustive>
+The user observed the following failures. Treat these STRICTLY as non-exhaustive diagnostic probes to diagnose underlying architectural causes and fix ALL analogous defects across the entire application—do NOT apply narrow patches to only these 5 examples:
+      1. Multi-Device Concurrency Desync: Signing in with Google on two devices concurrently, checking 3 tasks on Device A and unchecking 1 on Device B corrupts state so one device shows 2 tasks remaining and the other shows 1.
+      2. Offline/Guest vs. Authenticated State Overwrite: Saving a display name while signed in with Google, later opening the app offline/unauthenticated and changing the name, then signing back in with Google reverts to the old name instead of reconciling/preserving the newer edit.
+      3. Missing Cross-Device Persistence (AI Chat): Recent AI chat histories do not appear across all devices logged into the same Google account.
+      4. Cross-Account Data Leakage: Certain records/data leak or appear shared across different user accounts.
+      5. Silent Write Failures (Settings): Several settings change visually in the UI but fail to persist across reloads or sessions.
+      6. Overall Objective: Harden the entire backend/server architecture, Google login, session lifecycle, data isolation, offline/online sync, AI workflows, and all similar features end-to-end.
+</symptom_probes_non_exhaustive>
+<systemic_audit_and_fix_domains>
+Audit and remediate the ENTIRE codebase across these 6 domains:
+Domain 1: Authentication, Google OAuth, Session Lifecycle & Secret Hygiene
+         * Audit Google OAuth flow: verify Authorization Code flow with PKCE (S256), state/nonce validation, and exact redirect URIs.
+         * Eliminate unsafe browser-stored OAuth/session tokens (localStorage, sessionStorage, IndexedDB) wherever possible by adopting or hardening a Backend-for-Frontend (BFF) or server-validated HttpOnly, Secure, SameSite cookie session (__Host- prefix on same-origin HTTPS), using high-entropy CSPRNG session IDs regenerated on login/privilege change and explicitly revoked server-side on logout.
+         * Enforce CSRF protection on all state-changing routes and rate limiting on auth, AI, and write endpoints.
+         * Scan every client file, .env*, and NEXT_PUBLIC_* / VITE_* variable for leaked API keys or service-role secrets. Route ALL AI provider calls (LLM chat, embeddings) and paid third-party integrations strictly through authenticated server endpoints.
+         * Audit framework and auth library versions against known middleware-bypass or RSC vulnerabilities and ensure edge middleware is NEVER the sole authorization layer.
+Domain 2: Multi-Tenant Authorization & Client Cache/Storage Isolation
+         * Backend & Database Layer: Inventory EVERY table, view, RPC, storage bucket, realtime subscription, API route, and Server Action ("use server"). Enforce authentication and strict object-level ownership (user_id = session.user.id) on EVERY read, create, update, and delete path—including direct POST calls and ID-based queries (IDOR prevention). Ensure database access rules (such as Supabase Row Level Security or Firebase Security Rules) are explicitly enabled and verified on every table/collection, distinguishing anonymous/guest claims if supported. Disable static/shared caching on user-scoped SSR/page data.
+         * Frontend, Cache & Service Worker Layer: Ensure EVERY query key (TanStack Query, SWR, RTK Query) and persisted store key is explicitly partitioned by canonical userId. Implement an atomic teardownUserSession() flow executed immediately upon logout, account switch, or 401 session expiration that:
+(a) switches UI immediately to an unauthenticated tree and unmounts private subscribers before clearing caches so active observers cannot re-fetch stale private data;
+(b) cancels inflight HTTP requests and queries (AbortController / cancelQueries);
+(c) clears all query/state caches (queryClient.clear() / store resets);
+(d) wipes user-scoped localStorage, sessionStorage, and IndexedDB stores;
+(e) messages any Service Worker via postMessage to delete runtime/API caches (caches.delete) and enforces NetworkOnly or session-isolated bypass for authenticated PII/API responses;
+(f) broadcasts logout across open browser tabs via storage event or BroadcastChannel.
+Domain 3: Multi-Device Synchronization, Concurrency Control & Atomic Aggregates
+            * Audit every shared/multi-device mutable entity (tasks, lists, AI threads, profiles, counters, workspace settings).
+            * Replace blind whole-object overwrites and non-atomic read-modify-write logic with Optimistic Concurrency Control (OCC): track a monotonic version integer (or validated server updated_at + ETag/If-Match) per mutable record, require baseVersion on mutations, and reject stale updates with HTTP 409 Conflict instead of silently clobbering another device's change.
+            * Enforce idempotency on create/toggle mutations using client-generated UUIDs (client_mutation_id) backed by a unique partial database index on (user_id, client_mutation_id) to prevent duplicates from retries or concurrent clicks.
+            * Eliminate derived-state divergence (e.g., task counters diverging from task rows): compute aggregates canonically from source records or update them inside a single atomic DB transaction, paired with reliable focus/reconnect refetching or realtime sync and field-level conflict reconciliation.
+Domain 4: Offline-First / Guest Mode, Outbox Queue & Safe Identity Merging
+            * Audit every localStorage, IndexedDB, OPFS/SQLite, and persisted store (zustand/persist, redux-persist, etc.). Enforce a clear Source-of-Truth contract: durable user data (profile, tasks, settings, AI conversations, preferences) MUST live in the server database under canonical user_id so every device receives it upon login.
+            * Where offline/guest editing is supported, implement a serialized, durable transactional Outbox Mutation Queue persisted atomically alongside local state, carrying client_mutation_id, entity_id, base_version, changed_fields, timestamps, and deterministic remapping for temporary offline IDs (temp_*).
+            * Fix Offline/Guest-to-Google reconciliation: prevent stale server data from silently overwriting newer local edits on reconnect or login, and prevent blind local overwrites of newer remote edits. Implement field-level Last-Write-Wins (LWW) or explicit conflict flagging (validateSyncBatch) surfaced in the UI.
+            * Enforce strict security on account/guest linking: NEVER merge records solely by unverified email address, display name, or client-supplied user ID. Require verified proof of possession of the authenticated session before binding/migrating guest data to a permanent user_id.
+Domain 5: Write Integrity, Schema Alignment & Elimination of Silent Failures
+            * Inspect EVERY form, toggle, setting, profile editor, task action, and AI chat persistence call across the codebase.
+            * Eliminate every silent failure pattern: empty catch blocks, unawaited async writes, optimistic UI mutations lacking onMutate snapshots and onError rollbacks + visible error feedback, DTO/schema mismatches between frontend, API, and database columns, and unhandled browser persistence failures (such as OPFS createSyncAccessHandle() failing silently in certain browser contexts without an IndexedDB fallback).
+Domain 6: Full-Codebase Analogous Defect Sweep
+            * Inspect EVERY remaining module (notifications, search/filters, exports, uploads, tags, quotas/billing, prompt templates, onboarding flags, admin/debug routes) to uncover and eliminate all analogous auth gaps, trapped local state, cache leaks, concurrency races, and silent persistence failures.
+</systemic_audit_and_fix_domains>
+<workflow_phases_and_gates>
+Execute this 4-phase workflow strictly in order. Do NOT mix Phase 0/1 exploration with Phase 2 source edits.
+Phase 0: Read-Only Codebase Exploration & Architecture Audit (DO NOT EDIT CODE)
+               1. Inspect repository layout, package.json, framework configs, auth setup, DB schemas/migrations/RLS rules, API routes, Server Actions, query/state stores, offline/IndexedDB/OPFS layers, Service Workers, and AI endpoints.
+               2. Output a structured diagnostic report in Persian containing:
+               * Architecture & data-flow summary (Auth, DB, Sync, Client Cache, Local Storage, AI Backend).
+               * Complete Defect Inventory Matrix across Domains 1–6 (with exact file:line citations), explicitly highlighting newly discovered analogous bugs beyond the 5 user examples.
+               * Urgent security exposures requiring key rotation or immediate attention.
+Phase 1: Specification, Clarifying Questions & Phased Plan (HARD STOP GATE)
+               1. Identify product/UX ambiguities requiring owner confirmation (such as: conflict rule when the same field is edited offline on one device and online on another; whether offline/guest edits auto-merge into the next Google login, prompt the user, or stay isolated; exact offline feature scope; session lifetime preferences).
+               2. Ask focused multiple-choice questions in Persian.
+               3. Draft SPEC.md (system invariants and contracts) and REMEDIATION_PLAN.md divided into small, independently verifiable milestones: (1) Secrets, Framework & Auth/Session Hardening; (2) Database RLS & Server-Side Ownership Enforcement; (3) Client Cache Partitioning, Logout Teardown & Service Worker Isolation; (4) Write Integrity, Settings Persistence & Server-Backed AI Chat History; (5) Multi-Device OCC, Idempotency & Atomic Aggregates; (6) Offline Outbox Queue & Safe Guest/OAuth Reconciliation; (7) Full E2E & Adversarial Verification. Also create/update a concise repository rules file (CLAUDE.md or AGENTS.md, strictly under 200 lines) and AUDIT_PROGRESS.md.
+               4. STOP AND WAIT for the user's answers and explicit approval before editing any application source file.
+Phase 2: Scoped Milestone Execution
+               1. Execute ONLY the currently approved milestone in small, focused edits strictly within milestone scope.
+               2. Do NOT emit verbose mid-execution status preambles; focus cleanly on code, migrations, and tests for the active milestone.
+               3. Upon completing the milestone, run deterministic checks once, update AUDIT_PROGRESS.md, report verified results in Persian, and clearly indicate readiness for a fresh context session for the next milestone.
+Phase 3: Deterministic Verification & Adversarial Testing (Definition of Done)
+Before declaring the application complete, run ALL verification suites fresh and present exact command outputs/results in Persian:
+               1. Build, TypeScript check (tsc --noEmit or equivalent), and Linter pass with 0 errors.
+               2. Backend & Security Checks: confirm unauthenticated requests return 401, cross-user IDOR tests across EVERY endpoint/Server Action return 403/404 or zero rows, RLS/access rules are active on all tables, and built client bundles contain zero server secrets.
+               3. Multi-Context Playwright E2E Suite (using isolated browser.newContext() profiles):
+               * Test A (Multi-Device Concurrent Sync): Two isolated browser contexts signed into the same Google account concurrently check/uncheck overlapping tasks (reproducing the 3-checked / 1-unchecked scenario under latency/retries); assert both contexts converge to identical task states and canonical counts across repeated stress runs (e.g., --repeat-each=20).
+               * Test B (Zero Account Leakage): Context 1 logs in as User A, creates private tasks/settings/AI chats, logs out, and logs in as User B in the same context; assert zero User A records exist in DOM, network payloads, query cache, localStorage, IndexedDB, or Service Worker caches.
+               * Test C (Offline Edit & Reconnect / Re-Login Reconciliation): Context 1 logs in with Google, saves a baseline profile/setting, enters context.setOffline(true) (assert UI offline indicator), modifies display name and a setting locally, restores connectivity and re-authenticates; assert newer local edits sync and persist instead of reverting to stale server values.
+               * Test D (Cross-Device AI Chat & Settings Persistence): Context 1 creates an AI chat thread and updates settings; Context 2 (fresh isolated context logged into the same Google account) loads the app and displays identical AI chats and persisted settings across reloads.
+               4. Provide a final Persian report summarizing root causes fixed, analogous bugs uncovered and resolved, required manual steps (e.g., rotating exposed keys), and verification evidence.
+</workflow_phases_and_gates>
+Begin immediately with Phase 0 (Read-Only Exploration & Architecture Audit) and Phase 1 (Clarifying Questions & Phased Plan). Do NOT edit any source files yet.
+پروتکل اجرایی و چک‌لیست کنترل کیفیت هنگام کار با هوش مصنوعی
+برای اینکه پرامپت بالا بدون افت دقت در میانه مسیر عمل کند و تمام باگ‌های پنهان اپلیکیشن را واقعاً برطرف نماید، هنگام کار با عامل کدنویس این ۶ گام را به ترتیب دنبال کنید:
+                  1. پرامپت را در یک نشست کاملاً تازه و خالی از تاریخچه چت‌های قبلی ارسال کنید و در ابزارهایی مانند Claude Code یا Cursor پیش از ارسال، حالت Plan Mode را فعال نمایید6.
+                  2. در پایان فاز ۱ عجله نکنید؛ به سوالات چندگزینه‌ای هوش مصنوعی درباره سیاست حل تعارض آفلاین، نحوه برخورد با داده‌های مهمان و انتظارات احراز هویت پاسخ دقیق بدهید و فایل‌های SPEC.md و REMEDIATION_PLAN.md را قبل از صدور اجازه ویرایش کد مرور کنید7.
+                  3. هر مایلستون از فاز ۲ را در یک نشست تازه اجرا کنید (تنها با این دستور کوتاه: «فایل‌های SPEC.md، REMEDIATION_PLAN.md و AUDIT_PROGRESS.md را بخوان و فقط مایلستون شماره X را اجرا و راستی‌آزمایی کن») و پس از تایید هر مایلستون یک git commit جداگانه ثبت کنید تا خطر فرسایش کانتکست به حداقل برسد6.
+                  4. هیچ ادعایی مبنی بر «حل‌شدن مشکل» را بدون مشاهده خروجی خام و تازه ابزارهای قطعی (tsc --noEmit، گزارش تست‌های RLS و اجرای تست‌های چندزمینه Playwright با browser.newContext() و context.setOffline(true)) نپذیرید9.
+                  5. اگر در گزارش فاز ۰ مشخص شد کلیدهای API (مانند کلید OpenAI، Gemini یا کلید service_role در Supabase) حتی یک‌بار وارد باندل کلاینت، متغیرهای NEXT_PUBLIC_ یا تاریخچه گیت شده‌اند، پس از انتقال آن‌ها به سرور حتماً تمام کلیدهای افشاشده را در پنل ارائه‌دهنده باطل و جایگزین (Rotate) کنید1.
+                  6. پیش از نصب هر بسته جدیدی که هوش مصنوعی پیشنهاد می‌دهد، وجود واقعی و اعتبار آن را بررسی کنید تا در دام توهم نام بسته و حملات Slopsquatting قرار نگیرید (در پژوهش Spracklen و همکاران در USENIX Security 2025 روی ۵۷۶ هزار نمونه کد، دست‌کم ۵/۲ درصد خروجی مدل‌های تجاری و ۲۱/۷ درصد خروجی مدل‌های متن‌باز حاوی بسته‌های خیالی بود و تحلیل شرکت Socket در آوریل ۲۰۲۵ نشان داد ۴۳ درصد از نام‌های جعلی در ۱۰ بار اجرای متوالی تکرار می‌شوند)2.
+منابع مورداستناد
+                  1. 25 Vibe Coding Security Risks (2026) - Ubserve, https://ubserve.com/blog/vibe-coding-security-risks
+                  2. Vibe Coding Security: What Research and Incidents Show, https://easital.com/blog-details/vibe-coding-security-research-and-incidents
+                  3. Vibe Coding Security Risks You Can't Ignore 2026 - Arnica.io, https://www.arnica.io/blog/vibe-coding-security-risks
+                  4. Context Engineering for AI Agents and Where Memory Lives, https://aerospike.com/blog/context-engineering-ai-agents/
+                  5. Product Context for AI Coding Agents: Best Tools | Specky, https://www.specky.space/blog/product-context-for-ai-coding-agents
+                  6. Claude Code Best Practices: How to Get Production-Quality Output, https://www.lowcode.agency/blog/claude-code-best-practices
+                  7. Claude Code Plan Mode: The Complete Guide (2026), https://www.vibecodingacademy.ai/blog/claude-code-plan-mode-complete-guide
+                  8. Claude Code prompt engineering: A practical guide for developers, https://agentkit.best/blog/claude-code-guides/claude-code-prompt-engineering-a-practical-guide-for-developers
+                  9. Two Browsers, One Document: How We Test Realtime ... - Medium, https://medium.com/@faisalmujtaba/two-browsers-one-document-how-we-test-realtime-collaboration-with-playwright-eb041cd7cee5
+                  10. https://www.anthropic.com/engineering/claude-code-best-practices
+                  11. The Vibe Coding Security Checklist for 2026 - CatDoes, https://catdoes.com/blog/vibe-coding-security-checklist
+                  12. Next.js Security Checklist 2026: 11 Checks - FNB Solutions, https://fnb-solutions.com/blog/nextjs-security-checklist
+                  13. State of Vibe Code Security — June 2026 | Launch Ready Code, https://launchreadycode.com/resources/state-of-vibe-code-security-june-2026
+                  14. Vibe Coding Security: Risks, Vulnerabilities & Fixes (2026) - VibeEval, https://vibe-eval.com/vibe-coding-security-risks/
+                  15. strix/strix/skills/vulnerabilities/race_conditions.md at main - GitHub, https://github.com/usestrix/strix/blob/main/strix/skills/vulnerabilities/race_conditions.md
+                  16. React Native Offline Sync: Conflict-Safe Architecture, https://www.weblineglobal.com/blog/react-native-offline-sync-architecture/
+                  17. The Architecture Of Local-First Web Development, https://www.smashingmagazine.com/2026/05/architecture-local-first-web-development/
+                  18. BinaaCost/STANDARDS.md at main - Alfrahi - GitHub, https://github.com/Alfrahi/BinaaCost/blob/main/STANDARDS.md
+                  19. Offline-First App Architecture & Sync Engines for Field Ops (2026), https://thriveitbd.com/insights/offline-first-mobile-desktop-app-sync-architecture
+                  20. Android Data Sync Approaches: Offline-First, Remote-First & Hybrid, https://medium.com/@shivayogih25/android-data-sync-approaches-offline-first-remote-first-hybrid-done-right-c4d065920164
+                  21. What Is OAuth Identity Merging? Definition & Examples, https://nhimg.org/glossary/oauth-identity-merging/
+                  22. Rote's OAuth Merge Endpoint Let One User Pull Another Identity Into, https://dev.to/ioneyrezende/rotes-oauth-merge-endpoint-let-one-user-pull-another-identity-into-their-account-4e9h
+                  23. Anonymous Sign-Ins | Supabase Docs, https://supabase.com/docs/guides/auth/auth-anonymous
+                  24. Offline-First Sync and Conflict Resolution - DZone, https://dzone.com/articles/offline-first-sync-conflict-resolution
+                  25. What to Log When Session Storage, IndexedDB, and Service, https://testproject.to/what-to-log-when-session-storage-indexeddb-and-service-worker-cache-cause-intermittent-browser-test-failures/
+                  26. How to handle same email address across different OAuth providers?, https://stackoverflow.com/questions/79712476/how-to-handle-same-email-address-across-different-oauth-providers
+                  27. Cross-tenant cached data leak: logout/login never clears ... - GitHub, https://github.com/Taha-Mahmoodi/atlas-erp/issues/157
+                  28. How can i clear api's response cache after logout while using, https://stackoverflow.com/questions/79169519/how-can-i-clear-apis-response-cache-after-logout-while-using-angular-service-wo
+                  29. React Query Showed the Wrong User's Data - DEV Community, https://dev.to/mohosin2126/react-query-showed-the-wrong-users-data-heres-how-to-reproduce-and-fix-it-3i08
+                  30. Service Worker cache to reset on user change - Stack Overflow, https://stackoverflow.com/questions/58621276/service-worker-cache-to-reset-on-user-change
+                  31. Clearing User-Specific React Data After Logout | Adithya Lochana, https://www.lochana.co/blog/react-logout-user-data
+                  32. Security Audit for Next.js Apps - VibeAudits, https://vibeaudits.com/security-audit/nextjs
+                  33. API Client - Farm.js, https://farmjs.dev/docs/api-client
+                  34. CQRS and Event Sourcing - Mark Veltzer, https://veltzer.org/teaching-slides/pdfunite/architecting/cqrs-and-event-sourcing.pdf
+                  35. The Complete Guide to Prompting AI Coding Agents (2026), https://sureprompts.com/blog/the-complete-guide-to-prompting-ai-coding-agents-2026
+                  36. jalaalrd/full-stack-audit - GitHub, https://github.com/jalaalrd/full-stack-audit
+                  37. Troubleshooting | Blink Documentation, https://blink.new/docs/grow/troubleshooting
+                  38. AI-Generated App Security Risks: The 2026 Audit Guide - AppStuck, https://www.appstuck.com/blog/ai-generated-app-security-risks
+                  39. OAuth for Browser-Based Applications and the BFF Pattern Guide, https://nhimg.org/oauth-browser-based-apps-bff-guide
+                  40. Things Developers Get Wrong About the Backend for Frontend Pattern, https://auth0.com/blog/things-developers-get-wrong-about-the-backend-for-frontend-pattern/
+                  41. Session Management - OWASP Cheat Sheet Series, https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+                  42. AppSec Cheat Sheet: Session Management - TrustedSec, https://trustedsec.com/blog/appsec-cheat-sheet-session-management
+                  43. RFC 10017: OAuth 2.0 for Browser-Based Applications, https://www.rfc-editor.org/info/rfc10017/
+                  44. Context Engineering Explained (vs Prompt Engineering) - Count.co, https://count.co/ai/context-engineering
+                  45. Context Engineering for AI Agents: The 2026 Stack - Agentmelt, https://agentmelt.com/blog/ai-agent-context-engineering-guide/
+                  46. Context Engineering: What It Is + How to Do It (2026) - Taskade, https://www.taskade.com/blog/context-engineering
+                  47. Effective context engineering for AI agents - Anthropic, https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
+                  48. Managing context on the Claude Developer Platform, https://claude.com/resources/articles/context-management
+                  49. How Claude Code is used in practice - Anthropic, https://www.anthropic.com/research/claude-code-expertise
+                  50. Codex Prompting Guide - OpenAI Developers, https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide
+                  51. Complete 2026 Guide to GPT-5.5's Agentic Coding Tool | Tosea.ai, https://tosea.ai/blog/openai-codex-complete-guide-2026
+                  52. What Is Spec-Driven Development? Tools and Evidence (2026), https://www.taskade.com/blog/spec-driven-development
+                  53. Best Claude Code Prompts for Coding and Automation in 2026, https://promptessor.com/blog/best-claude-code-prompts-for-planning-building-testing-and-automating-software-in-2026
+                  54. Prompting best practices - Claude Platform Docs, https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+                  55. Effective harnesses for long-running agents - Anthropic, https://www.anthropic.com/research/effective-harnesses-for-long-running-agents
+                  56. The Complete Guide to AI Coding Prompts and MCP (2026), https://prompt-architects.com/blog/763-the-complete-guide-to-ai-coding-prompts-and-mcp-2026
+                  57. Isolation - Playwright, https://playwright.dev/docs/browser-contexts
+                  58. Claude Code: Best Practices for Developers - SAP Community, https://community.sap.com/t5/artificial-intelligence-blogs-posts/claude-code-best-practices-for-developers/ba-p/14394164

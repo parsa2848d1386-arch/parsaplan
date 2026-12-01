@@ -18,6 +18,36 @@ export async function clearAllAppCaches(): Promise<void> {
   }
 }
 
+/**
+ * Purges non-static runtime caches (such as cached user/media responses) on account logout
+ * without evicting core precached app shell assets or font caches.
+ */
+export async function purgeUserRuntimeCaches(): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  try {
+    if ('serviceWorker' in navigator && navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_USER_CACHES' });
+    }
+  } catch {
+    // Ignore SW messaging failures
+  }
+
+  if (!('caches' in window) || !window.caches) return;
+  try {
+    const cacheNames = await window.caches.keys();
+    const userRuntimeCaches = cacheNames.filter(
+      (name) =>
+        !name.startsWith('workbox-precache') &&
+        name !== 'google-fonts-cache' &&
+        name !== 'gstatic-fonts-cache'
+    );
+    await Promise.all(userRuntimeCaches.map((name) => caches.delete(name)));
+  } catch (err) {
+    console.warn('[PWA] Warning while purging user runtime caches:', err);
+  }
+}
+
 export interface PwaAutoUpdaterOptions {
   onUpdateAvailable?: (applyUpdate: () => Promise<void>) => boolean | void;
 }
@@ -27,6 +57,21 @@ export interface PwaAutoUpdaterOptions {
  */
 export function setupPwaAutoUpdater(options?: PwaAutoUpdaterOptions): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !navigator.serviceWorker) {
+    return () => {};
+  }
+
+  const metaEnv = (import.meta as unknown as { env?: { DEV?: boolean; VITEST?: unknown } })?.env;
+  if (metaEnv?.DEV && !metaEnv?.VITEST) {
+    if (typeof navigator.serviceWorker.getRegistrations === 'function') {
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        if (regs.length > 0) {
+          regs.forEach((reg) => {
+            void reg.unregister();
+          });
+          void clearAllAppCaches();
+        }
+      });
+    }
     return () => {};
   }
 
@@ -69,7 +114,7 @@ export function setupPwaAutoUpdater(options?: PwaAutoUpdaterOptions): () => void
         }
       },
       onOfflineReady() {
-        console.log('[PWA] ParsaPlan is ready for offline use.');
+        console.log('[PWA] IterPlan is ready for offline use.');
       },
       onRegisteredSW(_swUrl: string, registration: ServiceWorkerRegistration | undefined) {
         if (!registration) return;
@@ -83,7 +128,7 @@ export function setupPwaAutoUpdater(options?: PwaAutoUpdaterOptions): () => void
           clearInterval(swUpdateInterval);
         }
         swUpdateInterval = setInterval(() => {
-          if (navigator.onLine) {
+          if (navigator.onLine && document.visibilityState !== 'hidden') {
             registration.update().catch(() => {});
           }
         }, 15 * 60 * 1000);

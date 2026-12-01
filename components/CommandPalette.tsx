@@ -5,7 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { SPRING_SNAPPY } from '../utils/motionPresets';
 import { useStore } from '../context/StoreContext';
 import { useFocus } from '../context/FocusContext';
-import { useUI } from '../context/UIContext';
+import { useUIActions } from '../context/UIContext';
 import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -76,7 +76,7 @@ export const CommandPalette: React.FC = () => {
         toggleDarkMode,
     } = useStore();
     const { setIsTimerOpen, startFocusForTask } = useFocus();
-    const { setMorningModalOpen, setEveningModalOpen, setBrainDumpOpen } = useUI();
+    const { setMorningModalOpen, setEveningModalOpen, setBrainDumpOpen } = useUIActions();
 
     const [query, setQuery] = useState('');
     const deferredQuery = React.useDeferredValue(query);
@@ -198,6 +198,9 @@ export const CommandPalette: React.FC = () => {
     ]);
 
     const { actions, recentActions } = useMemo(() => {
+        if (!isCommandPaletteOpen) {
+            return { actions: [] as PaletteAction[], recentActions: [] as PaletteAction[] };
+        }
         const closeAnd = (id: string, fn: () => void) => () => {
             if (query.trim().length >= 2) {
                 recordCurrentQuery(query);
@@ -265,6 +268,7 @@ export const CommandPalette: React.FC = () => {
             recentActions: resolvedRecent,
         };
     }, [
+        isCommandPaletteOpen,
         deferredQuery,
         scope,
         tasks,
@@ -386,7 +390,6 @@ export const CommandPalette: React.FC = () => {
                         transition={{ type: 'spring', stiffness: 350, damping: 20, mass: 0.82, restDelta: 0.015, restSpeed: 0.5 }}
                         style={{
                             transformOrigin: '72px 26px',
-                            willChange: 'transform, opacity',
                             ...(!isMobile ? { top: `${desktopAnchor.top}px`, left: `${desktopAnchor.left}px` } : {}),
                         }}
                         className={`${

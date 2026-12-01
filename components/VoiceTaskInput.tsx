@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { useUI } from '../context/UIContext';
+import { useUIActions } from '../context/UIContext';
 import {
     SubjectTask,
     type SpeechRecognitionErrorEventLike,
@@ -17,7 +17,7 @@ export const VoiceTaskInput: React.FC = () => {
     const [isListening, setIsListening] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const { settings, addTask, startDate, currentDay } = useStore();
-    const { showToast } = useUI();
+    const { showToast } = useUIActions();
     const [recognition, setRecognition] = useState<SpeechRecognitionInstance | null>(null);
     const processCommandRef = useRef<(text: string) => Promise<void>>(async () => {});
     const showToastRef = useRef(showToast);

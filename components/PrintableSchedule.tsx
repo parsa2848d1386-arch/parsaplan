@@ -166,7 +166,7 @@ const PrintableSchedule = () => {
                         {/* Footer */}
                         <div className="mt-auto pt-8 flex items-center justify-center gap-2 text-xs text-[var(--text-tertiary)]">
                             <BrandLogo size={14} />
-                            <span>ParsaPlan | روز {dayId} از {totalDays}</span>
+                            <span>IterPlan | روز {dayId} از {totalDays}</span>
                         </div>
                     </div>
                 );

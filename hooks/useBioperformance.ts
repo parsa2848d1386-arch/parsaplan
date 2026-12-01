@@ -34,7 +34,16 @@ export const useBioperformance = () => {
         };
 
         applyBioTheme();
-        const interval = setInterval(applyBioTheme, 60000);
-        return () => clearInterval(interval);
+        const interval = setInterval(() => {
+            if (!document.hidden) applyBioTheme();
+        }, 60000);
+        const onVisibilityChange = () => {
+            if (!document.hidden) applyBioTheme();
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
     }, [settings?.bioTheme, updateSettings]);
 };

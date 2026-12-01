@@ -294,9 +294,9 @@ export const NativeEdgeBackSwipe: React.FC<NativeEdgeBackSwipeProps> = ({
             {/* 1:1 Interactive Sliding Active View */}
             <motion.div
                 style={enabled && !prefersReducedMotion ? { x } : undefined}
-                className={`relative z-20 flex-1 flex flex-col min-w-0 h-full will-change-transform ${
+                className={`relative z-20 flex-1 flex flex-col min-w-0 h-full ${
                     isDraggingEdge
-                        ? 'shadow-[-16px_0_38px_-6px_rgba(15,23,42,0.28)] dark:shadow-[-16px_0_42px_-4px_rgba(0,0,0,0.65)]'
+                        ? 'will-change-transform shadow-[-16px_0_38px_-6px_rgba(15,23,42,0.28)] dark:shadow-[-16px_0_42px_-4px_rgba(0,0,0,0.65)]'
                         : ''
                 }`}
             >

@@ -278,7 +278,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                         style={isMobileSheet && !prefersReducedMotion ? { opacity: dragBackdropOpacity } : undefined}
                         onClick={safeClose}
                         aria-hidden="true"
-                        className="absolute inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-[8px]"
+                        className="absolute inset-0 bg-slate-950/74 dark:bg-black/82"
                     />
 
                     {/* Sheet / Dialog Surface */}
@@ -322,7 +322,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
                             ...(enableDrag ? { y } : {}),
                             ...(originTransform && !isMobileSheet ? { transformOrigin: originTransform } : {}),
                         }}
-                        className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-sheet shadow-2xl outline-none will-change-transform ${contentClassName}`}
+                        className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-sheet shadow-2xl outline-none ${enableDrag ? 'will-change-transform' : ''} ${contentClassName}`}
                     >
                         {/* Native Mobile Grab Handle (drag 1:1 or tap to toggle detent) */}
                         <div

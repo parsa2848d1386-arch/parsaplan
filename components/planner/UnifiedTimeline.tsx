@@ -2,7 +2,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { SubjectTask, StudySession, getSubjectStyle } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useFocus } from '../../context/FocusContext';
-import { useUI } from '../../context/UIContext';
+import { useUIActions } from '../../context/UIContext';
 import { getLogicalDateKey } from '../../utils/streakEngine';
 import {
     getOffsetMinutesFromCutoff,
@@ -156,7 +156,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
 }) => {
     const { toggleTask, updateTask, deleteTask, settings } = useStore();
     const { startFocusForTask } = useFocus();
-    const { showToast } = useUI();
+    const { showToast } = useUIActions();
 
     const [zoom, setZoom] = useState<ZoomLevel>('normal');
     const [showActualTrack, setShowActualTrack] = useState<boolean>(true);
@@ -203,8 +203,20 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
     const nowLineRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
-        const timer = setInterval(() => setNowTick(new Date()), 30000);
-        return () => clearInterval(timer);
+        const tick = () => {
+            if (!document.hidden) {
+                setNowTick(new Date());
+            }
+        };
+        const timer = setInterval(tick, 30000);
+        const onVis = () => {
+            if (!document.hidden) setNowTick(new Date());
+        };
+        document.addEventListener('visibilitychange', onVis);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVis);
+        };
     }, []);
 
     const hourHeight = ZOOM_PX_PER_HOUR[zoom];
@@ -766,7 +778,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                             right: `calc(${rightPct}% + 4px)`,
                                             width: `calc(${widthPct}% - 8px)`,
                                         }}
-                                        className={`group absolute rounded-2xl border shadow-sm transition-shadow hover:shadow-md flex flex-col justify-between overflow-hidden ${
+                                        className={`group absolute rounded-2xl border shadow-sm transition-[border-color,background-color,transform] duration-150 hover:border-[var(--border-strong)] flex flex-col justify-between overflow-hidden ${
                                             isDraggingThis || isResizingThis
                                                 ? 'z-30 ring-2 ring-primary shadow-lg scale-[1.01]'
                                                 : 'z-10'
@@ -994,7 +1006,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                         dir="rtl"
                     >
                         <div
-                            className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+                            className="absolute inset-0 bg-black/52"
                             onClick={() => setActionSheetTaskId(null)}
                         />
                         <div

@@ -1,14 +1,19 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../context/StoreContext';
+import { useOptionalUI } from '../context/UIContext';
 import { X, CheckCircle2, AlertTriangle, Info, AlertOctagon, Trash2, Sparkles, RotateCcw } from 'lucide-react';
 import { soundFX } from '../utils';
 import { toPersianNum } from '../utils/designSystemHelpers';
 import { modalScaleVariants, toastVariants, TRANSITION_FAST } from '../utils/motionPresets';
 import { haptics } from '../utils/haptics';
+import { clampCanvasDpr } from '../hooks/useAnimationLifecycle';
 
 export const ToastContainer = () => {
-    const { toasts, removeToast } = useStore();
+    const uiCtx = useOptionalUI();
+    const storeCtx = useStore();
+    const toasts = uiCtx ? uiCtx.toasts : storeCtx.toasts;
+    const removeToast = uiCtx ? uiCtx.removeToast : storeCtx.removeToast;
     // Minor success/info notifications now appear compactly inside DynamicIsland at the top.
     // Keep bottom toast strictly for critical errors/warnings or actionable Undo banners (max 1 at a time).
     const hasDynamicIsland =
@@ -33,11 +38,11 @@ export const ToastContainer = () => {
                         initial="hidden"
                         animate="visible"
                         exit="exit"
-                        className={`pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 squircle-sm shadow-lg border max-w-md w-full backdrop-blur-xl
-                            ${toast.type === 'success' ? 'bg-emerald-50/95 border-emerald-200/80 text-emerald-900 dark:bg-emerald-950/95 dark:border-emerald-800/80 dark:text-emerald-100' : ''}
-                            ${toast.type === 'error' ? 'bg-rose-50/95 border-rose-200/80 text-rose-900 dark:bg-rose-950/95 dark:border-rose-800/80 dark:text-rose-100' : ''}
-                            ${toast.type === 'warning' ? 'bg-amber-50/95 border-amber-200/80 text-amber-950 dark:bg-amber-950/95 dark:border-amber-800/80 dark:text-amber-100' : ''}
-                            ${toast.type === 'info' ? 'bg-slate-50/95 border-slate-200/80 text-slate-900 dark:bg-slate-900/95 dark:border-slate-700/80 dark:text-slate-100' : ''}
+                        className={`pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 squircle-sm shadow-[0_10px_28px_-10px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[0_12px_30px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] border max-w-md w-full
+                            ${toast.type === 'success' ? 'bg-emerald-50/96 border-emerald-200/80 text-emerald-900 dark:bg-emerald-950/96 dark:border-emerald-800/80 dark:text-emerald-100' : ''}
+                            ${toast.type === 'error' ? 'bg-rose-50/96 border-rose-200/80 text-rose-900 dark:bg-rose-950/96 dark:border-rose-800/80 dark:text-rose-100' : ''}
+                            ${toast.type === 'warning' ? 'bg-amber-50/96 border-amber-200/80 text-amber-950 dark:bg-amber-950/96 dark:border-amber-800/80 dark:text-amber-100' : ''}
+                            ${toast.type === 'info' ? 'bg-slate-50/96 border-slate-200/80 text-slate-900 dark:bg-slate-900/96 dark:border-slate-700/80 dark:text-slate-100' : ''}
                         `}
                     >
                         <span className="shrink-0" aria-hidden="true">
@@ -80,7 +85,10 @@ export const ToastContainer = () => {
 };
 
 export const ConfirmModal = () => {
-    const { confirmState, closeConfirm } = useStore();
+    const uiCtx = useOptionalUI();
+    const storeCtx = useStore();
+    const confirmState = uiCtx ? uiCtx.confirmState : storeCtx.confirmState;
+    const closeConfirm = uiCtx ? uiCtx.closeConfirm : storeCtx.closeConfirm;
     const dialogRef = React.useRef<HTMLDialogElement>(null);
 
     const pointerDownOutsideRef = useRef(false);
@@ -236,7 +244,7 @@ export const LevelUpShowcase = () => {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={TRANSITION_FAST}
-                    className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/72 dark:bg-black/80 backdrop-blur-md p-4"
+                    className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/78 dark:bg-black/84 p-4"
                     dir="rtl"
                 >
                     <motion.div
@@ -282,7 +290,11 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
     useEffect(() => {
         if (!active) return;
 
-        // Honor WCAG / iOS Reduce Motion setting
+        // Honor WCAG / iOS Reduce Motion setting and Eco performance tier (zero particle loops)
+        if (typeof document !== 'undefined' && document.documentElement.dataset.perfTier === 'eco') {
+            onComplete?.();
+            return;
+        }
         if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 onComplete?.();
@@ -295,9 +307,20 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        let animationFrameId: number;
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        let animationFrameId: number | null = null;
+        let isFinished = false;
+        let cssWidth = window.innerWidth;
+        let cssHeight = window.innerHeight;
+
+        const syncCanvasSize = () => {
+            const dpr = clampCanvasDpr(1.5);
+            cssWidth = window.innerWidth;
+            cssHeight = window.innerHeight;
+            canvas.width = Math.round(cssWidth * dpr);
+            canvas.height = Math.round(cssHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        syncCanvasSize();
 
         const colors = ['#4f46e5', '#0f766e', '#10b981', '#f59e0b', '#be185d'];
 
@@ -315,7 +338,7 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
         const particles: Particle[] = [];
         for (let i = 0; i < 90; i++) {
             particles.push({
-                x: Math.random() * canvas.width,
+                x: Math.random() * cssWidth,
                 y: -10 - Math.random() * 120,
                 size: Math.random() * 7 + 5,
                 color: colors[Math.floor(Math.random() * colors.length)],
@@ -327,7 +350,10 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
         }
 
         const draw = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            animationFrameId = null;
+            if (isFinished || document.hidden) return;
+
+            ctx.clearRect(0, 0, cssWidth, cssHeight);
             let activeParticles = 0;
 
             particles.forEach((p) => {
@@ -335,7 +361,7 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
                 p.x += p.speedX;
                 p.rotation += p.rotationSpeed;
 
-                if (p.y < canvas.height) {
+                if (p.y < cssHeight) {
                     activeParticles++;
                 }
 
@@ -350,23 +376,42 @@ export const ConfettiCelebration = ({ active, onComplete }: { active: boolean; o
             if (activeParticles > 0) {
                 animationFrameId = requestAnimationFrame(draw);
             } else {
+                isFinished = true;
                 onComplete?.();
             }
         };
 
-        draw();
-
-        const handleResize = () => {
-            if (canvas) {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
+        const resumeAnimationIfVisible = () => {
+            if (!isFinished && !document.hidden && animationFrameId === null) {
+                animationFrameId = requestAnimationFrame(draw);
             }
         };
-        window.addEventListener('resize', handleResize);
+
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                if (animationFrameId !== null) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+            } else {
+                resumeAnimationIfVisible();
+            }
+        };
+
+        if (!document.hidden) {
+            draw();
+        }
+
+        window.addEventListener('resize', syncCanvasSize);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
-            cancelAnimationFrame(animationFrameId);
-            window.removeEventListener('resize', handleResize);
+            isFinished = true;
+            if (animationFrameId !== null) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            window.removeEventListener('resize', syncCanvasSize);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [active, onComplete]);
 

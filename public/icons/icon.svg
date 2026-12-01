@@ -1,19 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>ParsaPlan</title><rect width="256" height="256" rx="57.6" fill="#4648d4"/><g transform="translate(19.66 22.14) scale(0.827)" fill="#ffffff">
-  
-  <path fill="#ffffff" fill-rule="evenodd" d="
-    M 52 54
-    A 22 22 0 0 1 74 32
-    L 138 32
-    A 72 72 0 1 1 138 176
-    L 96 176
-    L 96 202
-    A 22 22 0 0 1 52 202
-    Z
-    M 96 74
-    L 96 134
-    L 138 134
-    A 30 30 0 1 0 138 74
-    Z
-  "/>
-  <circle cx="138" cy="104" r="14" fill="#ffffff"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>IterPlan</title>
+  <rect width="256" height="256" rx="56" fill="#f8fafc" />
+  <defs>
+    <mask id="iter-icon-mid">
+      <rect x="0" y="0" width="256" height="256" fill="#ffffff" />
+      <path d="M 60 128 L 100 128 A 22 22 0 0 1 122 150 L 122 190 A 22 22 0 0 1 100 212 L 44 212 A 6 6 0 0 1 38 206 L 38 150 A 22 22 0 0 1 60 128 Z" fill="#000000" stroke="#000000" strokeWidth="16" strokeLinejoin="round" />
+    </mask>
+    <mask id="iter-icon-top">
+      <rect x="0" y="0" width="256" height="256" fill="#ffffff" />
+      <path d="M 106 82 L 146 82 A 22 22 0 0 1 168 104 L 168 144 A 22 22 0 0 1 146 166 L 90 166 A 6 6 0 0 1 84 160 L 84 104 A 22 22 0 0 1 106 82 Z" fill="#000000" stroke="#000000" strokeWidth="16" strokeLinejoin="round" />
+    </mask>
+  </defs>
+  <path d="M 152 36 L 192 36 A 22 22 0 0 1 214 58 L 214 98 A 22 22 0 0 1 192 120 L 136 120 A 6 6 0 0 1 130 114 L 130 58 A 22 22 0 0 1 152 36 Z" fill="#D87200" mask="url(#iter-icon-top)" />
+  <path d="M 106 82 L 146 82 A 22 22 0 0 1 168 104 L 168 144 A 22 22 0 0 1 146 166 L 90 166 A 6 6 0 0 1 84 160 L 84 104 A 22 22 0 0 1 106 82 Z" fill="#14A69E" mask="url(#iter-icon-mid)" />
+  <path d="M 60 128 L 100 128 A 22 22 0 0 1 122 150 L 122 190 A 22 22 0 0 1 100 212 L 44 212 A 6 6 0 0 1 38 206 L 38 150 A 22 22 0 0 1 60 128 Z" fill="#151B4C" />
+</svg>

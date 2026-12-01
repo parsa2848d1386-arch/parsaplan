@@ -970,10 +970,10 @@ const Subjects = () => {
                                     </div>
                                 </div>
 
-                                <div className="h-1.5 w-full bg-surface-container">
+                                <div className="h-1.5 w-full bg-surface-container overflow-hidden">
                                     <div
-                                        className={`h-full ${tokens.bar} transition-[width] duration-300`}
-                                        style={{ width: `${progress}%` }}
+                                        className={`h-full w-full ${tokens.bar} origin-right ltr:origin-left transition-transform duration-300`}
+                                        style={{ transform: `scaleX(${progress / 100})` }}
                                     />
                                 </div>
 

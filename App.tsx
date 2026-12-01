@@ -3,30 +3,40 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MotionConfig, LayoutGroup, LazyMotion, domMax } from 'framer-motion';
 import { setupPwaAutoUpdater } from './services/pwaManager';
 import { setupGlobalHapticListeners } from './utils/haptics';
+import { setupGlobalAnimationPauseGate } from './hooks/useAnimationLifecycle';
+import { setupAdaptivePerformanceTier } from './utils/performanceTier';
+import { isUserOnboarded, markUserOnboarded } from './utils/sessionIsolation';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { FocusProvider, useOptionalFocus } from './context/FocusContext';
-import { useUI } from './context/UIContext';
+import { useUI, useUIActions } from './context/UIContext';
 import Layout from './components/Layout';
 import { AppShellSkeleton } from './components/Skeleton';
-import { routeImporters } from './utils/routePrefetch';
+import { routeImporters, lazyWithRetry } from './utils/routePrefetch';
 import ScrollToTop from './components/ScrollToTop';
 import { CommandPalette } from './components/CommandPalette';
-import { MorningPlanningModal } from './components/rituals/MorningPlanningModal';
-import { EveningReflectionModal } from './components/rituals/EveningReflectionModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastContainer, ConfirmModal, LevelUpShowcase, ConfettiContainer } from './components/Feedback';
-import FocusTimer from './components/FocusTimer';
+import { GuestMergeModal } from './components/GuestMergeModal';
 
-// Lazy Load Pages via shared importers (supports instant hover/idle prefetching)
-const Dashboard = React.lazy(routeImporters['/']);
-const Subjects = React.lazy(routeImporters['/subjects']);
-const Analysis = React.lazy(routeImporters['/analysis']);
-const Settings = React.lazy(routeImporters['/settings']);
-const Leaderboard = React.lazy(routeImporters['/leaderboard']);
-const History = React.lazy(routeImporters['/history']);
-const Welcome = React.lazy(routeImporters['/welcome']);
-const AIChat = React.lazy(routeImporters['/ai-chat']);
-const VisualPlanner = React.lazy(routeImporters['/planner']);
+// Lazy-loaded global modals (~94 KB saved from initial entry chunk; zero background work when closed)
+const FocusTimer = lazyWithRetry(() => import('./components/FocusTimer'));
+const MorningPlanningModal = lazyWithRetry(() =>
+    import('./components/rituals/MorningPlanningModal').then((m) => ({ default: m.MorningPlanningModal }))
+);
+const EveningReflectionModal = lazyWithRetry(() =>
+    import('./components/rituals/EveningReflectionModal').then((m) => ({ default: m.EveningReflectionModal }))
+);
+
+// Lazy Load Pages via shared importers with automatic transient-chunk retry
+const Dashboard = lazyWithRetry(routeImporters['/']);
+const Subjects = lazyWithRetry(routeImporters['/subjects']);
+const Analysis = lazyWithRetry(routeImporters['/analysis']);
+const Settings = lazyWithRetry(routeImporters['/settings']);
+const Leaderboard = lazyWithRetry(routeImporters['/leaderboard']);
+const History = lazyWithRetry(routeImporters['/history']);
+const Welcome = lazyWithRetry(routeImporters['/welcome']);
+const AIChat = lazyWithRetry(routeImporters['/ai-chat']);
+const VisualPlanner = lazyWithRetry(routeImporters['/planner']);
 
 const isAutostartRequested = (): boolean => {
     if (typeof window === 'undefined') return false;
@@ -37,14 +47,14 @@ const isAutostartRequested = (): boolean => {
 };
 
 const FirstVisitGate: React.FC = () => {
-    const { user } = useStore();
+    const { user, userId } = useStore();
     let hasOnboarded = false;
     try {
         if (isAutostartRequested()) {
-            localStorage.setItem('parsaplan_onboarded', '1');
+            markUserOnboarded(userId);
             hasOnboarded = true;
         } else {
-            hasOnboarded = localStorage.getItem('parsaplan_onboarded') === '1';
+            hasOnboarded = isUserOnboarded(userId);
         }
     } catch {
         hasOnboarded = isAutostartRequested();
@@ -57,7 +67,7 @@ const FirstVisitGate: React.FC = () => {
 
 const AppLifecycleEffects: React.FC = () => {
     const focus = useOptionalFocus();
-    const { showToast } = useUI();
+    const { showToast } = useUIActions();
     const focusStatusRef = useRef(focus?.status ?? 'idle');
     focusStatusRef.current = focus?.status ?? 'idle';
 
@@ -80,19 +90,44 @@ const AppLifecycleEffects: React.FC = () => {
             },
         });
         const cleanupHaptics = setupGlobalHapticListeners();
+        const cleanupAnimGate = setupGlobalAnimationPauseGate();
+        const cleanupPerfTier = setupAdaptivePerformanceTier();
         const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-            console.warn('[ParsaPlan] Unhandled async rejection:', event.reason);
+            console.warn('[IterPlan] Unhandled async rejection:', event.reason);
         };
         window.addEventListener('unhandledrejection', handleUnhandledRejection);
 
         return () => {
             cleanupPwa();
             cleanupHaptics();
+            cleanupAnimGate();
+            cleanupPerfTier();
             window.removeEventListener('unhandledrejection', handleUnhandledRejection);
         };
     }, [showToast]);
 
     return null;
+};
+
+const LazyRitualModals: React.FC = () => {
+    const { isMorningModalOpen, isEveningModalOpen } = useUI();
+    if (!isMorningModalOpen && !isEveningModalOpen) return null;
+    return (
+        <Suspense fallback={null}>
+            {isMorningModalOpen && <MorningPlanningModal />}
+            {isEveningModalOpen && <EveningReflectionModal />}
+        </Suspense>
+    );
+};
+
+const LazyFocusTimerHost: React.FC = () => {
+    const focus = useOptionalFocus();
+    if (!focus?.isTimerOpen) return null;
+    return (
+        <Suspense fallback={null}>
+            <FocusTimer />
+        </Suspense>
+    );
 };
 
 function App() {
@@ -129,15 +164,15 @@ function App() {
                                 </Route>
                             </Routes>
                             <CommandPalette />
-                            <MorningPlanningModal />
-                            <EveningReflectionModal />
+                            <LazyRitualModals />
                         </HashRouter>
                         </LayoutGroup>
                         <ToastContainer />
                         <ConfirmModal />
+                        <GuestMergeModal />
                         <LevelUpShowcase />
                         <ConfettiContainer />
-                        <FocusTimer />
+                        <LazyFocusTimerHost />
                     </ErrorBoundary>
                 </FocusProvider>
             </StoreProvider>

@@ -47,7 +47,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icons/icon.svg', 'apple-touch-icon.png', 'masked-icon.svg'],
+        includeAssets: ['favicon.ico', 'icons/icon.svg', 'apple-touch-icon.png', 'masked-icon.svg', 'pwa-maskable-512x512.png'],
 
         // --- Phase 2: Enhanced Workbox for Offline-First ---
         workbox: {
@@ -84,9 +84,13 @@ export default defineConfig(() => {
                 expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 }, // 30 days
               }
             },
-            // Never cache personal AI prompts or health checks in SW cache
+            // Never cache personal AI prompts, health checks, or auth token exchanges in SW cache
             {
               urlPattern: /^\/api\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/(identitytoolkit|securetoken|firestore)\.googleapis\.com\/.*/i,
               handler: 'NetworkOnly',
             }
           ],
@@ -97,11 +101,12 @@ export default defineConfig(() => {
         },
 
         manifest: {
-          name: 'ParsaPlan - برنامه ریزی هوشمند',
-          short_name: 'ParsaPlan',
+          id: '/',
+          name: 'IterPlan - برنامه‌ریزی هوشمند',
+          short_name: 'IterPlan',
           description: 'دستیار جامع، هوشمند و آفلاین برای برنامه‌ریزی زندگی، کار، پروژه‌ها، عادت‌ها و یادگیری',
-          theme_color: '#4f46e5',
-          background_color: '#0f172a',
+          theme_color: '#151b4c',
+          background_color: '#f8fafc',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -111,18 +116,20 @@ export default defineConfig(() => {
             {
               src: 'pwa-192x192.png',
               sizes: '192x192',
-              type: 'image/png'
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png'
+              type: 'image/png',
+              purpose: 'any'
             },
             {
               src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable'
+              purpose: 'any'
+            },
+            {
+              src: 'pwa-maskable-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable'
             }
           ],
 
@@ -158,6 +165,9 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       }
+    },
+    worker: {
+      format: 'es' as const,
     },
     build: {
       target: 'es2022',

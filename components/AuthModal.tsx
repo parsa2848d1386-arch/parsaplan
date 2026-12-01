@@ -26,6 +26,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { ModalSheet } from './ui/ModalSheet';
 import { haptics } from '../utils/haptics';
+import { markUserOnboarded } from '../utils/sessionIsolation';
 import { EXAGGERATED_SHAKE_KEYFRAMES, TRANSITION_SHAKE } from '../utils/motionPresets';
 
 interface AuthModalProps {
@@ -172,7 +173,7 @@ const FloatingInput = ({
 };
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onRegister, isLoading }) => {
-    const { loginWithGoogle, resetPassword, loginAsGuest, loginOffline, authError, clearAuthError } = useStore();
+    const { userId, loginWithGoogle, resetPassword, loginAsGuest, loginOffline, authError, clearAuthError } = useStore();
     const prefersReducedMotion = useReducedMotion();
     const [mode, setMode] = useState<'login' | 'register'>('login');
     const [isResetMode, setIsResetMode] = useState(false);
@@ -241,9 +242,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
     const isBusy = loadingAction !== null || isLoading;
 
     const markOnboarded = () => {
-        try {
-            localStorage.setItem('parsaplan_onboarded', '1');
-        } catch {}
+        markUserOnboarded(userId);
     };
 
     const switchMode = (m: 'login' | 'register') => {
@@ -379,7 +378,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, 
                         </div>
                         <h2 className="text-xl font-semibold text-on-surface leading-tight">
                             {isResetMode ? 'بازیابی حساب' : isLogin ? 'ورود به' : 'ثبت‌نام در'}{' '}
-                            <bdi dir="ltr" className="text-primary">ParsaPlan</bdi>
+                            <bdi dir="ltr" className="text-primary">IterPlan</bdi>
                         </h2>
                     </div>
                     <div className="w-20 h-20 -mt-1 -mb-1 flex-shrink-0">

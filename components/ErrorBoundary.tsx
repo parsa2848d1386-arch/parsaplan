@@ -1,4 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { isChunkLoadError } from '../utils/routePrefetch';
+import { clearAllAppCaches } from '../services/pwaManager';
 
 interface Props {
     children?: ReactNode;
@@ -9,6 +11,8 @@ interface State {
     hasError: boolean;
     error: Error | null;
 }
+
+const EB_RELOAD_TS_KEY = 'iterplan_eb_chunk_reload_ts';
 
 export class ErrorBoundary extends Component<Props, State> {
     public state: State = {
@@ -22,13 +26,41 @@ export class ErrorBoundary extends Component<Props, State> {
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         console.error("Uncaught error:", error, errorInfo);
+
+        if (
+            isChunkLoadError(error) &&
+            typeof window !== 'undefined' &&
+            !(import.meta as unknown as { env?: { VITEST?: unknown } })?.env?.VITEST
+        ) {
+            try {
+                const rawTs = window.sessionStorage?.getItem(EB_RELOAD_TS_KEY);
+                const lastTs = rawTs ? Number(rawTs) : 0;
+                const now = Date.now();
+                if (!Number.isFinite(lastTs) || lastTs <= 0 || now - lastTs >= 15_000) {
+                    window.sessionStorage?.setItem(EB_RELOAD_TS_KEY, String(now));
+                    void clearAllAppCaches().finally(() => {
+                        window.location.reload();
+                    });
+                }
+            } catch {
+                // Fall back to visible recovery UI
+            }
+        }
     }
+
+    private handleHardReload = () => {
+        void clearAllAppCaches().finally(() => {
+            window.location.reload();
+        });
+    };
 
     public render() {
         if (this.state.hasError) {
             if (this.props.fallback) {
                 return this.props.fallback;
             }
+
+            const isModuleFetchError = isChunkLoadError(this.state.error);
 
             return (
                 <div className="min-h-[100dvh] bg-[var(--bg-canvas)] flex flex-col items-center justify-center p-4 text-center" dir="rtl">
@@ -38,12 +70,18 @@ export class ErrorBoundary extends Component<Props, State> {
                                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                             </svg>
                         </div>
-                        <h1 className="text-lg font-semibold text-[var(--text-primary)] mb-2">خطا در بارگذاری صفحه</h1>
-                        <p className="text-sm text-[var(--text-secondary)] mb-6">مشکلی هنگام نمایش این بخش رخ داد. صفحه را دوباره بارگذاری کنید.</p>
+                        <h1 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
+                            {isModuleFetchError ? 'به‌روزرسانی صفحه مورد نیاز است' : 'خطا در بارگذاری صفحه'}
+                        </h1>
+                        <p className="text-sm text-[var(--text-secondary)] mb-6">
+                            {isModuleFetchError
+                                ? 'نسخه جدیدی از برنامه در دسترس است یا بارگذاری موقتی ماژول با وقفه مواجه شد. صفحه را تازه‌سازی کنید.'
+                                : 'مشکلی هنگام نمایش این بخش رخ داد. صفحه را دوباره بارگذاری کنید.'}
+                        </p>
 
                         <button
                             type="button"
-                            onClick={() => window.location.reload()}
+                            onClick={this.handleHardReload}
                             className="w-full min-h-[42px] bg-primary text-on-primary text-sm font-medium py-2 rounded-xl hover:opacity-95 transition-opacity cursor-pointer"
                         >
                             بارگذاری مجدد

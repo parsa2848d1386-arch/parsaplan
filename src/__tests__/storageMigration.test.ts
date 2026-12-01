@@ -21,7 +21,7 @@ describe('StorageManager v3 migration & Cloud Sync privacy guards', () => {
         localStorage.clear();
     });
 
-    it('migrates v1 legacy data into schema v3 and extracts geminiApiKey locally', async () => {
+    it('migrates v1 legacy data into schema v3 and strips legacy geminiApiKey', async () => {
         idbStore.set('parsaplan_v4_full_data', {
             userName: 'پارسا',
             tasks: [
@@ -64,7 +64,9 @@ describe('StorageManager v3 migration & Cloud Sync privacy guards', () => {
         expect(migrated?.sessions).toEqual([]);
         expect(migrated?.notebookPages).toEqual([]);
         expect(migrated?.settings.dayCutoffHour).toBe(5);
-        expect(StorageManager.loadLocalGeminiKey()).toBe('AIza-secret-client-key');
+        expect((migrated?.settings as unknown as Record<string, unknown>).geminiApiKey).toBeUndefined();
+        expect(StorageManager.loadLocalGeminiKey()).toBe('');
+        expect(localStorage.getItem('parsaplan_local_gemini_key')).toBeNull();
     });
 
     it('strips geminiApiKey before Firestore cloud upload', () => {
@@ -80,7 +82,7 @@ describe('StorageManager v3 migration & Cloud Sync privacy guards', () => {
                 language: 'fa',
                 geminiModel: 'gemini-2.0-flash',
                 geminiApiKey: 'SENSITIVE_KEY_MUST_NOT_LEAK',
-            },
+            } as unknown as import('../../types').AppSettings,
         });
 
         expect((sanitized as any).settings.geminiApiKey).toBeUndefined();

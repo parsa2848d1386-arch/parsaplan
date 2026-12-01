@@ -228,3 +228,127 @@ export function inspectAndParseAttachments(rawAttachments) {
 
     return { ok: true, parts };
 }
+
+export const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
+export const ALLOWED_AUDIO_MIMES = new Set([
+    'audio/webm',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/wav',
+    'audio/x-wav',
+    'audio/ogg',
+    'audio/mp4',
+    'audio/m4a',
+    'audio/x-m4a',
+]);
+
+export function normalizeAudioMimeType(rawMime) {
+    const base = typeof rawMime === 'string' ? rawMime.split(';')[0].trim().toLowerCase() : '';
+    if (base === 'audio/x-wav') return 'audio/wav';
+    if (base === 'audio/mp3') return 'audio/mpeg';
+    if (base === 'audio/m4a' || base === 'audio/x-m4a') return 'audio/mp4';
+    return base;
+}
+
+export function verifyAudioMagicBytes(canonicalMime, buf) {
+    if (!Buffer.isBuffer(buf) || buf.length < 4) return false;
+
+    switch (canonicalMime) {
+        case 'audio/webm':
+            return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+        case 'audio/wav':
+            return (
+                buf.length >= 12 &&
+                buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+                buf.subarray(8, 12).toString('ascii') === 'WAVE'
+            );
+        case 'audio/ogg':
+            return buf.subarray(0, 4).toString('ascii') === 'OggS';
+        case 'audio/mp4':
+            return buf.length >= 8 && buf.subarray(4, 8).toString('ascii') === 'ftyp';
+        case 'audio/mpeg': {
+            const isId3 = buf.subarray(0, 3).toString('ascii') === 'ID3';
+            const isMpegFrameSync = buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0;
+            return isId3 || isMpegFrameSync;
+        }
+        default:
+            return false;
+    }
+}
+
+export function inspectAudioPayload(rawAudio) {
+    if (!rawAudio || typeof rawAudio !== 'object') {
+        return { ok: false, code: 'INVALID_AUDIO', error: 'داده صوتی نامعتبر است.' };
+    }
+
+    const safeName = sanitizeAttachmentFilename(rawAudio.name || 'voice.webm');
+    const rawMime = typeof rawAudio.mimeType === 'string' ? rawAudio.mimeType.split(';')[0].trim().toLowerCase() : '';
+    if (!ALLOWED_AUDIO_MIMES.has(rawMime)) {
+        return {
+            ok: false,
+            code: 'UNSUPPORTED_AUDIO_TYPE',
+            error: `فرمت صوتی فایل «${safeName}» پشتیبانی نمی‌شود. (فرمت‌های مجاز: MP3, WAV, OGG, M4A, WebM)`,
+        };
+    }
+
+    const canonicalMime = normalizeAudioMimeType(rawMime);
+    if (typeof rawAudio.base64Data !== 'string' || rawAudio.base64Data.trim().length === 0) {
+        return { ok: false, code: 'UNREADABLE_AUDIO', error: 'محتوای فایل صوتی خالی یا ناخوانا است.' };
+    }
+
+    const cleanBase64 = (
+        rawAudio.base64Data.includes(',') ? rawAudio.base64Data.split(',').slice(1).join(',') : rawAudio.base64Data
+    ).replace(/\s+/g, '');
+
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
+        return {
+            ok: false,
+            code: 'INVALID_BASE64',
+            error: `کدگذاری فایل صوتی «${safeName}» نامعتبر است.`,
+        };
+    }
+
+    const estimatedBytes = Math.ceil((cleanBase64.length * 3) / 4);
+    if (estimatedBytes > MAX_AUDIO_BYTES) {
+        return {
+            ok: false,
+            code: 'AUDIO_TOO_LARGE',
+            error: 'حجم فایل صوتی نباید بیشتر از ۶ مگابایت باشد.',
+        };
+    }
+
+    const headerSliceB64 = cleanBase64.slice(0, 88_000);
+    const padNeeded = (4 - (headerSliceB64.length % 4)) % 4;
+    const headBuf = Buffer.from(headerSliceB64 + '='.repeat(padNeeded), 'base64');
+
+    if (hasDangerousPolyglotPrefix(headBuf)) {
+        return {
+            ok: false,
+            code: 'POLYGLOT_BLOCKED',
+            error: `فایل صوتی «${safeName}» حاوی ساختار مشکوک است و مسدود شد.`,
+        };
+    }
+
+    if (!verifyAudioMagicBytes(canonicalMime, headBuf)) {
+        return {
+            ok: false,
+            code: 'MAGIC_BYTES_MISMATCH',
+            error: `محتوای واقعی فایل صوتی «${safeName}» با فرمت اعلام‌شده مطابقت ندارد و مسدود شد.`,
+        };
+    }
+
+    const geminiMime = canonicalMime === 'audio/mpeg' ? 'audio/mp3' : canonicalMime;
+    return {
+        ok: true,
+        safeName,
+        canonicalMime,
+        estimatedBytes,
+        part: {
+            inlineData: {
+                mimeType: geminiMime,
+                data: cleanBase64,
+            },
+        },
+    };
+}
+

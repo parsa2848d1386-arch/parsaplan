@@ -164,11 +164,14 @@ const Welcome: React.FC = () => {
             {/* Top Minimal Header: Brand + Progress Dots + Always-Available Skip */}
             <header className="max-w-xl w-full mx-auto flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 bg-primary text-on-primary rounded-xl flex items-center justify-center shrink-0">
-                        <BrandLogo size={20} title="ParsaPlan" />
+                    <div className="w-10 h-10 bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+                        <BrandLogo size={22} title="IterPlan" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-sm font-semibold text-[var(--text-primary)]">پارساپلان</span>
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-semibold text-[var(--text-primary)]">ایترپلان</span>
+                            <bdi dir="ltr" className="text-[11px] font-medium text-[var(--text-tertiary)]">Iter</bdi>
+                        </div>
                         <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
                             گام {formatToPersianDigits(step + 1)} از {formatToPersianDigits(TOTAL_SLIDES)}
                         </span>
@@ -218,7 +221,7 @@ const Welcome: React.FC = () => {
                             >
                                 <div className="space-y-2 text-center sm:text-start">
                                     <p className="text-xs font-medium text-[var(--text-tertiary)]">
-                                        شروع کار با پارساپلان
+                                        شروع کار با ایترپلان
                                     </p>
                                     <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] leading-snug">
                                         برنامه‌ریزی آزاد و ساختاریافته

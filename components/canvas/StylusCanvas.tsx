@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { StylusStroke, StylusPoint } from '../../types';
 import { Pen, Highlighter, Eraser, Undo2, Trash2, Download, Grid } from 'lucide-react';
+import { clampCanvasDpr } from '../../hooks/useAnimationLifecycle';
 
 interface StylusCanvasProps {
     strokes: StylusStroke[];
@@ -156,7 +157,7 @@ export const StylusCanvas: React.FC<StylusCanvasProps> = ({ strokes, onChange, h
 
         const syncSize = () => {
             const rect = container.getBoundingClientRect();
-            const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+            const dpr = clampCanvasDpr(1.5);
             const physW = Math.max(LOGICAL_WIDTH, Math.round((rect.width || LOGICAL_WIDTH) * dpr));
             const physH = Math.max(LOGICAL_HEIGHT, Math.round((rect.height || height) * dpr));
 

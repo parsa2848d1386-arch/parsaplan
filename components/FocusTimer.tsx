@@ -349,7 +349,6 @@ const FocusTimer: React.FC = () => {
                 activeTopic: pinnedTask?.topic || '',
                 elapsedSeconds: getElapsedSeconds ? getElapsedSeconds() : 0,
                 dailyStudySeconds: 0,
-                cheersReceived: 0,
                 lastPing: Date.now(),
             });
             setRoomInfo(info);
@@ -388,7 +387,6 @@ const FocusTimer: React.FC = () => {
                 activeTopic: pinnedTask?.topic || '',
                 elapsedSeconds: getElapsedSeconds ? getElapsedSeconds() : 0,
                 dailyStudySeconds: 0,
-                cheersReceived: 0,
                 lastPing: Date.now(),
             });
             setRoomInfo(info);

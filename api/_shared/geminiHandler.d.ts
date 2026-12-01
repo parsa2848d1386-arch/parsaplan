@@ -15,6 +15,8 @@ export interface ApiResponseLike extends ServerResponse {
 export declare const ALLOWED_MODELS: Set<string>;
 export declare const DEFAULT_FREE_MODEL: string;
 export declare const FALLBACK_FREE_MODEL: string;
+export declare const DEFAULT_TRANSCRIBE_MODEL: string;
+export declare const ALLOWED_TRANSCRIBE_MODELS: string[];
 
 export declare function sendJson(
     res: ServerResponse,
@@ -36,7 +38,8 @@ export declare function checkAiRateLimit(
 export declare function resolveModel(requested?: string): string;
 export declare function buildThinkingConfigForModel(
     model: string,
-    intent?: string
+    intent?: string,
+    requestedThinkingLevel?: string
 ): { thinkingLevel: string } | undefined;
 export declare function getAiClient(req?: ApiRequestLike): GoogleGenAI;
 export declare function handleGeminiError(
@@ -57,5 +60,12 @@ export declare function handleGeminiChatStream(
     options?: {
         aiClientOverride?: unknown;
         onClientAbort?: () => void;
+    }
+): Promise<void>;
+export declare function handleGeminiTranscribe(
+    req: ApiRequestLike,
+    res: ApiResponseLike,
+    options?: {
+        aiClientOverride?: unknown;
     }
 ): Promise<void>;

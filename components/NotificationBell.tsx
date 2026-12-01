@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Bell, RefreshCw, DownloadCloud } from 'lucide-react';
-import { useUI } from '../context/UIContext';
+import { Bell, RefreshCw, DownloadCloud, AlertTriangle, CloudOff, GitCompare, X } from 'lucide-react';
+import { useUIActions } from '../context/UIContext';
+import { useStore, useStoreSyncStatus } from '../context/StoreContext';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { forceUpdatePwa } from '../services/pwaManager';
@@ -19,12 +20,21 @@ interface NotificationBellProps {
     renderTrigger?: boolean;
 }
 
+interface NotificationCardItem {
+    id: string;
+    kind: 'pwa-update' | 'dead-letter' | 'conflict' | 'offline-queue';
+    title: string;
+    message: string;
+    icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+    color: string;
+    conflictId?: string;
+}
+
 export const NotificationBell: React.FC<NotificationBellProps> = ({
     buttonClassName = '',
     morphMode = false,
     onOpenChange,
     isOpenExternal,
-    renderTrigger = true,
 }) => {
     const [isOpenInternal, setIsOpenInternal] = useState(false);
     const isOpen = isOpenExternal !== undefined ? isOpenExternal : isOpenInternal;
@@ -36,11 +46,30 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         if (next !== isOpen) onOpenChange?.(next);
     };
     const [hasUpdate, setHasUpdate] = useState(false);
+    const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
     const [morphAnchor, setMorphAnchor] = useState<{ top: number; left: number } | null>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const portalRef = useRef<HTMLDivElement>(null);
     const prefersReducedMotion = useReducedMotion();
-    const { showToast } = useUI();
+    const { showToast } = useUIActions();
+    const syncStatus = useStoreSyncStatus();
+    const syncConflicts = Array.isArray(syncStatus?.syncConflicts) ? syncStatus.syncConflicts : [];
+    const deadLetterCount = syncStatus?.deadLetterCount ?? 0;
+    const syncQueueCount = syncStatus?.syncQueueCount ?? 0;
+    const isSyncing = Boolean(syncStatus?.isSyncing);
+    const { dismissSyncConflict, clearSyncConflicts, retryDeadLetters } = useStore();
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onOnline = () => setIsOnline(true);
+        const onOffline = () => setIsOnline(false);
+        window.addEventListener('online', onOnline);
+        window.addEventListener('offline', onOffline);
+        return () => {
+            window.removeEventListener('online', onOnline);
+            window.removeEventListener('offline', onOffline);
+        };
+    }, []);
 
     useEffect(() => {
         if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
@@ -54,11 +83,49 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             .catch(() => {});
     }, []);
 
-    const notifications = [];
+    const notifications: NotificationCardItem[] = [];
+
+    if (deadLetterCount > 0) {
+        notifications.push({
+            id: 'sync-dead-letters',
+            kind: 'dead-letter',
+            title: `${formatToPersianDigits(deadLetterCount)} مورد در همگام‌سازی ابری خطا داشت`,
+            message: 'برای ارسال مجدد تغییرات ذخیره‌شده به فضای ابری دکمه زیر را بزنید.',
+            icon: AlertTriangle,
+            color: 'text-amber-600 dark:text-amber-400 bg-amber-500/12',
+        });
+    }
+
+    if (!isOnline && syncQueueCount > 0) {
+        notifications.push({
+            id: 'sync-offline-queue',
+            kind: 'offline-queue',
+            title: `${formatToPersianDigits(syncQueueCount)} تغییر در صف آفلاین`,
+            message: 'تغییرات شما با امنیت روی دستگاه ذخیره شده و به‌محض اتصال اینترنت همگام می‌شود.',
+            icon: CloudOff,
+            color: 'text-sky-600 dark:text-sky-400 bg-sky-500/12',
+        });
+    }
+
+    for (const conflict of syncConflicts) {
+        notifications.push({
+            id: `conflict-${conflict.id}`,
+            kind: 'conflict',
+            conflictId: conflict.id,
+            title: `تعارض همگام‌سازی: ${conflict.label}`,
+            message:
+                conflict.winner === 'remote'
+                    ? 'ویرایش جدیدتر از دستگاه دیگر برای این مورد اعمال شد.'
+                    : 'ویرایش جدیدتر همین دستگاه حفظ شد.',
+            icon: GitCompare,
+            color: 'text-violet-600 dark:text-violet-400 bg-violet-500/12',
+        });
+    }
+
     if (hasUpdate) {
         notifications.push({
             id: 'pwa-update',
-            type: 'system',
+            kind: 'pwa-update',
             title: 'نسخه جدید آماده نصب است',
             message: 'برای اجرای نسخه جدید، حافظه پنهان پاک و بروزرسانی اعمال می‌شود.',
             icon: DownloadCloud,
@@ -122,6 +189,105 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         setIsOpen(false);
         showToast('در حال پاکسازی کش و نصب آپدیت...', 'info');
         await forceUpdatePwa();
+    };
+
+    const handleRetryDeadLetters = async () => {
+        haptics.selection();
+        await retryDeadLetters();
+    };
+
+    const renderNotificationsBody = () => {
+        if (notifications.length === 0) {
+            return (
+                <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-2)] flex items-center justify-center mb-1">
+                        <Bell size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs font-medium text-[var(--text-secondary)]">اعلان جدیدی نیست</p>
+                    <button
+                        type="button"
+                        onClick={handleUpdate}
+                        className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-medium py-2 px-3 rounded-xl hover:bg-primary/10 transition-colors cursor-pointer"
+                    >
+                        <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+                        بروزرسانی کش برنامه
+                    </button>
+                </div>
+            );
+        }
+
+        return (
+            <div className="p-3 space-y-2">
+                {syncConflicts.length > 1 && (
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                haptics.selection();
+                                clearSyncConflicts();
+                            }}
+                            className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-primary px-2 py-1 rounded-lg hover:bg-primary/10 transition-colors cursor-pointer"
+                        >
+                            پاک‌سازی همه تعارض‌ها
+                        </button>
+                    </div>
+                )}
+
+                {notifications.map((n) => (
+                    <div key={n.id} className="p-3 bg-[var(--bg-surface-2)] rounded-xl border border-[var(--border-subtle)]">
+                        <div className="flex gap-3">
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${n.color}`}>
+                                <n.icon size={17} strokeWidth={1.5} aria-hidden="true" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-start justify-between gap-2">
+                                    <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1 leading-relaxed">
+                                        {n.title}
+                                    </h4>
+                                    {n.kind === 'conflict' && n.conflictId && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                haptics.selection();
+                                                dismissSyncConflict(n.conflictId!);
+                                            }}
+                                            aria-label="بستن اعلان تعارض"
+                                            className="w-7 h-7 -mt-1 -me-1 rounded-lg flex items-center justify-center text-[var(--text-tertiary)] hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer shrink-0"
+                                        >
+                                            <X size={14} aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </div>
+                                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{n.message}</p>
+
+                                {n.kind === 'dead-letter' && (
+                                    <button
+                                        type="button"
+                                        disabled={isSyncing}
+                                        onClick={() => void handleRetryDeadLetters()}
+                                        className="mt-2.5 w-full min-h-[40px] bg-amber-500 text-white rounded-lg py-2 text-xs font-semibold hover:brightness-105 transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                    >
+                                        <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} aria-hidden="true" />
+                                        تلاش مجدد همگام‌سازی
+                                    </button>
+                                )}
+
+                                {n.kind === 'pwa-update' && (
+                                    <button
+                                        type="button"
+                                        onClick={handleUpdate}
+                                        className="mt-2.5 w-full min-h-[40px] bg-primary text-on-primary rounded-lg py-2 text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                        <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+                                        نصب نسخه جدید
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
     };
 
     if (morphMode) {
@@ -200,7 +366,6 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                         }}
                                         style={{
                                             transformOrigin: '26px 26px',
-                                            willChange: 'transform, opacity',
                                             ...(morphAnchor ? { top: `${morphAnchor.top}px`, left: `${morphAnchor.left}px` } : {}),
                                         }}
                                         onClick={(e) => e.stopPropagation()}
@@ -241,49 +406,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                                             </div>
 
                                             <div className="max-h-[58vh] overflow-y-auto custom-scrollbar">
-                                                {notifications.length === 0 ? (
-                                                    <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-                                                        <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-2)] flex items-center justify-center mb-1">
-                                                            <Bell size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-                                                        </div>
-                                                        <p className="text-xs font-medium text-[var(--text-secondary)]">اعلان جدیدی نیست</p>
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleUpdate}
-                                                            className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-medium py-2 px-3 rounded-xl hover:bg-primary/10 transition-colors cursor-pointer"
-                                                        >
-                                                            <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
-                                                            بروزرسانی کش برنامه
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <div className="p-3 space-y-2">
-                                                        {notifications.map((n) => (
-                                                            <div key={n.id} className="p-3 bg-[var(--bg-surface-2)] rounded-xl border border-[var(--border-subtle)]">
-                                                                <div className="flex gap-3">
-                                                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${n.color}`}>
-                                                                        <n.icon size={17} strokeWidth={1.5} aria-hidden="true" />
-                                                                    </div>
-                                                                    <div className="flex-1 min-w-0">
-                                                                        <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1 leading-relaxed">{n.title}</h4>
-                                                                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
-
-                                                                        {n.id === 'pwa-update' && (
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={handleUpdate}
-                                                                                className="w-full min-h-[40px] bg-primary text-on-primary rounded-lg py-2 text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
-                                                                            >
-                                                                                <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
-                                                                                نصب نسخه جدید
-                                                                            </button>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
+                                                {renderNotificationsBody()}
                                             </div>
                                         </motion.div>
                                     </motion.div>
@@ -299,7 +422,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     return (
         <div className="relative" ref={dropdownRef}>
             <motion.button
-                layout={morphMode}
+                layout={morphMode ? 'position' : false}
                 type="button"
                 onClick={() => {
                     haptics.selection();
@@ -365,49 +488,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         </div>
 
                         <div className="max-h-[60vh] overflow-y-auto custom-scrollbar">
-                            {notifications.length === 0 ? (
-                                <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-                                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-surface-2)] flex items-center justify-center mb-1">
-                                        <Bell size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" />
-                                    </div>
-                                    <p className="text-xs font-medium text-[var(--text-secondary)]">اعلان جدیدی نیست</p>
-                                    <button
-                                        type="button"
-                                        onClick={handleUpdate}
-                                        className="mt-1 min-h-[40px] text-xs text-primary flex items-center gap-1.5 font-medium py-2 px-3 rounded-xl hover:bg-primary/10 transition-colors cursor-pointer"
-                                    >
-                                        <RefreshCw size={14} strokeWidth={1.5} />
-                                        بروزرسانی کش برنامه
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="p-3 space-y-2">
-                                    {notifications.map((n) => (
-                                        <div key={n.id} className="p-3 bg-[var(--bg-surface-2)] rounded-xl border border-[var(--border-subtle)]">
-                                            <div className="flex gap-3">
-                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${n.color}`}>
-                                                    <n.icon size={17} strokeWidth={1.5} />
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1 leading-relaxed">{n.title}</h4>
-                                                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">{n.message}</p>
-
-                                                    {n.id === 'pwa-update' && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleUpdate}
-                                                            className="w-full min-h-[40px] bg-primary text-on-primary rounded-lg py-2 text-xs font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
-                                                        >
-                                                            <RefreshCw size={14} strokeWidth={1.5} />
-                                                            نصب نسخه جدید
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                            {renderNotificationsBody()}
                         </div>
                     </motion.div>
                 )}
@@ -415,3 +496,4 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         </div>
     );
 };
+

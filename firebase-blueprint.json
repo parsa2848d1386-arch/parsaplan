@@ -10,9 +10,13 @@
         "startDate": { "type": "string" },
         "totalDays": { "type": "number" },
         "routine": { "type": "array" },
+        "routineState": { "type": "object" },
         "routineTemplate": { "type": "array" },
         "notes": { "type": "object" },
         "stylusStrokes": { "type": "array" },
+        "fieldUpdatedAt": { "type": "object" },
+        "subcollectionsMigrated": { "type": "boolean" },
+        "lastClientId": { "type": "string", "maxLength": 128 },
         "lastUpdated": { "type": "number" },
         "schemaVersion": { "type": "number" }
       }
@@ -28,7 +32,10 @@
         "subject": { "type": "string", "maxLength": 80 },
         "topic": { "type": "string", "maxLength": 240 },
         "isCompleted": { "type": "boolean" },
-        "updatedAt": { "type": "number" }
+        "updatedAt": { "type": "number" },
+        "version": { "type": "number", "maximum": 10000000 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "deletedAt": { "type": ["number", "null"] }
       },
       "required": ["id", "date", "subject", "topic"]
     },
@@ -41,7 +48,10 @@
         "subjectName": { "type": "string", "maxLength": 80 },
         "durationSeconds": { "type": "number", "maximum": 57600 },
         "logicalDate": { "type": "string" },
-        "updatedAt": { "type": "number" }
+        "updatedAt": { "type": "number" },
+        "version": { "type": "number", "maximum": 10000000 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "deletedAt": { "type": ["number", "null"] }
       },
       "required": ["id", "durationSeconds", "logicalDate"]
     },
@@ -54,7 +64,10 @@
         "question": { "type": "string", "maxLength": 1500 },
         "answer": { "type": "string", "maxLength": 3000 },
         "boxId": { "type": "number", "maximum": 10 },
-        "updatedAt": { "type": "number" }
+        "updatedAt": { "type": "number" },
+        "version": { "type": "number", "maximum": 10000000 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "deletedAt": { "type": ["number", "null"] }
       },
       "required": ["id", "question", "answer", "boxId"]
     },
@@ -65,9 +78,29 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 200 },
-        "updatedAt": { "type": "number" }
+        "updatedAt": { "type": "string" },
+        "version": { "type": "number", "maximum": 10000000 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "deletedAt": { "type": ["number", "null"] }
       },
       "required": ["id", "title"]
+    },
+    "AIChatSession": {
+      "title": "AIChatSession",
+      "description": "Private AI coach conversation synchronized across the user's devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "messages": { "type": "array", "maxItems": 200 },
+        "messageCount": { "type": "number", "maximum": 500 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "version": { "type": "number", "maximum": 10000000 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "deletedAt": { "type": ["number", "null"] }
+      },
+      "required": ["id", "title", "updatedAt"]
     },
     "PublicProfileSummary": {
       "title": "PublicProfileSummary",
@@ -174,6 +207,10 @@
     "/users/{userId}/pages/{pageId}": {
       "schema": { "$ref": "#/entities/NotebookPage" },
       "description": "Owner-only notebook and canvas pages subcollection."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/AIChatSession" },
+      "description": "Owner-only synced AI chat sessions subcollection."
     },
     "/publicProfiles/{profileId}": {
       "schema": { "$ref": "#/entities/PublicProfileSummary" },

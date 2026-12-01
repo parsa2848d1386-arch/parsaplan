@@ -524,8 +524,8 @@ export const Analysis = () => {
                                                     </div>
                                                     <div className="w-full h-1.5 rounded-full bg-[var(--border-subtle)] overflow-hidden">
                                                         <div
-                                                            className="h-full bg-primary rounded-full transition-[width] duration-300"
-                                                            style={{ width: `${pct}%` }}
+                                                            className="h-full w-full bg-primary rounded-full origin-right ltr:origin-left transition-transform duration-300"
+                                                            style={{ transform: `scaleX(${pct / 100})` }}
                                                         />
                                                     </div>
                                                 </div>
@@ -535,7 +535,7 @@ export const Analysis = () => {
                                 </div>
                             </div>
 
-                            <div className="bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)] flex flex-col gap-3.5">
+                            <div className="contain-card bg-[var(--bg-surface-1)] rounded-2xl p-4 sm:p-6 border border-[var(--border-subtle)] flex flex-col gap-3.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
                                         <Activity size={17} strokeWidth={1.5} className="text-[var(--text-secondary)]" aria-hidden="true" />

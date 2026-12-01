@@ -4,6 +4,11 @@ import { useStore } from './StoreContext';
 import { focusAudioEngine } from '../services/audioEngine';
 import { buildSynergyCompletion } from '../services/synergyBridge';
 import { liveRoomService } from '../services/liveRoomService';
+import {
+    getActiveRoomStorageKey,
+    isSessionTeardownInProgress,
+    registerSessionTeardown,
+} from '../utils/sessionIsolation';
 
 export type FocusStatus = 'idle' | 'running' | 'paused' | 'failed' | 'completed';
 
@@ -87,6 +92,7 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setIsTimerOpen,
         tasks,
         settings,
+        updateSettings,
         streakStats,
         completeFocusSynergy,
         showToast,
@@ -127,7 +133,21 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const [interruptionSeconds, setInterruptionSeconds] = useState<number>(0);
     const hiddenAtRef = useRef<number | null>(null);
     const graceIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const failedResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const interruptionLoggedRef = useRef<boolean>(false);
+
+    useEffect(() => {
+        return () => {
+            if (graceIntervalRef.current) {
+                clearInterval(graceIntervalRef.current);
+                graceIntervalRef.current = null;
+            }
+            if (failedResetTimerRef.current) {
+                clearTimeout(failedResetTimerRef.current);
+                failedResetTimerRef.current = null;
+            }
+        };
+    }, []);
 
     // Keep strictLockActive synced reactively whenever settings toggle updates
     useEffect(() => {
@@ -138,21 +158,72 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const [activeSound, setActiveSound] = useState<AmbientSoundType>('none');
     const [volume, setVolume] = useState<number>(50);
 
-    // Live Group Room Code (shared with FocusTimer & Leaderboard)
+    // Live Group Room Code (strictly scoped per userId so User B never inherits User A's private room)
     const [activeRoomCode, setActiveRoomCode] = useState<string | null>(() => {
         try {
-            return localStorage.getItem('parsaplan_active_room_code');
+            const scoped = localStorage.getItem(getActiveRoomStorageKey(userId));
+            // Clean up legacy unscoped key so it cannot leak across accounts
+            localStorage.removeItem('parsaplan_active_room_code');
+            return scoped;
         } catch {
             return null;
         }
     });
 
+    // Reload account-scoped active room whenever userId changes
     useEffect(() => {
         try {
-            if (activeRoomCode) localStorage.setItem('parsaplan_active_room_code', activeRoomCode);
-            else localStorage.removeItem('parsaplan_active_room_code');
+            localStorage.removeItem('parsaplan_active_room_code');
+            const scoped = localStorage.getItem(getActiveRoomStorageKey(userId));
+            setActiveRoomCode(scoped);
+        } catch {
+            setActiveRoomCode(null);
+        }
+    }, [userId]);
+
+    useEffect(() => {
+        if (isSessionTeardownInProgress()) return;
+        try {
+            const key = getActiveRoomStorageKey(userId);
+            if (activeRoomCode) localStorage.setItem(key, activeRoomCode);
+            else localStorage.removeItem(key);
         } catch {}
-    }, [activeRoomCode]);
+    }, [activeRoomCode, userId]);
+
+    // Register synchronous session teardown handler to wipe Focus state on logout / account switch
+    useEffect(() => {
+        return registerSessionTeardown(() => {
+            if (graceIntervalRef.current) {
+                clearInterval(graceIntervalRef.current);
+                graceIntervalRef.current = null;
+            }
+            if (failedResetTimerRef.current) {
+                clearTimeout(failedResetTimerRef.current);
+                failedResetTimerRef.current = null;
+            }
+            activeSegmentsRef.current = [];
+            currentSegmentStartRef.current = null;
+            hiddenAtRef.current = null;
+            interruptionLoggedRef.current = false;
+            elapsedSecondsRef.current = 0;
+            focusAudioEngine.stop();
+            setStatus('idle');
+            setStartEpochMs(null);
+            setAccumulatedMs(0);
+            setElapsedSeconds(0);
+            setSessionStartedAt(null);
+            setLaps([]);
+            setPinnedTaskId(null);
+            setActiveSound('none');
+            setIsPiPVisible(false);
+            setIsGracePeriodActive(false);
+            setGraceRemainingSeconds(0);
+            setInterruptionCount(0);
+            setInterruptionSeconds(0);
+            setLastCompletionSummary(null);
+            setActiveRoomCode(null);
+        });
+    }, []);
 
     const pinnedTask = tasks.find((t) => t.id === pinnedTaskId);
 
@@ -240,7 +311,7 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 document.exitFullscreen().catch(() => {});
             }
 
-            if (isAutoComplete) {
+            if (isAutoComplete && settings?.soundEnabled !== false) {
                 focusAudioEngine.playBeep();
             }
 
@@ -250,7 +321,13 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (isEarlyCancel) {
                 setStatus('failed');
                 showToast('پارت تمرکز زودتر از ۱ دقیقه لغو شد!', 'warning');
-                setTimeout(() => setStatus('idle'), 2000);
+                if (failedResetTimerRef.current) {
+                    clearTimeout(failedResetTimerRef.current);
+                }
+                failedResetTimerRef.current = setTimeout(() => {
+                    failedResetTimerRef.current = null;
+                    setStatus((prev) => (prev === 'failed' ? 'idle' : prev));
+                }, 2000);
                 setLaps([]);
                 setInterruptionCount(0);
                 setInterruptionSeconds(0);
@@ -318,6 +395,7 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             interruptionCount,
             interruptionSeconds,
             settings?.dayCutoffHour,
+            settings?.soundEnabled,
             streakStats?.currentStreak,
             completeFocusSynergy,
             showToast,
@@ -329,7 +407,7 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         finishRef.current = finishSessionInternal;
     }, [finishSessionInternal]);
 
-    // Global monotonic 1s ticker (only updates FocusTickContext subscribers)
+    // Global monotonic 1s ticker (only updates FocusTickContext subscribers; skips React re-renders when tab is hidden)
     useEffect(() => {
         if (status !== 'running' || !startEpochMs) return;
 
@@ -342,12 +420,28 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 return;
             }
             elapsedSecondsRef.current = totalSecs;
-            setElapsedSeconds(totalSecs);
+            if (typeof document === 'undefined' || !document.hidden) {
+                setElapsedSeconds(totalSecs);
+            }
+        };
+
+        const handleVisibilitySync = () => {
+            if (typeof document !== 'undefined' && !document.hidden) {
+                tick();
+            }
         };
 
         tick();
         const interval = setInterval(tick, 1000);
-        return () => clearInterval(interval);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', handleVisibilitySync);
+        }
+        return () => {
+            clearInterval(interval);
+            if (typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', handleVisibilitySync);
+            }
+        };
     }, [status, startEpochMs, accumulatedMs, mode, targetSeconds]);
 
     // Web Strict Lock: Page Visibility API + Window Blur with 10s grace period
@@ -426,6 +520,10 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         window.addEventListener('blur', handleWindowBlur);
         window.addEventListener('focus', handleWindowFocus);
         return () => {
+            if (graceIntervalRef.current) {
+                clearInterval(graceIntervalRef.current);
+                graceIntervalRef.current = null;
+            }
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('blur', handleWindowBlur);
             window.removeEventListener('focus', handleWindowFocus);
@@ -433,6 +531,10 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, [strictLockActive, status, showToast]);
 
     const startTimer = useCallback(() => {
+        if (failedResetTimerRef.current) {
+            clearTimeout(failedResetTimerRef.current);
+            failedResetTimerRef.current = null;
+        }
         focusAudioEngine.init();
         const now = Date.now();
         activeSegmentsRef.current = [];
@@ -539,16 +641,15 @@ export const FocusProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, [setIsTimerOpen]);
 
     const toggleStrictLock = useCallback(() => {
-        setStrictLockActive((prev) => {
-            const next = !prev;
-            if (next && status === 'running' && document.documentElement.requestFullscreen) {
-                document.documentElement.requestFullscreen().catch(() => {});
-            } else if (!next && document.fullscreenElement) {
-                document.exitFullscreen().catch(() => {});
-            }
-            return next;
-        });
-    }, [status]);
+        const next = !strictLockActive;
+        setStrictLockActive(next);
+        updateSettings?.({ strictLockEnabled: next });
+        if (next && status === 'running' && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!next && document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }, [strictLockActive, status, updateSettings]);
 
     const startFocusForTask = useCallback(
         (task: SubjectTask, requestedMode?: TimerMode) => {

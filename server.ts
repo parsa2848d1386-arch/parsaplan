@@ -1,10 +1,12 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   handleGeminiChat,
   handleGeminiChatStream,
   handleGeminiGenerate,
+  handleGeminiTranscribe,
   type ApiRequestLike,
   type ApiResponseLike,
 } from './api/_shared/geminiHandler.js';
@@ -18,6 +20,20 @@ const PORT = 3000;
 const HOST = '0.0.0.0';
 
 async function startServer() {
+  if (!process.env.FIREBASE_PROJECT_ID?.trim() && !process.env.VITE_FIREBASE_PROJECT_ID?.trim()) {
+    try {
+      const appletCfgPath = path.join(__dirname, 'firebase-applet-config.json');
+      if (fs.existsSync(appletCfgPath)) {
+        const parsed = JSON.parse(fs.readFileSync(appletCfgPath, 'utf8'));
+        if (typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
+          process.env.FIREBASE_PROJECT_ID = parsed.projectId.trim();
+        }
+      }
+    } catch {
+      // Ignore missing or unreadable applet config; securityCore stays fail-closed
+    }
+  }
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -41,11 +57,12 @@ async function startServer() {
         'Content-Security-Policy',
         [
           "default-src 'self'",
-          "script-src 'self' https://apis.google.com https://www.gstatic.com",
+          "script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.gstatic.com",
+          "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' https://fonts.gstatic.com data:",
           "img-src 'self' data: blob: https:",
-          "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com",
+          "connect-src 'self' blob: https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://huggingface.co https://*.hf.co https://*.xethub.hf.co https://cdn.jsdelivr.net",
           "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
           "object-src 'none'",
           "base-uri 'self'",
@@ -87,6 +104,10 @@ async function startServer() {
 
   app.post('/api/gemini/stream', mediaAiJsonParser, async (req, res) => {
     await handleGeminiChatStream(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
+  });
+
+  app.post('/api/gemini/transcribe', mediaAiJsonParser, async (req, res) => {
+    await handleGeminiTranscribe(req as unknown as ApiRequestLike, res as unknown as ApiResponseLike);
   });
 
   app.post('/api/gamification/validate', smallJsonParser, async (req, res) => {

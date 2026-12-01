@@ -21,11 +21,11 @@ const ProgressBar: React.FC<Props> = ({
             aria-valuenow={clamped}
             aria-valuemin={0}
             aria-valuemax={100}
-            className={`w-full bg-[var(--bg-surface-3)] rounded-full ${heightClass}`}
+            className={`w-full bg-[var(--bg-surface-3)] rounded-full overflow-hidden ${heightClass}`}
         >
-            <div 
-                className={`${colorClass} ${heightClass} rounded-full transition-[width] duration-500 ease-out`} 
-                style={{ width: `${clamped}%` }}
+            <div
+                className={`${colorClass} ${heightClass} w-full rounded-full origin-right ltr:origin-left transition-transform duration-500 ease-out`}
+                style={{ transform: `scaleX(${clamped / 100})` }}
             ></div>
         </div>
     );

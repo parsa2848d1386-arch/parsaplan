@@ -1,4 +1,4 @@
-import { StorageManager } from './StorageManager';
+import type { GeminiThinkingLevel } from '../types';
 
 export interface GeminiApiResponse {
     text?: string;
@@ -11,44 +11,77 @@ export interface GeminiApiResponse {
 
 export type AiIntent = 'chat_coach' | 'brain_dump' | 'voice_parse' | 'macro_plan' | 'proactive_nudge';
 
+export interface ThinkingLevelMeta {
+    id: GeminiThinkingLevel;
+    en: string;
+    faShort: string;
+    label: string;
+}
+
+export const THINKING_LEVEL_META: Record<GeminiThinkingLevel, ThinkingLevelMeta> = {
+    minimal: { id: 'minimal', en: 'Minimal', faShort: 'سریع‌ترین', label: 'Minimal · سریع‌ترین' },
+    low: { id: 'low', en: 'Low', faShort: 'سبک', label: 'Low · سبک' },
+    medium: { id: 'medium', en: 'Medium', faShort: 'متعادل', label: 'Medium · متعادل' },
+    high: { id: 'high', en: 'High', faShort: 'عمیق', label: 'High · عمیق' },
+    xhigh: { id: 'xhigh', en: 'XHigh', faShort: 'حداکثر', label: 'XHigh · حداکثر' },
+};
+
 export interface FreeTierModelOption {
     id: string;
     label: string;
+    shortLabel: string;
     badge?: string;
     desc: string;
+    supportedThinkingLevels: readonly GeminiThinkingLevel[];
+    defaultThinkingLevel: GeminiThinkingLevel;
 }
 
 // Active Google Gemini API Free Tier models as of Nov/Dec 2026 (آذر ۱۴۰۵)
-export const DEFAULT_FREE_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_FREE_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 export const FREE_TIER_GEMINI_MODELS: readonly FreeTierModelOption[] = [
     {
+        id: 'gemini-3.5-flash-lite',
+        label: 'Gemini 3.5 Flash-Lite',
+        shortLabel: '۳.۵ فلش‌لایت',
+        badge: 'پیشنهادی · پرسرعت',
+        desc: 'سریع‌ترین مدل سبک نسل ۳.۵ و پیش‌فرض چت روزانه؛ جایگزین رسمی 2.5 Flash',
+        supportedThinkingLevels: ['minimal', 'low', 'medium', 'high'],
+        defaultThinkingLevel: 'medium',
+    },
+    {
         id: 'gemini-4-hydrogen',
         label: 'Gemini 4 Hydrogen',
-        badge: 'پیشنهادی · نسل ۴',
-        desc: 'تنها مدل رایگان نسل ۴؛ پنجره ۱ میلیونی یکپارچه با استدلال دقیق برای برنامه‌ریزی',
+        shortLabel: 'هیدروژن',
+        badge: 'نسل ۴ · استدلال دقیق',
+        desc: 'تنها مدل رایگان نسل ۴؛ پنجره ۱ میلیونی یکپارچه با استدلال عمیق برای برنامه‌ریزی',
+        supportedThinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        defaultThinkingLevel: 'medium',
     },
     {
         id: 'gemini-3.8-flash',
         label: 'Gemini 3.8 Flash',
+        shortLabel: '۳.۸ فلش',
         badge: 'جایگزین 2.5 Pro',
         desc: 'مدل Flash پیشنهادی نسل ۳.۸ برای تحلیل درسی و مکالمه چندرسانه‌ای',
+        supportedThinkingLevels: ['minimal', 'low', 'medium', 'high'],
+        defaultThinkingLevel: 'medium',
     },
     {
         id: 'gemini-3.6-flash',
         label: 'Gemini 3.6 Flash',
+        shortLabel: '۳.۶ فلش',
         desc: 'پایدار و مناسب تحلیل فایل پیوست و برنامه‌ریزی با کش رایگان',
-    },
-    {
-        id: 'gemini-3.5-flash-lite',
-        label: 'Gemini 3.5 Flash-Lite',
-        badge: 'پرسرعت',
-        desc: 'سریع‌ترین مدل سبک نسل ۳.۵ و جایگزین رسمی 2.5 Flash',
+        supportedThinkingLevels: ['minimal', 'low', 'medium', 'high'],
+        defaultThinkingLevel: 'medium',
     },
     {
         id: 'gemini-3.1-flash-lite',
         label: 'Gemini 3.1 Flash-Lite',
+        shortLabel: '۳.۱ فلش‌لایت',
         desc: 'بسیار سبک و کم‌مصرف برای استخراج ساختاریافته و فرمان صوتی',
+        supportedThinkingLevels: ['minimal', 'low', 'medium', 'high'],
+        defaultThinkingLevel: 'minimal',
     },
 ] as const;
 
@@ -77,15 +110,31 @@ export function normalizeGeminiModelId(raw?: string | null): string {
     return DEFAULT_FREE_GEMINI_MODEL;
 }
 
-function sanitizeHeaderApiKey(raw?: string | null): string {
-    if (!raw) return '';
-    const trimmed = raw.trim().replace(/^["']+|["']+$/g, '');
-    if (!trimmed) return '';
-    // HTTP headers only accept ISO-8859-1 printable characters; strip invalid chars to avoid fetch() TypeError
-    if (/[^\x20-\x7E]/.test(trimmed)) {
-        return '';
+export function getSupportedThinkingLevelsForModel(modelId: string): readonly GeminiThinkingLevel[] {
+    const normalized = normalizeGeminiModelId(modelId);
+    const model = FREE_TIER_GEMINI_MODELS.find((m) => m.id === normalized);
+    return model?.supportedThinkingLevels ?? ['minimal', 'low', 'medium', 'high'];
+}
+
+export function normalizeThinkingLevelForModel(
+    modelId: string,
+    rawLevel?: string | null
+): GeminiThinkingLevel {
+    const normalizedModel = normalizeGeminiModelId(modelId);
+    const model = FREE_TIER_GEMINI_MODELS.find((m) => m.id === normalizedModel);
+    const supported = model?.supportedThinkingLevels ?? ['minimal', 'low', 'medium', 'high'];
+    const level = typeof rawLevel === 'string' ? (rawLevel.trim().toLowerCase() as GeminiThinkingLevel) : undefined;
+
+    if (level && supported.includes(level)) {
+        return level;
     }
-    return trimmed;
+    if (level === 'minimal' && normalizedModel === 'gemini-4-hydrogen') {
+        return 'low';
+    }
+    if (level === 'xhigh' && normalizedModel !== 'gemini-4-hydrogen') {
+        return 'high';
+    }
+    return model?.defaultThinkingLevel ?? 'medium';
 }
 
 function generateIdempotencyKey(): string {
@@ -96,13 +145,12 @@ function generateIdempotencyKey(): string {
 }
 
 /**
- * Synchronous header builder (preserved for backward compatibility).
+ * Synchronous base JSON header builder.
+ * Security invariant: never attaches client-supplied API keys from browser storage.
  */
-export function buildGeminiHeaders(explicitKey?: string | null): Record<string, string> {
-    const key = sanitizeHeaderApiKey(explicitKey) || sanitizeHeaderApiKey(StorageManager.loadLocalGeminiKey());
+export function buildGeminiHeaders(): Record<string, string> {
     return {
         'Content-Type': 'application/json',
-        ...(key ? { 'x-gemini-api-key': key } : {}),
     };
 }
 
@@ -268,3 +316,37 @@ export async function streamGeminiChat(
 
     return accumulated;
 }
+
+export interface TranscribeAudioApiParams {
+    mimeType: string;
+    base64Data: string;
+    fileName?: string;
+    language?: 'fa-IR' | 'auto';
+    signal?: AbortSignal;
+}
+
+export async function transcribeAudioViaApi(
+    params: TranscribeAudioApiParams
+): Promise<{ text: string; modelUsed?: string }> {
+    const headers = await buildAuthGeminiHeaders({ includeIdempotency: false });
+    const response = await fetch('/api/gemini/transcribe', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+            audio: {
+                name: params.fileName || 'voice.webm',
+                mimeType: params.mimeType,
+                base64Data: params.base64Data,
+            },
+            language: params.language || 'fa-IR',
+        }),
+        signal: params.signal,
+    });
+
+    const data = await parseGeminiResponse(response);
+    return {
+        text: (data.text || '').trim(),
+        modelUsed: data.modelUsed,
+    };
+}
+

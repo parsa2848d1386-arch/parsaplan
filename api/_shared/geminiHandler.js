@@ -5,7 +5,7 @@ import {
     buildServerSystemInstruction,
     wrapUntrustedUserInput,
 } from './aiPrompts.js';
-import { inspectAndParseAttachments } from './fileInspector.js';
+import { inspectAndParseAttachments, inspectAudioPayload } from './fileInspector.js';
 import {
     CircuitBreaker,
     abortDistributedIdempotency,
@@ -42,14 +42,25 @@ export const ALLOWED_MODELS = new Set([
     'gemini-2.5-flash-lite',
 ]);
 
-export const DEFAULT_FREE_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_FREE_MODEL = 'gemini-3.5-flash-lite';
 export const FALLBACK_FREE_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
+export const ALLOWED_TRANSCRIBE_MODELS = [
+    DEFAULT_TRANSCRIBE_MODEL,
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash',
+    'gemini-4-hydrogen',
+];
+const HYDROGEN_4_MODEL = 'gemini-4-hydrogen';
 const FLASH_38_MODEL = 'gemini-3.8-flash';
 const FLASH_36_MODEL = 'gemini-3.6-flash';
 const FLASH_31_LITE_MODEL = 'gemini-3.1-flash-lite';
 const LEGACY_25_LITE_MODEL = 'gemini-2.5-flash-lite';
 
 const UPSTREAM_TIMEOUT_MS = 25_000;
+const TRANSCRIBE_TIMEOUT_MS = 35_000;
 const STREAM_TIMEOUT_MS = 60_000;
 const MAX_TOTAL_INPUT_CHARS = 48_000;
 const ALLOWED_RESPONSE_MIMES = new Set(['application/json', 'text/plain']);
@@ -71,6 +82,8 @@ const aiContextSchema = z
     })
     .optional();
 
+const thinkingLevelSchema = z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']).optional();
+
 const geminiGenerateRequestSchema = z
     .object({
         prompt: z
@@ -83,6 +96,7 @@ const geminiGenerateRequestSchema = z
             .optional(),
         context: aiContextSchema,
         model: z.string().max(80).optional(),
+        thinkingLevel: thinkingLevelSchema,
         systemInstruction: z.unknown().optional(),
         responseMimeType: z.string().max(80).optional(),
     })
@@ -112,6 +126,7 @@ const geminiChatRequestSchema = z
         history: z.array(geminiHistoryItemSchema).max(20).optional(),
         systemInstruction: z.unknown().optional(),
         model: z.string().max(80).optional(),
+        thinkingLevel: thinkingLevelSchema,
         attachments: z.array(geminiAttachmentSchema).max(4, { error: 'حداکثر ۴ فایل در هر پیام مجاز است.' }).optional(),
     })
     .strict();
@@ -184,13 +199,30 @@ export function resolveModel(requested) {
 
 /**
  * Builds model-safe ThinkingLevel configuration for Gemini 3 & 4 unified-context models.
- * - Gemini 4 Hydrogen supports LOW, MEDIUM, HIGH, XHIGH (MINIMAL returns HTTP 400).
- * - Gemini 3.x models support MINIMAL, LOW, MEDIUM, HIGH (XHIGH returns HTTP 400).
+ * - Gemini 4 Hydrogen supports LOW, MEDIUM, HIGH, XHIGH (MINIMAL returns HTTP 400 -> clamped to LOW).
+ * - Gemini 3.x models support MINIMAL, LOW, MEDIUM, HIGH (XHIGH returns HTTP 400 -> clamped to HIGH).
  * - Gemini 2.5 Flash-Lite does not support thinkingLevel.
  * Never sets deprecated sampling params (temperature/topP/topK) or thinkingBudget.
  */
-export function buildThinkingConfigForModel(model, intent = 'chat_coach') {
-    if (model === 'gemini-4-hydrogen') {
+export function buildThinkingConfigForModel(model, intent = 'chat_coach', requestedThinkingLevel) {
+    const normalizedLevel =
+        typeof requestedThinkingLevel === 'string' ? requestedThinkingLevel.trim().toLowerCase() : '';
+
+    if (model === HYDROGEN_4_MODEL) {
+        if (normalizedLevel) {
+            switch (normalizedLevel) {
+                case 'minimal':
+                case 'low':
+                    return { thinkingLevel: ThinkingLevel.LOW };
+                case 'high':
+                    return { thinkingLevel: ThinkingLevel.HIGH };
+                case 'xhigh':
+                    return { thinkingLevel: ThinkingLevel.XHIGH };
+                case 'medium':
+                default:
+                    return { thinkingLevel: ThinkingLevel.MEDIUM };
+            }
+        }
         switch (intent) {
             case 'voice_parse':
             case 'proactive_nudge':
@@ -210,6 +242,20 @@ export function buildThinkingConfigForModel(model, intent = 'chat_coach') {
         model === FALLBACK_FREE_MODEL ||
         model === FLASH_31_LITE_MODEL
     ) {
+        if (normalizedLevel) {
+            switch (normalizedLevel) {
+                case 'minimal':
+                    return { thinkingLevel: ThinkingLevel.MINIMAL };
+                case 'low':
+                    return { thinkingLevel: ThinkingLevel.LOW };
+                case 'high':
+                case 'xhigh':
+                    return { thinkingLevel: ThinkingLevel.HIGH };
+                case 'medium':
+                default:
+                    return { thinkingLevel: ThinkingLevel.MEDIUM };
+            }
+        }
         const isLite = model.includes('lite');
         switch (intent) {
             case 'voice_parse':
@@ -237,8 +283,8 @@ function sanitizeApiKey(raw) {
 
 export function getAiClient(req) {
     const envKey = sanitizeApiKey(process.env.GEMINI_API_KEY || '');
-    // Security invariant: never accept client-supplied API keys in production unless explicitly opted in.
-    const allowHeaderKey = !isProductionRuntime() || process.env.ALLOW_BYOK_HEADER === 'true';
+    // Security invariant: never accept client-supplied API keys unless explicitly opted in via ALLOW_BYOK_HEADER=true.
+    const allowHeaderKey = process.env.ALLOW_BYOK_HEADER === 'true';
     const headerKeyRaw = allowHeaderKey ? req?.headers?.['x-gemini-api-key'] : '';
     const headerKey = sanitizeApiKey(Array.isArray(headerKeyRaw) ? headerKeyRaw[0] : headerKeyRaw || '');
     const apiKey = envKey || headerKey;
@@ -288,14 +334,14 @@ function getOrderedCandidateModels(requestedModel) {
               requestedModel,
               FALLBACK_FREE_MODEL,
               FLASH_31_LITE_MODEL,
-              DEFAULT_FREE_MODEL,
+              HYDROGEN_4_MODEL,
               FLASH_36_MODEL,
               FLASH_38_MODEL,
               LEGACY_25_LITE_MODEL,
           ]
         : [
               requestedModel,
-              DEFAULT_FREE_MODEL,
+              HYDROGEN_4_MODEL,
               FLASH_38_MODEL,
               FLASH_36_MODEL,
               FALLBACK_FREE_MODEL,
@@ -616,7 +662,7 @@ export async function handleGeminiGenerate(req, res) {
             return;
         }
 
-        const { prompt, intent, context, model, responseMimeType } = parsedBody.data;
+        const { prompt, intent, context, model, thinkingLevel, responseMimeType } = parsedBody.data;
         if (!intent || !ALLOWED_AI_INTENTS.has(intent)) {
             sendProblem(res, {
                 status: 400,
@@ -723,7 +769,7 @@ export async function handleGeminiGenerate(req, res) {
             const { result: response, modelUsed } = await withFreeTierFallback(
                 primaryModel,
                 (activeModel) => {
-                    const thinkingConfig = buildThinkingConfigForModel(activeModel, intent);
+                    const thinkingConfig = buildThinkingConfigForModel(activeModel, intent, thinkingLevel);
                     // Preserve default 65,536/64,000 unified output ceiling (never cap low maxOutputTokens
                     // on Gemini 4/3 models where thinking tokens share the output budget).
                     const config = {
@@ -781,7 +827,7 @@ function prepareValidatedChatPayload(body) {
         };
     }
 
-    const { message, intent, context, history, model, attachments } = parsedBody.data;
+    const { message, intent, context, history, model, thinkingLevel, attachments } = parsedBody.data;
     const messageText = message.trim();
 
     const parsedAttachments = inspectAndParseAttachments(attachments);
@@ -836,6 +882,7 @@ function prepareValidatedChatPayload(body) {
         ok: true,
         intent: intent || 'chat_coach',
         model: resolveModel(model),
+        thinkingLevel,
         formattedHistory,
         messageParts,
         serverInstruction,
@@ -952,7 +999,11 @@ export async function handleGeminiChat(req, res) {
             const { result: response, modelUsed } = await withFreeTierFallback(
                 prepared.model,
                 (activeModel) => {
-                    const thinkingConfig = buildThinkingConfigForModel(activeModel, prepared.intent);
+                    const thinkingConfig = buildThinkingConfigForModel(
+                        activeModel,
+                        prepared.intent,
+                        prepared.thinkingLevel
+                    );
                     const chat = ai.chats.create({
                         model: activeModel,
                         config: {
@@ -1108,7 +1159,11 @@ export async function handleGeminiChatStream(req, res, options = {}) {
         const { result: streamResult, modelUsed } = await withFreeTierFallback(
             prepared.model,
             (activeModel) => {
-                const thinkingConfig = buildThinkingConfigForModel(activeModel, prepared.intent);
+                const thinkingConfig = buildThinkingConfigForModel(
+                    activeModel,
+                    prepared.intent,
+                    prepared.thinkingLevel
+                );
                 const chat = ai.chats.create({
                     model: activeModel,
                     config: {
@@ -1191,3 +1246,172 @@ export async function handleGeminiChatStream(req, res, options = {}) {
         }
     }
 }
+
+const geminiTranscribeRequestSchema = z
+    .object({
+        audio: z
+            .object({
+                name: z.string().max(160).optional(),
+                mimeType: z.string().max(120),
+                base64Data: z.string().min(8).max(9_000_000),
+            })
+            .strict(),
+        language: z.enum(['fa-IR', 'auto']).optional().default('fa-IR'),
+    })
+    .strict();
+
+async function withCandidateListFallback(candidates, executor, signal) {
+    let lastError;
+    for (let i = 0; i < candidates.length; i++) {
+        if (signal?.aborted) {
+            const abortErr = new Error('REQUEST_ABORTED');
+            abortErr.name = 'AbortError';
+            throw abortErr;
+        }
+        const candidateModel = candidates[i];
+        try {
+            const result = await executor(candidateModel);
+            geminiCircuitBreaker.recordSuccess();
+            return { result, modelUsed: candidateModel };
+        } catch (err) {
+            lastError = err;
+            if (err?.name === 'AbortError' || signal?.aborted) {
+                throw err;
+            }
+            const shouldFailover = isModelUnavailableError(err) || isModelQuotaExhaustedError(err);
+            if (!shouldFailover || i === candidates.length - 1) {
+                geminiCircuitBreaker.recordFailure();
+                throw err;
+            }
+            logStructured('warn', 'gemini_transcribe_model_failover', {
+                failedModel: candidateModel,
+                nextModel: candidates[i + 1],
+                reason: isModelQuotaExhaustedError(err) ? 'resource_exhausted' : 'model_unavailable',
+            });
+        }
+    }
+    throw lastError;
+}
+
+/**
+ * Layer 2 Free-Tier Speech-to-Text Endpoint Handler (/api/gemini/transcribe)
+ * - Uses gemini-3.5-transcribe primary with free-tier failover
+ * - Enforces Magic-Byte audio verification, daily budget, rate limiting, and PII redaction
+ */
+export async function handleGeminiTranscribe(req, res, options = {}) {
+    const traceId = generateTraceId();
+    const instance = '/api/gemini/transcribe';
+    applyApiSecurityHeaders(res, traceId);
+
+    const guard = await runPreFlightSecurityChecks(req, res, { instance, traceId });
+    if (!guard.ok) return;
+
+    try {
+        const body = await readRequestBody(req);
+        if (body && typeof body === 'object' && 'systemInstruction' in body && body.systemInstruction !== undefined) {
+            sendProblem(res, {
+                status: 400,
+                type: 'invalid-system-instruction',
+                title: 'System Instruction Override Disallowed',
+                detail: 'ارسال دستورالعمل سیستمی از سمت کلاینت مجاز نیست.',
+                code: 'INVALID_SYSTEM_INSTRUCTION',
+                instance,
+                traceId,
+            });
+            return;
+        }
+
+        const parsedBody = geminiTranscribeRequestSchema.safeParse(body);
+        if (!parsedBody.success) {
+            sendProblem(res, {
+                status: 400,
+                type: 'validation-error',
+                title: 'Invalid Transcription Request',
+                detail: parsedBody.error.issues[0]?.message || 'درخواست تبدیل صوت نامعتبر است.',
+                code: 'VALIDATION_ERROR',
+                instance,
+                traceId,
+            });
+            return;
+        }
+
+        const audioCheck = inspectAudioPayload(parsedBody.data.audio);
+        if (!audioCheck.ok) {
+            sendProblem(res, {
+                status: 400,
+                type: 'invalid-audio-payload',
+                title: 'Invalid Audio Payload',
+                detail: audioCheck.error,
+                code: audioCheck.code || 'INVALID_AUDIO',
+                instance,
+                traceId,
+            });
+            return;
+        }
+
+        const estimatedAudioTokens = 600 + Math.ceil(audioCheck.estimatedBytes / 1800);
+        const budget = await consumeDistributedDailyAiBudget({
+            identityKey: guard.identityKey,
+            estimatedTokens: estimatedAudioTokens,
+        });
+        if (!budget.allowed) {
+            sendProblem(
+                res,
+                {
+                    status: 429,
+                    type: 'daily-budget-exceeded',
+                    title: 'Daily AI Quota Exceeded',
+                    detail: budget.message,
+                    code: budget.code,
+                    retryAfterSec: 3600,
+                    instance,
+                    traceId,
+                },
+                guard.rateHeaders
+            );
+            return;
+        }
+
+        const ai = options.aiClientOverride || getAiClient(req);
+        const abortController = new AbortController();
+        const timeoutTimer = setTimeout(() => abortController.abort(), TRANSCRIBE_TIMEOUT_MS);
+
+        const transcribePrompt =
+            parsedBody.data.language === 'fa-IR'
+                ? 'دقیقاً گفتار داخل این فایل صوتی را به زبان فارسی روان (محاوره‌ای یا رسمی مطابق لحن گوینده) با رعایت علائم نگارشی بنویس. اگر عبارات انگلیسی علمی یا روزمره هم گفت، دقیقاً بنویس. هیچ توضیح اضافه‌ای اضافه نکن و فقط متن پیاده‌سازی‌شده را برگردان.'
+                : 'Transcribe the speech in this audio accurately in its spoken language, preserving natural punctuation. Return only the transcribed text without extra commentary.';
+
+        try {
+            const { result: response, modelUsed } = await withCandidateListFallback(
+                ALLOWED_TRANSCRIBE_MODELS,
+                (activeModel) =>
+                    ai.models.generateContent({
+                        model: activeModel,
+                        contents: {
+                            parts: [audioCheck.part, { text: transcribePrompt }],
+                        },
+                        config: {
+                            abortSignal: abortController.signal,
+                        },
+                    }),
+                abortController.signal
+            );
+
+            const safeText = redactPiiAndSecrets(String(response?.text ?? '').trim());
+            const payload = { text: safeText, modelUsed, traceId };
+            appendAuditEvent({
+                event: 'ai_transcribe_completed',
+                actorUid: guard.auth.uid,
+                traceId,
+                status: 'ok',
+                details: { model: modelUsed, mime: audioCheck.canonicalMime, bytes: audioCheck.estimatedBytes },
+            });
+            sendJson(res, 200, payload, guard.rateHeaders);
+        } finally {
+            clearTimeout(timeoutTimer);
+        }
+    } catch (err) {
+        handleGeminiError(res, err, traceId, instance);
+    }
+}
+

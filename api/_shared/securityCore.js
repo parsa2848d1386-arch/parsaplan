@@ -18,10 +18,14 @@ import crypto from 'node:crypto';
 const GOOGLE_CERTS_URL =
     'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-const DEFAULT_FIREBASE_PROJECT_ID =
-    process.env.FIREBASE_PROJECT_ID?.trim() ||
-    process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
-    'smart-planer-2';
+export function resolveFirebaseProjectId(override) {
+    const candidate =
+        (typeof override === 'string' ? override.trim() : '') ||
+        process.env.FIREBASE_PROJECT_ID?.trim() ||
+        process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
+        '';
+    return candidate;
+}
 
 let cachedCerts = null;
 let cachedCertsExpiresAt = 0;
@@ -426,7 +430,10 @@ export async function verifyFirebaseIdToken(token, options = {}) {
         return { ok: false, reason: 'unsupported_jwt_alg' };
     }
 
-    const projectId = options.projectId || DEFAULT_FIREBASE_PROJECT_ID;
+    const projectId = resolveFirebaseProjectId(options.projectId);
+    if (!projectId) {
+        return { ok: false, reason: 'missing_project_id_config' };
+    }
     const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
 
     if (typeof payload?.sub !== 'string' || payload.sub.length < 1 || payload.sub.length > 128) {
@@ -503,6 +510,14 @@ export async function authenticateApiRequest(req, options = {}) {
         }
         const verified = await verifyFirebaseIdToken(match[1], options);
         if (!verified.ok) {
+            if (verified.reason === 'missing_project_id_config') {
+                return {
+                    ok: false,
+                    status: 503,
+                    code: 'AUTH_CONFIG_ERROR',
+                    reason: verified.reason,
+                };
+            }
             return { ok: false, status: 401, code: 'INVALID_ID_TOKEN', reason: verified.reason };
         }
         if (options.requireNonAnonymous && verified.isAnonymous) {

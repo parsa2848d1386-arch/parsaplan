@@ -108,8 +108,8 @@ export const MorningPlanningModal: React.FC = () => {
                             className="h-2 rounded-full bg-surface-container overflow-hidden"
                         >
                             <div
-                                className={`h-full transition-[width] duration-300 ${isOverloaded ? 'bg-rose-500' : 'bg-primary'}`}
-                                style={{ width: `${capacityRatio}%` }}
+                                className={`h-full w-full origin-right ltr:origin-left transition-transform duration-300 ${isOverloaded ? 'bg-rose-500' : 'bg-primary'}`}
+                                style={{ transform: `scaleX(${Math.max(0, Math.min(100, capacityRatio)) / 100})` }}
                             />
                         </div>
                         {isOverloaded && (

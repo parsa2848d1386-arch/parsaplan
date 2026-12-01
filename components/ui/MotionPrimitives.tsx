@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useReducedMotion, useMotionValue, animate } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion, useMotionValue, useSpring, animate } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import {
     computeQuadraticArcPoints,
@@ -213,46 +213,66 @@ export const TactileDepthCard: React.FC<{
     className?: string;
 }> = ({ children, className = '' }) => {
     const prefersReducedMotion = useReducedMotion();
-    const [tilt, setTilt] = useState<{ rx: number; ry: number; glareX: number; glareY: number } | null>(null);
+    const rawRotateX = useMotionValue(0);
+    const rawRotateY = useMotionValue(0);
+    const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 24, mass: 0.6 });
+    const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 24, mass: 0.6 });
+    const glareRef = useRef<HTMLDivElement>(null);
 
-    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (prefersReducedMotion || e.pointerType !== 'mouse') return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const px = (e.clientX - rect.left) / rect.width;
-        const py = (e.clientY - rect.top) / rect.height;
-        setTilt({
-            rx: (0.5 - py) * 4.5,
-            ry: (px - 0.5) * 4.5,
-            glareX: Math.round(px * 100),
-            glareY: Math.round(py * 100),
-        });
-    };
+    const handlePointerMove = useCallback(
+        (e: React.PointerEvent<HTMLDivElement>) => {
+            if (prefersReducedMotion || e.pointerType !== 'mouse') return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const px = (e.clientX - rect.left) / rect.width;
+            const py = (e.clientY - rect.top) / rect.height;
+            rawRotateX.set((0.5 - py) * 4.5);
+            rawRotateY.set((px - 0.5) * 4.5);
+            const glareEl = glareRef.current;
+            if (glareEl) {
+                const tx = (px - 0.5) * 60;
+                const ty = (py - 0.5) * 60;
+                glareEl.style.opacity = '1';
+                glareEl.style.transform = `translate3d(${tx}%, ${ty}%, 0)`;
+            }
+        },
+        [prefersReducedMotion, rawRotateX, rawRotateY]
+    );
 
-    const handlePointerLeave = () => setTilt(null);
+    const handlePointerLeave = useCallback(() => {
+        rawRotateX.set(0);
+        rawRotateY.set(0);
+        const glareEl = glareRef.current;
+        if (glareEl) {
+            glareEl.style.opacity = '0';
+        }
+    }, [rawRotateX, rawRotateY]);
 
     return (
         <motion.div
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            animate={
-                prefersReducedMotion || !tilt
-                    ? { rotateX: 0, rotateY: 0 }
-                    : { rotateX: tilt.rx, rotateY: tilt.ry }
+            style={
+                prefersReducedMotion
+                    ? undefined
+                    : {
+                          rotateX,
+                          rotateY,
+                          transformPerspective: 1000,
+                          transformStyle: 'preserve-3d',
+                      }
             }
-            transition={{ duration: 0.18, ease: EASE_SLOW_IN_OUT }}
-            style={{
-                transformPerspective: 1000,
-                transformStyle: 'preserve-3d',
-            }}
-            className={`relative squircle-glass ${className}`}
+            className={`relative overflow-hidden squircle-glass ${className}`}
         >
-            {tilt && !prefersReducedMotion && (
+            {!prefersReducedMotion && (
                 <div
+                    ref={glareRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
+                    className="pointer-events-none absolute -inset-1/2 rounded-[inherit] transition-opacity duration-200"
                     style={{
-                        background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.14) 0%, transparent 55%)`,
+                        opacity: 0,
+                        background:
+                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.14) 0%, transparent 45%)',
                     }}
                 />
             )}

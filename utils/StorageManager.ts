@@ -10,6 +10,7 @@ import {
     StudySession,
     NotebookPage,
     StylusStroke,
+    RoutineSlotState,
 } from '../types';
 import { get, set, del } from 'idb-keyval';
 
@@ -17,6 +18,7 @@ export interface AppDataV1 {
     tasks: SubjectTask[];
     userName: string;
     routine: string[];
+    routineState?: Record<string, RoutineSlotState>;
     routineTemplate: DailyRoutineSlot[];
     notes: Record<string, string>;
     xp: number;
@@ -34,6 +36,8 @@ export interface AppDataV1 {
     stylusStrokes?: StylusStroke[];
     perfectDates?: Record<string, boolean>;
     settings: AppSettings;
+    fieldUpdatedAt?: Record<string, number>;
+    subcollectionsMigrated?: boolean;
     lastUpdated: number;
     schemaVersion?: number;
 }
@@ -99,28 +103,16 @@ export class StorageManager {
     }
 
     /**
-     * Stores legacy Gemini API key strictly locally (never sent to Firestore cloud doc).
+     * Security invariant: Gemini API keys must never be stored in browser storage.
+     * Any legacy keys left over from older versions are actively purged.
      */
-    static saveLocalGeminiKey(key: string): void {
-        try {
-            // Always clean legacy duplicate key
-            localStorage.removeItem('gemini_api_key');
-            if (key) {
-                localStorage.setItem(KEY_LOCAL_GEMINI, key);
-            } else {
-                localStorage.removeItem(KEY_LOCAL_GEMINI);
-            }
-        } catch {
-            // Ignore private mode restrictions
-        }
+    static saveLocalGeminiKey(_key?: string): void {
+        this.clearSensitiveLocalState();
     }
 
     static loadLocalGeminiKey(): string {
-        try {
-            return localStorage.getItem(KEY_LOCAL_GEMINI) || localStorage.getItem('gemini_api_key') || '';
-        } catch {
-            return '';
-        }
+        this.clearSensitiveLocalState();
+        return '';
     }
 
     /**
@@ -258,10 +250,12 @@ export class StorageManager {
                 data.settings.pomodoroWorkMinutes = data.settings.pomodoroWorkMinutes ?? 25;
                 data.settings.pomodoroBreakMinutes = data.settings.pomodoroBreakMinutes ?? 5;
                 data.settings.dailyCapacityMinutes = data.settings.dailyCapacityMinutes ?? 360;
-                // Extract legacy geminiApiKey to local storage if present
-                if (data.settings.geminiApiKey && !this.loadLocalGeminiKey()) {
-                    this.saveLocalGeminiKey(data.settings.geminiApiKey);
+                // Security invariant: strip any legacy client-side geminiApiKey instead of storing in localStorage
+                const settingsRecord = data.settings as unknown as Record<string, unknown>;
+                if ('geminiApiKey' in settingsRecord) {
+                    delete settingsRecord.geminiApiKey;
                 }
+                this.clearSensitiveLocalState();
             }
             data.schemaVersion = CURRENT_SCHEMA_VERSION;
         }
@@ -277,8 +271,10 @@ export class StorageManager {
             localStorage.removeItem(key + '_backup');
         } else {
             await del(KEY_DATA_DEFAULT);
+            await del(KEY_DATA_DEFAULT + '_backup');
             await del(KEY_BACKUP);
             localStorage.removeItem(KEY_DATA_DEFAULT);
+            localStorage.removeItem(KEY_DATA_DEFAULT + '_backup');
             localStorage.removeItem(KEY_BACKUP);
         }
     }

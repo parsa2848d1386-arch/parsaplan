@@ -19,10 +19,11 @@ import {
     ChevronLeft, ChevronRight, History as HistoryIcon
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-const AIChat = React.lazy(() => import('../pages/AIChat'));
+import { lazyWithRetry, prefetchRoute, prefetchCoreRoutesOnIdle } from '../utils/routePrefetch';
+const AIChat = lazyWithRetry(() => import('../pages/AIChat'));
 import { useProactiveAI } from './AIChat/useProactiveAI';
-const AuthModal = React.lazy(() => import('./AuthModal').then(m => ({ default: m.AuthModal })));
-const PrintableSchedule = React.lazy(() => import('./PrintableSchedule'));
+const AuthModal = lazyWithRetry(() => import('./AuthModal').then(m => ({ default: m.AuthModal })));
+const PrintableSchedule = lazyWithRetry(() => import('./PrintableSchedule'));
 import { NotificationBell } from './NotificationBell';
 import { DynamicIsland } from './DynamicIsland';
 import { BrandLogo } from './BrandLogo';
@@ -39,8 +40,15 @@ import { useOverlayHistory } from '../hooks/useOverlayHistory';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { haptics } from '../utils/haptics';
 import { SPRING_SHEET, SPRING_SNAPPY, resolveSheetDetent } from '../utils/motionPresets';
-import { prefetchRoute, prefetchCoreRoutesOnIdle } from '../utils/routePrefetch';
 import { NativeEdgeBackSwipe } from './ui/NativeEdgeBackSwipe';
+import {
+    DEFAULT_AI_PANEL_WIDTH,
+    MIN_AI_PANEL_WIDTH,
+    clampAiPanelWidthForViewport,
+    computeMaxAiPanelWidth,
+    isMainPaneCompactForAiPanel,
+    shouldAutoCollapseSidebarForAiPanel,
+} from '../utils/layoutBounds';
 
 const PAGE_TITLES: Record<string, { title: string; shortTitle?: string; breadcrumb: string; isSubRoute?: boolean }> = {
     '/': { title: 'داشبورد', breadcrumb: 'داشبورد' },
@@ -99,6 +107,8 @@ const Layout = () => {
     const [isProfileChipExpanded, setIsProfileChipExpanded] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
     const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
+    const isBottomNavCompactRef = useRef(false);
+    isBottomNavCompactRef.current = isBottomNavCompact;
     const profileCapsuleRef = useRef<HTMLDivElement>(null);
     const profileDialogRef = useRef<HTMLDivElement>(null);
     const bottomNavIdleTimerRef = useRef<number | null>(null);
@@ -109,27 +119,18 @@ const Layout = () => {
             window.clearTimeout(bottomNavIdleTimerRef.current);
         }
         bottomNavIdleTimerRef.current = window.setTimeout(() => {
+            isBottomNavCompactRef.current = true;
             setIsBottomNavCompact(true);
         }, 3200);
     }, []);
 
     const expandBottomNav = useCallback(() => {
-        setIsBottomNavCompact(false);
-        scheduleBottomNavCompact();
-    }, [scheduleBottomNavCompact]);
-
-    useEffect(() => {
-        if (!isMobile) {
+        if (isBottomNavCompactRef.current) {
+            isBottomNavCompactRef.current = false;
             setIsBottomNavCompact(false);
-            return;
         }
         scheduleBottomNavCompact();
-        return () => {
-            if (bottomNavIdleTimerRef.current) {
-                window.clearTimeout(bottomNavIdleTimerRef.current);
-            }
-        };
-    }, [isMobile, scheduleBottomNavCompact]);
+    }, [scheduleBottomNavCompact]);
 
     useFocusTrap(profileDialogRef, {
         isActive: isProfileChipExpanded,
@@ -196,39 +197,173 @@ const Layout = () => {
         return `${formatToPersianDigits(hrs)} ساعت`;
     }, [settings?.dailyCapacityMinutes]);
 
-    const [aiPanelWidth, setAiPanelWidth] = useState(360);
+    const [viewportWidth, setViewportWidth] = useState<number>(() =>
+        typeof window !== 'undefined' ? window.innerWidth : 1280
+    );
+
+    const getMaxAiPanelWidth = useCallback(() => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : viewportWidth;
+        return computeMaxAiPanelWidth(vw);
+    }, [viewportWidth]);
+
+    const [aiPanelWidth, setAiPanelWidth] = useState<number>(() => {
+        if (typeof window === 'undefined') return DEFAULT_AI_PANEL_WIDTH;
+        try {
+            const saved = Number(localStorage.getItem('parsaplan_ai_panel_width'));
+            if (Number.isFinite(saved) && saved >= MIN_AI_PANEL_WIDTH) {
+                return clampAiPanelWidthForViewport(saved, window.innerWidth);
+            }
+        } catch {
+            // ignore storage errors
+        }
+        return clampAiPanelWidthForViewport(DEFAULT_AI_PANEL_WIDTH, window.innerWidth);
+    });
+    const [isResizingAiPanel, setIsResizingAiPanel] = useState(false);
     const sidebarRef = useRef<HTMLDivElement>(null);
-    const isResizingRef = useRef(false);
+    const resizeOriginRef = useRef<{ startX: number; startWidth: number; pointerId: number } | null>(null);
+    const previousCompactWidthRef = useRef<number>(DEFAULT_AI_PANEL_WIDTH);
+    const wasAutoCollapsedByAiRef = useRef<boolean>(false);
 
-    const startResizing = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        isResizingRef.current = true;
-    }, []);
+    const clampAiPanelWidth = useCallback((width: number) => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : viewportWidth;
+        return clampAiPanelWidthForViewport(width, vw);
+    }, [viewportWidth]);
 
-    const stopResizing = useCallback(() => {
-        isResizingRef.current = false;
-    }, []);
-
-    const resize = useCallback((e: MouseEvent) => {
-        if (isResizingRef.current) {
-            const newWidth = window.innerWidth - e.clientX;
-            if (newWidth > 280 && newWidth < 620) setAiPanelWidth(newWidth);
+    const persistAiPanelWidth = useCallback((width: number) => {
+        try {
+            localStorage.setItem('parsaplan_ai_panel_width', String(width));
+        } catch {
+            // ignore storage errors
         }
     }, []);
 
+    const handleResizerPointerDown = useCallback(
+        (e: React.PointerEvent<HTMLDivElement>) => {
+            if (isMobile) return;
+            e.preventDefault();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            resizeOriginRef.current = {
+                startX: e.clientX,
+                startWidth: aiPanelWidth,
+                pointerId: e.pointerId,
+            };
+            setIsResizingAiPanel(true);
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+        },
+        [aiPanelWidth, isMobile]
+    );
+
+    const handleResizerPointerMove = useCallback(
+        (e: React.PointerEvent<HTMLDivElement>) => {
+            const origin = resizeOriginRef.current;
+            if (!origin || origin.pointerId !== e.pointerId) return;
+            const isRtl = typeof document === 'undefined' || document.documentElement.dir !== 'ltr';
+            const delta = isRtl ? e.clientX - origin.startX : origin.startX - e.clientX;
+            setAiPanelWidth(clampAiPanelWidth(origin.startWidth + delta));
+        },
+        [clampAiPanelWidth]
+    );
+
+    const finishResizing = useCallback(
+        (e?: React.PointerEvent<HTMLDivElement>) => {
+            const origin = resizeOriginRef.current;
+            if (!origin) return;
+            if (e && e.currentTarget.hasPointerCapture(origin.pointerId)) {
+                e.currentTarget.releasePointerCapture(origin.pointerId);
+            }
+            resizeOriginRef.current = null;
+            setIsResizingAiPanel(false);
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+            setAiPanelWidth((current) => {
+                persistAiPanelWidth(current);
+                return current;
+            });
+        },
+        [persistAiPanelWidth]
+    );
+
+    const handleResetAiPanelWidth = useCallback(() => {
+        const resetWidth = clampAiPanelWidth(DEFAULT_AI_PANEL_WIDTH);
+        setAiPanelWidth(resetWidth);
+        persistAiPanelWidth(resetWidth);
+    }, [clampAiPanelWidth, persistAiPanelWidth]);
+
+    const isAiPanelExpanded = aiPanelWidth >= 560;
+    const handleToggleAiPanelExpand = useCallback(() => {
+        setAiPanelWidth((current) => {
+            if (current >= 560) {
+                const target = clampAiPanelWidth(
+                    previousCompactWidthRef.current < 520 ? previousCompactWidthRef.current : DEFAULT_AI_PANEL_WIDTH
+                );
+                persistAiPanelWidth(target);
+                return target;
+            }
+            previousCompactWidthRef.current = current;
+            const expandedWidth = clampAiPanelWidth(
+                typeof window !== 'undefined' ? Math.max(680, window.innerWidth - 520) : 680
+            );
+            persistAiPanelWidth(expandedWidth);
+            return expandedWidth;
+        });
+    }, [clampAiPanelWidth, persistAiPanelWidth]);
+
     useEffect(() => {
-        window.addEventListener('mousemove', resize);
-        window.addEventListener('mouseup', stopResizing);
-        return () => {
-            window.removeEventListener('mousemove', resize);
-            window.removeEventListener('mouseup', stopResizing);
+        const handleWindowResize = () => {
+            const nextVw = window.innerWidth;
+            setViewportWidth(nextVw);
+            setAiPanelWidth((current) => clampAiPanelWidthForViewport(current, nextVw));
         };
-    }, [resize, stopResizing]);
+        window.addEventListener('resize', handleWindowResize);
+        return () => {
+            window.removeEventListener('resize', handleWindowResize);
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        };
+    }, []);
+
+    const isMainPaneCompact = isMainPaneCompactForAiPanel(
+        viewportWidth,
+        aiPanelWidth,
+        isAiPanelOpen,
+        isMobile
+    );
+    const isCompactMobilePane = isMainPaneCompact;
+    const showMobileChrome = isMobile || isCompactMobilePane;
+    const shouldAutoCollapseSidebar =
+        !isCompactMobilePane &&
+        shouldAutoCollapseSidebarForAiPanel(viewportWidth, aiPanelWidth, isAiPanelOpen, isMobile);
+
+    useEffect(() => {
+        if (!showMobileChrome) {
+            setIsBottomNavCompact(false);
+            return;
+        }
+        scheduleBottomNavCompact();
+        return () => {
+            if (bottomNavIdleTimerRef.current) {
+                window.clearTimeout(bottomNavIdleTimerRef.current);
+            }
+        };
+    }, [showMobileChrome, scheduleBottomNavCompact]);
+
+    useEffect(() => {
+        if (shouldAutoCollapseSidebar) {
+            if (!sidebarCollapsed && !wasAutoCollapsedByAiRef.current) {
+                wasAutoCollapsedByAiRef.current = true;
+                setSidebarCollapsed(true);
+            }
+        } else if (wasAutoCollapsedByAiRef.current) {
+            wasAutoCollapsedByAiRef.current = false;
+            setSidebarCollapsed(false);
+        }
+    }, [shouldAutoCollapseSidebar, sidebarCollapsed, setSidebarCollapsed]);
 
     const currentPage = PAGE_TITLES[location.pathname] || PAGE_TITLES['/'];
 
     useEffect(() => {
-        document.title = `${currentPage.title} | ParsaPlan`;
+        document.title = `${currentPage.title} | IterPlan`;
     }, [currentPage.title]);
 
     const mainNavItems = [
@@ -361,20 +496,21 @@ const Layout = () => {
                    ==================================================== */}
                 <aside
                     className={`
-                        hidden md:flex md:fixed md:inset-y-0 md:right-0 md:z-[45] flex-col items-start justify-center h-full
+                        ${isCompactMobilePane ? 'hidden' : 'hidden md:flex'} md:fixed md:inset-y-0 md:right-0 md:z-[45] flex-col items-start justify-center h-full
                         py-3 ps-3 pe-1 gap-2.5 select-none pointer-events-none transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
                         ${sidebarCollapsed ? 'w-[66px]' : 'w-[212px]'}
                     `}
                 >
                     {/* Main Vertical Liquid Glass Navigation Capsule — Invariant height & right-edge anchor so BrandLogo never moves */}
                     <div className="pointer-events-auto w-full flex flex-col liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] rounded-[25px] p-1">
-                        {/* Stationary ParsaPlan Expand/Collapse Toggle Row */}
+                        {/* Stationary IterPlan Expand/Collapse Toggle Row */}
                         <div className="flex items-center h-[42px] gap-2 shrink-0">
                             <motion.button
                                 type="button"
                                 data-testid="sidebar-brand-toggle"
                                 onClick={() => {
                                     haptics.selection();
+                                    wasAutoCollapsedByAiRef.current = false;
                                     setSidebarCollapsed(!sidebarCollapsed);
                                 }}
                                 whileHover={prefersReducedMotion ? undefined : { scale: 1.05 }}
@@ -382,15 +518,20 @@ const Layout = () => {
                                 title={sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'}
                                 aria-label={sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'}
                                 aria-expanded={!sidebarCollapsed}
-                                className="w-[42px] h-[42px] rounded-full bg-primary flex items-center justify-center text-on-primary shadow-sm flex-shrink-0 cursor-pointer"
+                                className="w-[42px] h-[42px] rounded-full bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] flex items-center justify-center shadow-xs flex-shrink-0 cursor-pointer"
                             >
-                                <BrandLogo size={20} />
+                                <BrandLogo size={22} />
                             </motion.button>
                             {!sidebarCollapsed && (
                                 <div className="flex flex-col min-w-0 pe-2 leading-tight overflow-hidden">
-                                    <span className="text-[14px] text-[var(--text-primary)] font-semibold truncate">
-                                        پارساپلان
-                                    </span>
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="text-[14px] text-[var(--text-primary)] font-semibold truncate">
+                                            ایترپلان
+                                        </span>
+                                        <bdi dir="ltr" className="text-[10px] font-semibold tracking-tight text-[var(--text-tertiary)] shrink-0">
+                                            Iter
+                                        </bdi>
+                                    </div>
                                     <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums truncate">
                                         هدف امروز · {dailyGoalLabel}
                                     </span>
@@ -533,32 +674,45 @@ const Layout = () => {
                 {/* ====================================================
                     MAIN CONTENT
                    ==================================================== */}
-                <main className="flex-1 flex flex-col min-w-0 relative h-full">
-                    <DesktopTopHeader
-                        onOpenCommandPalette={handleTriggerSearch}
-                        isCommandPaletteOpen={isCommandPaletteOpen}
-                        isNotificationOpen={!isMobile && isNotificationOpen}
-                        isProfileOpen={isProfileChipExpanded}
-                        onToggleProfile={() => setIsProfileChipExpanded((prev) => !prev)}
-                        isAuthenticated={Boolean(user)}
-                        avatarSlot={profileBotAvatar}
-                        dynamicIslandSlot={
-                            !isMobile ? (
-                                <DynamicIsland isOnline={isOnline} cloudStatus={cloudStatus} desktopMode />
-                            ) : null
-                        }
-                        notificationSlot={
-                            <NotificationBell
-                                morphMode
-                                isOpenExternal={!isMobile ? isNotificationOpen : false}
-                                onOpenChange={setIsNotificationOpen}
-                            />
-                        }
-                    />
+                <main
+                    data-pane-compact={isMainPaneCompact ? 'true' : undefined}
+                    className="flex-1 flex flex-col min-w-0 relative h-full"
+                >
+                    {!isCompactMobilePane && (
+                        <DesktopTopHeader
+                            onOpenCommandPalette={handleTriggerSearch}
+                            isCommandPaletteOpen={isCommandPaletteOpen}
+                            isNotificationOpen={!isMobile && isNotificationOpen}
+                            isProfileOpen={isProfileChipExpanded}
+                            onToggleProfile={() => setIsProfileChipExpanded((prev) => !prev)}
+                            isAuthenticated={Boolean(user)}
+                            avatarSlot={profileBotAvatar}
+                            isCompactPane={shouldAutoCollapseSidebar}
+                            dynamicIslandSlot={
+                                !isMobile ? (
+                                    <DynamicIsland isOnline={isOnline} cloudStatus={cloudStatus} desktopMode />
+                                ) : null
+                            }
+                            notificationSlot={
+                                <NotificationBell
+                                    morphMode
+                                    isOpenExternal={!isMobile ? isNotificationOpen : false}
+                                    onOpenChange={setIsNotificationOpen}
+                                />
+                            }
+                        />
+                    )}
 
                     {/* Mobile Top Floating Capsules — Right: Profile Bubble Trigger, Start-Offset: Dynamic Island (camera-safe), Left: Search + Notifications */}
-                    <header className="md:hidden fixed top-[max(0.625rem,env(safe-area-inset-top,0px))] inset-x-3 z-40 pointer-events-none flex items-center justify-between gap-2">
-                        {/* Top-Right Floating Capsule: Profile Button Only (Opens Unified Liquid Glass Bubble) */}
+                    <header
+                        data-testid="mobile-top-header"
+                        className={`${
+                            isCompactMobilePane
+                                ? 'flex absolute top-3 inset-x-3'
+                                : 'md:hidden fixed top-[max(0.625rem,env(safe-area-inset-top,0px))] inset-x-3 flex'
+                        } z-40 pointer-events-none items-center justify-between gap-2`}
+                    >
+                        {/* Top-Right Floating Capsule: Back + Profile + IterPlan Brand Mark */}
                         <motion.div
                             ref={profileCapsuleRef}
                             animate={
@@ -570,8 +724,8 @@ const Layout = () => {
                                       }
                             }
                             transition={{ type: 'spring', stiffness: 400, damping: 18, mass: 0.75, restDelta: 0.01 }}
-                            style={{ transformOrigin: 'top right', willChange: 'transform, opacity' }}
-                            className="pointer-events-auto flex items-center gap-0.5 p-1 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shrink-0"
+                            style={{ transformOrigin: 'top right' }}
+                            className="pointer-events-auto flex items-center gap-1 p-1 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shrink-0"
                         >
                             {currentPage.isSubRoute && (
                                 <motion.button
@@ -583,7 +737,7 @@ const Layout = () => {
                                     whileTap={prefersReducedMotion ? undefined : { scale: 0.9 }}
                                     transition={SPRING_SNAPPY}
                                     aria-label="بازگشت"
-                                    className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface dark:text-white hover:bg-surface-container/80 transition cursor-pointer shrink-0"
+                                    className="w-10 h-10 flex items-center justify-center rounded-full text-on-surface dark:text-white hover:bg-surface-container/80 transition cursor-pointer shrink-0"
                                 >
                                     <ChevronRight size={19} aria-hidden="true" />
                                 </motion.button>
@@ -602,9 +756,34 @@ const Layout = () => {
                                 aria-expanded={isProfileChipExpanded}
                                 aria-label={user ? `پروفایل ${getDisplayName()}` : 'پروفایل کاربر و ورود'}
                                 title={user ? 'حساب کاربری' : 'ورود یا همگام‌سازی ابری'}
-                                className="w-11 h-11 rounded-full bg-white/60 dark:bg-white/10 border border-[var(--glass-nav-border)] flex items-center justify-center shadow-xs cursor-pointer shrink-0"
+                                className="w-10 h-10 rounded-full bg-white/75 dark:bg-white/10 border border-[var(--glass-nav-border)] flex items-center justify-center shadow-xs cursor-pointer shrink-0"
                             >
                                 {profileBotAvatar}
+                            </motion.button>
+
+                            <motion.button
+                                type="button"
+                                data-testid="mobile-brand-chip"
+                                onClick={() => {
+                                    if (location.pathname === '/') {
+                                        scrollCurrentViewToTop();
+                                    } else {
+                                        haptics.selection();
+                                        navigate('/');
+                                    }
+                                }}
+                                whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                                transition={SPRING_SNAPPY}
+                                aria-label="ایترپلان - صفحه اصلی"
+                                title="ایترپلان (IterPlan)"
+                                className="h-10 ps-1.5 pe-2.5 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                            >
+                                <span className="w-7 h-7 rounded-full bg-white dark:bg-[#0f172a] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                                    <BrandLogo size={16} />
+                                </span>
+                                <span className="text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                                    ایترپلان
+                                </span>
                             </motion.button>
                         </motion.div>
 
@@ -653,7 +832,7 @@ const Layout = () => {
                                                     restDelta: 0.015,
                                                     restSpeed: 0.5,
                                                 }}
-                                                style={{ transformOrigin: 'calc(100% - 26px) 26px', willChange: 'transform, opacity' }}
+                                                style={{ transformOrigin: 'calc(100% - 26px) 26px' }}
                                                 onClick={(e) => e.stopPropagation()}
                                                 className="fixed top-[max(0.625rem,env(safe-area-inset-top,0px))] md:top-3 right-3 w-[min(calc(100vw-1.5rem),296px)] rounded-[24px] liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shadow-2xl overflow-hidden pt-1 ps-1 pe-3 pb-3 space-y-2.5 outline-none"
                                             >
@@ -716,8 +895,8 @@ const Layout = () => {
                                                                 className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
                                                             >
                                                                 <div
-                                                                    className="h-full rounded-full bg-primary transition-[width] duration-300"
-                                                                    style={{ width: `${xpPct}%` }}
+                                                                    className="h-full w-full rounded-full bg-primary origin-right ltr:origin-left transition-transform duration-300"
+                                                                    style={{ transform: `scaleX(${xpPct / 100})` }}
                                                                 />
                                                             </div>
                                                         );
@@ -782,7 +961,7 @@ const Layout = () => {
 
                         {/* Top Dynamic Island Hub — Offset beside Profile pill so dead-center camera/punch-hole stays clear */}
                         <div className="flex-1 flex items-center justify-start ps-1 min-w-0">
-                            {isMobile && <DynamicIsland isOnline={isOnline} cloudStatus={cloudStatus} />}
+                            {showMobileChrome && <DynamicIsland isOnline={isOnline} cloudStatus={cloudStatus} />}
                         </div>
 
                         {/* Top-Left Floating Capsule: Slightly trimmer Search + Notifications for visual harmony */}
@@ -792,12 +971,12 @@ const Layout = () => {
                                 prefersReducedMotion
                                     ? undefined
                                     : {
-                                          scale: (isMobile && isNotificationOpen) || (isMobile && isCommandPaletteOpen) ? 0.86 : 1,
-                                          opacity: (isMobile && isNotificationOpen) || (isMobile && isCommandPaletteOpen) ? 0 : 1,
+                                          scale: (showMobileChrome && isNotificationOpen) || (showMobileChrome && isCommandPaletteOpen) ? 0.86 : 1,
+                                          opacity: (showMobileChrome && isNotificationOpen) || (showMobileChrome && isCommandPaletteOpen) ? 0 : 1,
                                       }
                             }
                             transition={{ type: 'spring', stiffness: 400, damping: 18, mass: 0.75, restDelta: 0.01 }}
-                            style={{ transformOrigin: 'top left', willChange: 'transform, opacity' }}
+                            style={{ transformOrigin: 'top left' }}
                             className="pointer-events-auto flex items-center gap-0.5 p-1 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] shrink-0"
                         >
                             <motion.button
@@ -819,7 +998,7 @@ const Layout = () => {
 
                             <NotificationBell
                                 morphMode
-                                isOpenExternal={isMobile ? isNotificationOpen : false}
+                                isOpenExternal={showMobileChrome ? isNotificationOpen : false}
                                 onOpenChange={setIsNotificationOpen}
                             />
                         </motion.div>
@@ -834,28 +1013,43 @@ const Layout = () => {
                             id="main-content"
                             tabIndex={-1}
                             onScroll={(e) => {
-                                if (!isMobile) return;
+                                if (!showMobileChrome) return;
                                 const st = e.currentTarget.scrollTop;
                                 if (st > lastScrollTopRef.current + 18 && st > 40) {
-                                    setIsBottomNavCompact(true);
+                                    if (!isBottomNavCompactRef.current) {
+                                        isBottomNavCompactRef.current = true;
+                                        setIsBottomNavCompact(true);
+                                    }
                                 } else if (st < lastScrollTopRef.current - 20 || st < 20) {
-                                    expandBottomNav();
+                                    if (isBottomNavCompactRef.current) {
+                                        expandBottomNav();
+                                    }
                                 }
                                 lastScrollTopRef.current = st;
                             }}
-                            className="flex-1 overflow-y-auto relative custom-scrollbar overflow-x-hidden outline-none bg-[var(--surface-canvas)] scroll-pt-24 scroll-pb-28 md:scroll-pt-20 md:scroll-pb-6"
+                            className={`flex-1 overflow-y-auto relative custom-scrollbar overflow-x-hidden outline-none bg-[var(--surface-canvas)] ${
+                                isCompactMobilePane
+                                    ? 'scroll-pt-24 scroll-pb-28'
+                                    : 'scroll-pt-24 scroll-pb-28 md:scroll-pt-20 md:scroll-pb-6'
+                            }`}
                         >
                             <div className="top-nav-spacer" />
                             <RubberBandScrollContainer
                                 scrollContainerId="main-content"
-                                className="min-h-[calc(100%-4.25rem)] md:min-h-[calc(100%-4rem)] w-full md:px-12"
+                                className={`main-workspace-shell w-full ${
+                                    isCompactMobilePane
+                                        ? 'min-h-[calc(100%-4.25rem)] px-0'
+                                        : `min-h-[calc(100%-4.25rem)] md:min-h-[calc(100%-4rem)] ${
+                                              shouldAutoCollapseSidebar ? 'md:ps-[78px] md:pe-4' : 'md:px-12'
+                                          }`
+                                }`}
                             >
                                 <motion.div
                                     key={location.pathname}
                                     initial={prefersReducedMotion ? false : { opacity: 0.85 }}
                                     animate={{ opacity: 1 }}
                                     transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
-                                    className="max-app-container mx-auto w-full"
+                                    className="max-app-container mx-auto w-full min-w-0"
                                 >
                                     <ErrorBoundary>
                                         <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
@@ -872,12 +1066,18 @@ const Layout = () => {
                     <div aria-hidden="true" className="scroll-edge-fade-top" />
                     <div aria-hidden="true" className="scroll-edge-fade-bottom" />
 
-                    {/* Bottom Nav — Smooth GPU-Fluid Auto-Compacting Liquid Glass Capsule + Edge-Hugged AI Button (Tablet & Mobile) */}
-                    <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-40 flex items-center justify-between gap-2.5 pointer-events-none md:hidden">
+                    {/* Bottom Nav — Smooth GPU-Fluid Auto-Compacting Liquid Glass Capsule + Edge-Hugged AI Button (Mobile & Compact AI Split Mode) */}
+                    <div
+                        data-testid="mobile-bottom-nav"
+                        className={`${
+                            isCompactMobilePane
+                                ? 'flex absolute bottom-3 inset-x-3'
+                                : 'md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] inset-x-3 flex'
+                        } z-40 items-center justify-between gap-2.5 pointer-events-none`}
+                    >
                         <nav
                             onClick={expandBottomNav}
                             aria-label="منوی موبایل"
-                            style={{ willChange: 'max-width' }}
                             className={`pointer-events-auto flex-1 min-w-0 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] p-1 transition-[max-width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isBottomNavCompact ? 'max-w-[184px]' : 'max-w-[calc(100%-4.5rem)] sm:max-w-[344px]'
                             }`}
@@ -967,7 +1167,7 @@ const Layout = () => {
 
                         {/* Separate Circular AI Assistant Button — Solid accent, zero glow */}
                         <motion.button
-                            layout
+                            layout="position"
                             type="button"
                             onClick={handleToggleAiPanel}
                             onPointerEnter={() => prefetchRoute('/ai-chat')}
@@ -997,28 +1197,55 @@ const Layout = () => {
                 <AnimatePresence>
                     {isAiPanelOpen && (
                         <>
-                            {/* Resizer */}
+                            {/* Desktop Interactive Resize Handle (Drag or Arrow Keys, Double-Click to Reset) */}
                             <div
                                 role="separator"
                                 aria-orientation="vertical"
                                 aria-label="تغییر عرض پنل دستیار هوشمند"
                                 aria-valuenow={aiPanelWidth}
-                                aria-valuemin={280}
-                                aria-valuemax={620}
+                                aria-valuemin={MIN_AI_PANEL_WIDTH}
+                                aria-valuemax={getMaxAiPanelWidth()}
                                 tabIndex={0}
-                                onMouseDown={startResizing}
+                                title="برای تغییر عرض بکشید (دوبار کلیک برای بازنشانی)"
+                                onPointerDown={handleResizerPointerDown}
+                                onPointerMove={handleResizerPointerMove}
+                                onPointerUp={finishResizing}
+                                onPointerCancel={finishResizing}
+                                onDoubleClick={handleResetAiPanelWidth}
                                 onKeyDown={(e) => {
-                                    if (e.key === 'ArrowLeft') {
+                                    const isRtl = typeof document === 'undefined' || document.documentElement.dir !== 'ltr';
+                                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                                         e.preventDefault();
-                                        setAiPanelWidth((w) => Math.max(280, w - 20));
-                                    } else if (e.key === 'ArrowRight') {
+                                        const step = e.shiftKey ? 48 : 24;
+                                        const grow = isRtl ? e.key === 'ArrowRight' : e.key === 'ArrowLeft';
+                                        setAiPanelWidth((w) => {
+                                            const next = clampAiPanelWidth(grow ? w + step : w - step);
+                                            persistAiPanelWidth(next);
+                                            return next;
+                                        });
+                                    } else if (e.key === 'Home') {
                                         e.preventDefault();
-                                        setAiPanelWidth((w) => Math.min(620, w + 20));
+                                        const next = clampAiPanelWidth(MIN_AI_PANEL_WIDTH);
+                                        setAiPanelWidth(next);
+                                        persistAiPanelWidth(next);
+                                    } else if (e.key === 'End') {
+                                        e.preventDefault();
+                                        const next = getMaxAiPanelWidth();
+                                        setAiPanelWidth(next);
+                                        persistAiPanelWidth(next);
                                     }
                                 }}
-                                className="hidden md:flex w-1.5 bg-transparent hover:bg-primary/20 focus-visible:bg-primary/30 cursor-col-resize z-40 transition-colors items-center justify-center group outline-none"
+                                className={`hidden md:flex w-3 -mx-1 my-3 cursor-col-resize z-40 transition-colors items-center justify-center group outline-none select-none touch-none ${
+                                    isResizingAiPanel ? 'bg-primary/15' : 'bg-transparent hover:bg-primary/10 focus-visible:bg-primary/20'
+                                }`}
                             >
-                                <div className="h-10 w-0.5 bg-[var(--border-strong)] group-hover:bg-primary rounded-full" />
+                                <div
+                                    className={`w-1 h-12 rounded-full transition-[transform,background-color] duration-150 ${
+                                        isResizingAiPanel
+                                            ? 'scale-y-[1.67] bg-primary shadow-xs'
+                                            : 'bg-[var(--border-strong)]/75 group-hover:scale-y-[1.33] group-hover:bg-primary group-focus-visible:bg-primary'
+                                    }`}
+                                />
                             </div>
 
                             {isMobile && (
@@ -1029,7 +1256,7 @@ const Layout = () => {
                                     exit={{ opacity: 0 }}
                                     style={!prefersReducedMotion ? { opacity: aiBackdropOpacity } : undefined}
                                     onClick={() => setIsAiPanelOpen(false)}
-                                    className="fixed inset-0 z-[54] bg-slate-950/55 dark:bg-black/70 backdrop-blur-[6px] md:hidden"
+                                    className="fixed inset-0 z-[54] bg-slate-950/62 dark:bg-black/74 md:hidden"
                                 />
                             )}
 
@@ -1091,8 +1318,10 @@ const Layout = () => {
                                 }}
                                 className={
                                     isMobile
-                                        ? 'fixed inset-x-0 bottom-0 top-[max(0.75rem,env(safe-area-inset-top,0px))] z-[55] flex flex-col bg-[var(--surface-elevated)] squircle-sheet border-t border-[var(--border-subtle)] shadow-2xl overflow-hidden pb-safe will-change-transform'
-                                        : 'flex-shrink-0 my-3 me-3 h-[calc(100%-1.5rem)] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-lg shadow-xl overflow-hidden z-30 flex flex-col'
+                                        ? 'fixed inset-x-0 bottom-0 top-[max(0.75rem,env(safe-area-inset-top,0px))] z-[55] flex flex-col bg-[var(--surface-elevated)] squircle-sheet border-t border-[var(--border-subtle)] shadow-2xl overflow-hidden pb-safe'
+                                        : `flex-shrink-0 my-3 me-3 h-[calc(100%-1.5rem)] bg-[var(--surface-elevated)] border border-[var(--border-subtle)] squircle-lg shadow-xl overflow-hidden z-30 flex flex-col ${
+                                              isResizingAiPanel ? 'transition-none' : 'transition-[width] duration-200 ease-out'
+                                          }`
                                 }
                                 style={{
                                     ...(isMobile && !prefersReducedMotion ? { y: aiSheetY } : {}),
@@ -1111,7 +1340,13 @@ const Layout = () => {
                                     <span className="w-10 h-1.5 rounded-full bg-[var(--border-strong)]/90" aria-hidden="true" />
                                 </div>
                                 <Suspense fallback={<AIChatSkeleton />}>
-                                    <AIChat isWidget={true} onClose={() => setIsAiPanelOpen(false)} />
+                                    <AIChat
+                                        isWidget={true}
+                                        onClose={() => setIsAiPanelOpen(false)}
+                                        isExpanded={isAiPanelExpanded}
+                                        onToggleExpand={handleToggleAiPanelExpand}
+                                        panelWidth={aiPanelWidth}
+                                    />
                                 </Suspense>
                             </motion.aside>
                         </>

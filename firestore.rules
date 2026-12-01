@@ -52,20 +52,34 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/study_rooms/$(roomId)/members/$(request.auth.uid));
     }
 
+    function isValidOccMeta(data) {
+      return (!('version' in data) || isValidNonNegNumber(data.version, 10000000)) &&
+        (!('clientMutationId' in data) || isValidBoundedString(data.clientMutationId, 128)) &&
+        (!('deletedAt' in data) || data.deletedAt == null || isValidNonNegNumber(data.deletedAt, 9999999999999));
+    }
+
+    function isMonotonicVersion(incoming, existing) {
+      return !('version' in existing) ||
+        !(existing.version is number) ||
+        ('version' in incoming && incoming.version is number && incoming.version >= existing.version);
+    }
+
     function isValidTaskDoc(data) {
       return data.keys().size() <= 25 &&
         (!('id' in data) || isValidBoundedString(data.id, 128)) &&
         (!('subject' in data) || isValidBoundedString(data.subject, 80)) &&
         (!('topic' in data) || isValidBoundedString(data.topic, 240)) &&
         (!('details' in data) || isValidBoundedString(data.details, 2000)) &&
-        (!('durationMinutes' in data) || isValidNonNegNumber(data.durationMinutes, 720));
+        (!('durationMinutes' in data) || isValidNonNegNumber(data.durationMinutes, 720)) &&
+        isValidOccMeta(data);
     }
 
     function isValidSessionDoc(data) {
-      return data.keys().size() <= 16 &&
+      return data.keys().size() <= 22 &&
         (!('id' in data) || isValidBoundedString(data.id, 128)) &&
         (!('subjectName' in data) || isValidBoundedString(data.subjectName, 80)) &&
-        (!('durationSeconds' in data) || isValidNonNegNumber(data.durationSeconds, 57600));
+        (!('durationSeconds' in data) || isValidNonNegNumber(data.durationSeconds, 57600)) &&
+        isValidOccMeta(data);
     }
 
     function isValidFlashcardDoc(data) {
@@ -73,13 +87,24 @@ service cloud.firestore {
         (!('id' in data) || isValidBoundedString(data.id, 128)) &&
         (!('question' in data) || isValidBoundedString(data.question, 1500)) &&
         (!('answer' in data) || isValidBoundedString(data.answer, 3000)) &&
-        (!('boxId' in data) || isValidNonNegNumber(data.boxId, 10));
+        (!('boxId' in data) || isValidNonNegNumber(data.boxId, 10)) &&
+        isValidOccMeta(data);
     }
 
     function isValidPageDoc(data) {
-      return data.keys().size() <= 16 &&
+      return data.keys().size() <= 20 &&
         (!('id' in data) || isValidBoundedString(data.id, 128)) &&
-        (!('title' in data) || isValidBoundedString(data.title, 200));
+        (!('title' in data) || isValidBoundedString(data.title, 200)) &&
+        isValidOccMeta(data);
+    }
+
+    function isValidChatDoc(data) {
+      return data.keys().size() <= 14 &&
+        (!('id' in data) || isValidBoundedString(data.id, 128)) &&
+        (!('title' in data) || isValidBoundedString(data.title, 200)) &&
+        (!('messageCount' in data) || isValidNonNegNumber(data.messageCount, 500)) &&
+        (!('messages' in data) || (data.messages is list && data.messages.size() <= 200)) &&
+        isValidOccMeta(data);
     }
 
     function isValidPublicProfile(data) {
@@ -113,25 +138,36 @@ service cloud.firestore {
       match /tasks/{taskId} {
         allow list: if isOwner(userId);
         allow get, delete: if isOwner(userId) && isValidId(taskId);
-        allow create, update: if isOwner(userId) && isValidId(taskId) && isValidTaskDoc(request.resource.data);
+        allow create: if isOwner(userId) && isValidId(taskId) && isValidTaskDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(taskId) && isValidTaskDoc(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
       }
 
       match /sessions/{sessionId} {
         allow list: if isOwner(userId);
         allow get, delete: if isOwner(userId) && isValidId(sessionId);
-        allow create, update: if isOwner(userId) && isValidId(sessionId) && isValidSessionDoc(request.resource.data);
+        allow create: if isOwner(userId) && isValidId(sessionId) && isValidSessionDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(sessionId) && isValidSessionDoc(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
       }
 
       match /flashcards/{cardId} {
         allow list: if isOwner(userId);
         allow get, delete: if isOwner(userId) && isValidId(cardId);
-        allow create, update: if isOwner(userId) && isValidId(cardId) && isValidFlashcardDoc(request.resource.data);
+        allow create: if isOwner(userId) && isValidId(cardId) && isValidFlashcardDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(cardId) && isValidFlashcardDoc(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
       }
 
       match /pages/{pageId} {
         allow list: if isOwner(userId);
         allow get, delete: if isOwner(userId) && isValidId(pageId);
-        allow create, update: if isOwner(userId) && isValidId(pageId) && isValidPageDoc(request.resource.data);
+        allow create: if isOwner(userId) && isValidId(pageId) && isValidPageDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(pageId) && isValidPageDoc(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
+      }
+
+      match /chats/{chatId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(chatId);
+        allow create: if isOwner(userId) && isValidId(chatId) && isValidChatDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(chatId) && isValidChatDoc(request.resource.data) && isMonotonicVersion(request.resource.data, resource.data);
       }
     }
 

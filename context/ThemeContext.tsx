@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { ThemePreference, resolveThemeDarkMode } from '../utils/designSystemHelpers';
 
 export type ThemePaletteType = 'indigo' | 'forest' | 'rosegold';
@@ -13,6 +13,7 @@ interface ThemeContextType {
     viewMode: 'normal' | 'compact';
     setViewMode: (mode: 'normal' | 'compact') => void;
     showQuotes: boolean;
+    setShowQuotes: (value: boolean) => void;
     toggleShowQuotes: () => void;
     themePalette: ThemePaletteType;
     setThemePalette: (value: ThemePaletteType) => void;
@@ -58,7 +59,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return (localStorage.getItem('parsaplan_view_mode') as 'normal' | 'compact') || 'normal';
     });
 
-    const [showQuotes, setShowQuotes] = useState(() => {
+    const [showQuotes, setShowQuotesState] = useState(() => {
         const saved = localStorage.getItem('parsaplan_show_quotes');
         return saved ? saved === 'true' : true;
     });
@@ -99,8 +100,13 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setViewModeState(mode);
     }, []);
 
+    const setShowQuotes = useCallback((value: boolean) => {
+        localStorage.setItem('parsaplan_show_quotes', String(value));
+        setShowQuotesState(value);
+    }, []);
+
     const toggleShowQuotes = useCallback(() => {
-        setShowQuotes((prev) => {
+        setShowQuotesState((prev) => {
             localStorage.setItem('parsaplan_show_quotes', (!prev).toString());
             return !prev;
         });
@@ -152,25 +158,38 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         root.classList.add(`theme-${themePalette}`);
     }, [themePalette]);
 
-    return (
-        <ThemeContext.Provider
-            value={{
-                darkMode,
-                themePreference,
-                setThemePreference,
-                toggleDarkMode,
-                setDarkMode,
-                viewMode,
-                setViewMode,
-                showQuotes,
-                toggleShowQuotes,
-                themePalette,
-                setThemePalette,
-            }}
-        >
-            {children}
-        </ThemeContext.Provider>
+    const contextValue = useMemo<ThemeContextType>(
+        () => ({
+            darkMode,
+            themePreference,
+            setThemePreference,
+            toggleDarkMode,
+            setDarkMode,
+            viewMode,
+            setViewMode,
+            showQuotes,
+            setShowQuotes,
+            toggleShowQuotes,
+            themePalette,
+            setThemePalette,
+        }),
+        [
+            darkMode,
+            themePreference,
+            setThemePreference,
+            toggleDarkMode,
+            setDarkMode,
+            viewMode,
+            setViewMode,
+            showQuotes,
+            setShowQuotes,
+            toggleShowQuotes,
+            themePalette,
+            setThemePalette,
+        ]
     );
+
+    return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => {

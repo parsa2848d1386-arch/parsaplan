@@ -26,6 +26,9 @@ vi.mock('../../context/UIContext', () => ({
     useUI: () => ({
         showToast: mockShowToast,
     }),
+    useUIActions: () => ({
+        showToast: mockShowToast,
+    }),
 }));
 
 vi.mock('../../context/FocusContext', () => ({

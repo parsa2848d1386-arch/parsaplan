@@ -111,14 +111,14 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = ({
                     : 'bg-surface-container-low border-[var(--border-subtle)] hover:border-emerald-500/35'
             }`}
         >
-            {/* Dynamic Liquid Progress Fill expanding from right edge */}
+            {/* Dynamic Liquid Progress Fill expanding from right edge (compositor-only scaleX) */}
             <div
                 aria-hidden="true"
                 style={{
-                    width: `${Math.min(100, Math.max(0, progress))}%`,
+                    transform: `scaleX(${Math.min(100, Math.max(0, progress)) / 100})`,
                 }}
-                className={`absolute inset-y-0 right-0 bg-emerald-500/20 pointer-events-none ${
-                    isDragging ? '' : 'transition-[width] duration-200 ease-out'
+                className={`absolute inset-y-0 right-0 w-full origin-right bg-emerald-500/20 pointer-events-none ${
+                    isDragging ? '' : 'transition-transform duration-200 ease-out'
                 }`}
             />
 

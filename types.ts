@@ -262,6 +262,12 @@ export interface SubjectTask {
     blocks?: BlockNote[];
     sessionsCount?: number;
     lastStudiedAt?: string;
+
+    // Concurrency & OCC Metadata (Milestone 3)
+    updatedAt?: number;
+    version?: number;
+    clientMutationId?: string;
+    deletedAt?: number | null;
 }
 
 export type TimerMode = 'stopwatch' | 'pomodoro' | 'exam' | 'countdown';
@@ -288,6 +294,10 @@ export interface StudySession {
     interruptionCount?: number;
     interruptionSeconds?: number;
     notes?: string;
+    updatedAt?: number;
+    version?: number;
+    clientMutationId?: string;
+    deletedAt?: number | null;
 }
 
 export interface DDayTarget {
@@ -331,6 +341,9 @@ export interface NotebookPage {
     isArchived?: boolean;
     createdAt: string;
     updatedAt: string;
+    version?: number;
+    clientMutationId?: string;
+    deletedAt?: number | null;
 }
 
 export type LiveRoomPresenceStatus = 'STUDYING' | 'RESTING' | 'OFFLINE';
@@ -437,6 +450,27 @@ export interface Flashcard {
     nextReviewDate: string; // ISO Date String
     lastReviewedDate?: string;
     createdAt: string;
+    updatedAt?: number;
+    version?: number;
+    clientMutationId?: string;
+    deletedAt?: number | null;
+}
+
+export interface RoutineSlotState {
+    completed: boolean;
+    updatedAt: number;
+}
+
+export interface SyncConflictEvent {
+    id: string;
+    entityType: 'task' | 'session' | 'flashcard' | 'page' | 'profile' | 'settings' | 'routine';
+    entityId: string;
+    field: string;
+    label: string;
+    winner: 'local' | 'remote';
+    localValue?: unknown;
+    remoteValue?: unknown;
+    resolvedAt: number;
 }
 
 // New Feature: Routine Templates
@@ -476,6 +510,7 @@ export interface FirebaseConfig {
     storageBucket: string;
     messagingSenderId: string;
     appId: string;
+    firestoreDatabaseId?: string;
 }
 
 export type BlobatarShape =
@@ -499,6 +534,8 @@ export interface BlobatarConfig {
     expression?: BlobatarExpression | 'auto';
 }
 
+export type GeminiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+
 export interface AppSettings {
     darkMode: boolean;
     bioTheme?: boolean;
@@ -507,9 +544,10 @@ export interface AppSettings {
     stream: StreamType;
     notifications: boolean;
     soundEnabled: boolean;
+    hapticsEnabled?: boolean;
     language: 'fa' | 'en';
     geminiModel: string;
-    geminiApiKey?: string;
+    geminiThinkingLevel?: GeminiThinkingLevel;
     hasUnreadAiMessage?: boolean;
     dayCutoffHour?: number; // Default 5 (05:00 AM YPT cycle)
     pomodoroWorkMinutes?: number; // Default 25

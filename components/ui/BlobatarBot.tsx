@@ -1,10 +1,11 @@
-import React, { useId, useMemo, useState, useRef, useCallback } from 'react';
+import React, { useId, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { BlobatarConfig } from '../../types';
 import {
     resolveBlobatarTraits,
     getBlobatarShapePath,
 } from '../../utils/blobatar';
+import { useAnimationVisibility } from '../../hooks/useAnimationLifecycle';
 
 export type BlobatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -54,7 +55,8 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
         const prefersReducedMotion = useReducedMotion();
         const gradientId = useId().replace(/:/g, '');
         const containerRef = useRef<HTMLDivElement>(null);
-        const [gaze, setGaze] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+        const eyesGroupRef = useRef<SVGGElement>(null);
+        const isAnimVisible = useAnimationVisibility(containerRef);
 
         const traits = useMemo(
             () =>
@@ -69,23 +71,40 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
 
         const bodyPath = useMemo(() => getBlobatarShapePath(traits.shape), [traits.shape]);
 
+        const applyGazeTransform = useCallback((gx: number, gy: number) => {
+            const el = eyesGroupRef.current;
+            if (!el) return;
+            el.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+        }, []);
+
+        useEffect(() => {
+            if (traits.expression === 'thinking') {
+                applyGazeTransform(2.1, -1.4);
+            } else {
+                applyGazeTransform(0, 0);
+            }
+        }, [traits.expression, applyGazeTransform]);
+
         const handlePointerMove = useCallback(
             (e: React.PointerEvent<HTMLDivElement>) => {
-                if (!interactiveGaze || prefersReducedMotion || !containerRef.current) return;
+                if (!interactiveGaze || prefersReducedMotion || traits.expression === 'thinking' || !containerRef.current) {
+                    return;
+                }
                 const rect = containerRef.current.getBoundingClientRect();
                 const nx = ((e.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width, 40)) * 3.4;
                 const ny = ((e.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 40)) * 2.6;
-                setGaze({
-                    x: Math.max(-3.2, Math.min(3.2, nx)),
-                    y: Math.max(-2.4, Math.min(2.4, ny)),
-                });
+                applyGazeTransform(
+                    Math.max(-3.2, Math.min(3.2, nx)),
+                    Math.max(-2.4, Math.min(2.4, ny))
+                );
             },
-            [interactiveGaze, prefersReducedMotion]
+            [interactiveGaze, prefersReducedMotion, traits.expression, applyGazeTransform]
         );
 
         const handlePointerLeave = useCallback(() => {
-            if (interactiveGaze) setGaze({ x: 0, y: 0 });
-        }, [interactiveGaze]);
+            if (!interactiveGaze || traits.expression === 'thinking') return;
+            applyGazeTransform(0, 0);
+        }, [interactiveGaze, traits.expression, applyGazeTransform]);
 
         const lx = 50 - traits.eyeSpread;
         const rx = 50 + traits.eyeSpread;
@@ -116,22 +135,26 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
             }
         })();
 
-        const effectiveGazeX = traits.expression === 'thinking' ? 2.1 : gaze.x;
-        const effectiveGazeY = traits.expression === 'thinking' ? -1.4 : gaze.y;
+        const initialGazeX = traits.expression === 'thinking' ? 2.1 : 0;
+        const initialGazeY = traits.expression === 'thinking' ? -1.4 : 0;
+        const blinkDuration = traits.expression === 'thinking' ? '1.8s' : '4.2s';
 
         return (
             <div
                 ref={containerRef}
-                onPointerMove={handlePointerMove}
-                onPointerLeave={handlePointerLeave}
+                data-anim-paused={!isAnimVisible ? 'true' : undefined}
+                onPointerMove={interactiveGaze ? handlePointerMove : undefined}
+                onPointerLeave={interactiveGaze ? handlePointerLeave : undefined}
                 title={title}
                 className={`relative inline-flex items-center justify-center shrink-0 select-none ${SIZE_CLASSES[size]} ${className}`}
             >
                 {showAura && (
                     <span
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-full opacity-45 blur-md pointer-events-none"
-                        style={{ backgroundColor: traits.bodyFill }}
+                        className="absolute -inset-2 rounded-full opacity-50 pointer-events-none"
+                        style={{
+                            background: `radial-gradient(circle, ${traits.bodyFill} 0%, color-mix(in srgb, ${traits.bodyFill} 35%, transparent) 48%, transparent 72%)`,
+                        }}
                     />
                 )}
 
@@ -195,10 +218,11 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                     <circle cx={lx - 4.5} cy={ey + 7.5} r="4.2" fill={traits.cheekColor} />
                     <circle cx={rx + 4.5} cy={ey + 7.5} r="4.2" fill={traits.cheekColor} />
 
-                    {/* Expressive Eyes with Pointer Gaze */}
+                    {/* Expressive Eyes with Pointer Gaze (direct compositor transform, zero React re-renders) */}
                     <g
+                        ref={eyesGroupRef}
                         style={{
-                            transform: `translate(${effectiveGazeX}px, ${effectiveGazeY}px)`,
+                            transform: `translate3d(${initialGazeX}px, ${initialGazeY}px, 0)`,
                             transition: prefersReducedMotion ? undefined : 'transform 140ms ease-out',
                         }}
                     >
@@ -268,17 +292,9 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                                     height={eyeRy * 2}
                                     rx={eyeRx}
                                     fill={traits.featureColor}
-                                >
-                                    {!prefersReducedMotion && (
-                                        <animate
-                                            attributeName="height"
-                                            values={`${eyeRy * 2};${eyeRy * 2};2.2;${eyeRy * 2}`}
-                                            keyTimes="0;0.92;0.96;1"
-                                            dur={traits.expression === 'thinking' ? '1.8s' : '4.2s'}
-                                            repeatCount="indefinite"
-                                        />
-                                    )}
-                                </rect>
+                                    className={!prefersReducedMotion ? 'blobatar-eye-blink' : undefined}
+                                    style={!prefersReducedMotion ? { animationDuration: blinkDuration } : undefined}
+                                />
                                 <rect
                                     x={rx - eyeRx}
                                     y={ey - eyeRy}
@@ -286,17 +302,9 @@ export const BlobatarBot: React.FC<BlobatarBotProps> = React.memo(
                                     height={eyeRy * 2}
                                     rx={eyeRx}
                                     fill={traits.featureColor}
-                                >
-                                    {!prefersReducedMotion && (
-                                        <animate
-                                            attributeName="height"
-                                            values={`${eyeRy * 2};${eyeRy * 2};2.2;${eyeRy * 2}`}
-                                            keyTimes="0;0.92;0.96;1"
-                                            dur={traits.expression === 'thinking' ? '1.8s' : '4.2s'}
-                                            repeatCount="indefinite"
-                                        />
-                                    )}
-                                </rect>
+                                    className={!prefersReducedMotion ? 'blobatar-eye-blink' : undefined}
+                                    style={!prefersReducedMotion ? { animationDuration: blinkDuration } : undefined}
+                                />
                                 {/* Specular eye catchlights */}
                                 <circle
                                     cx={lx - eyeRx * 0.32}

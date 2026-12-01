@@ -320,7 +320,7 @@ export const Leaderboard = () => {
             const currentElapsed = getElapsedSeconds ? getElapsedSeconds() : 0;
             const currentDaily = snap.baseDailyStudySeconds + (snap.focusStatus === 'running' ? currentElapsed : 0);
             liveRoomService
-                .upsertMemberPresence(db, activeRoomCode, {
+                .heartbeatMemberPresence(db, activeRoomCode, {
                     uid: userId,
                     displayName: snap.userName,
                     avatar: '🎓',
@@ -328,15 +328,27 @@ export const Leaderboard = () => {
                     activeSubject: snap.selectedSubject,
                     elapsedSeconds: currentElapsed,
                     dailyStudySeconds: currentDaily,
-                    cheersReceived: 0,
                     lastPing: Date.now(),
                 })
                 .catch(() => {});
         };
 
-        pushPresence();
-        const heartbeat = setInterval(pushPresence, 45_000);
-        return () => clearInterval(heartbeat);
+        const pushIfVisible = () => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            pushPresence();
+        };
+
+        pushIfVisible();
+        const heartbeat = setInterval(pushIfVisible, 45_000);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', pushIfVisible);
+        }
+        return () => {
+            clearInterval(heartbeat);
+            if (typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', pushIfVisible);
+            }
+        };
     }, [db, activeRoomCode, userId, isCloudAuthenticated, userName, focusStatus, selectedSubject, getElapsedSeconds]);
 
     const handleTogglePublic = async () => {
@@ -431,7 +443,6 @@ export const Leaderboard = () => {
                 activeSubject: currentSubj,
                 elapsedSeconds: currentElapsed,
                 dailyStudySeconds: currentDaily,
-                cheersReceived: 0,
                 lastPing: Date.now(),
             });
             setActiveRoomCode(cleanCode);

@@ -90,19 +90,37 @@ class BackendCache {
     private inFlight = new Map<string, Promise<unknown>>();
     private throttles = new Map<string, number>();
     private generation = new Map<string, number>();
+    private activeScope = 'anon';
+
+    private scopedKey(key: string): string {
+        return `${this.activeScope}::${key}`;
+    }
+
+    setScope(userId?: string | null): void {
+        const nextScope = userId && userId.trim() ? userId.trim() : 'anon';
+        if (nextScope !== this.activeScope) {
+            this.clear();
+            this.activeScope = nextScope;
+        }
+    }
+
+    getScope(): string {
+        return this.activeScope;
+    }
 
     get<T>(key: string): T | null {
-        const entry = this.store.get(key);
+        const sKey = this.scopedKey(key);
+        const entry = this.store.get(sKey);
         if (!entry) return null;
         if (Date.now() > entry.expiresAt) {
-            this.store.delete(key);
+            this.store.delete(sKey);
             return null;
         }
         return entry.value as T;
     }
 
     set<T>(key: string, value: T, ttlMs: number): void {
-        this.store.set(key, { value, expiresAt: Date.now() + ttlMs });
+        this.store.set(this.scopedKey(key), { value, expiresAt: Date.now() + ttlMs });
     }
 
     async getOrFetch<T>(key: string, ttlMs: number, fetcher: () => Promise<T>, forceRefresh = false): Promise<{ data: T; cached: boolean }> {
@@ -111,28 +129,30 @@ class BackendCache {
             if (hit !== null) return { data: hit, cached: true };
         }
 
-        const existing = this.inFlight.get(key);
+        const sKey = this.scopedKey(key);
+        const startScope = this.activeScope;
+        const existing = this.inFlight.get(sKey);
         if (existing) {
             const data = (await existing) as T;
             return { data, cached: false };
         }
 
-        const startGen = this.generation.get(key) || 0;
+        const startGen = this.generation.get(sKey) || 0;
         const promise = fetcher()
             .then((val) => {
-                // Only write to cache if this query wasn't cancelled/invalidated mid-flight
-                if ((this.generation.get(key) || 0) === startGen) {
-                    this.set(key, val, ttlMs);
+                // Only write to cache if scope didn't switch and query wasn't cancelled/invalidated mid-flight
+                if (this.activeScope === startScope && (this.generation.get(sKey) || 0) === startGen) {
+                    this.store.set(sKey, { value: val, expiresAt: Date.now() + ttlMs });
                 }
                 return val;
             })
             .finally(() => {
-                if (this.inFlight.get(key) === promise) {
-                    this.inFlight.delete(key);
+                if (this.inFlight.get(sKey) === promise) {
+                    this.inFlight.delete(sKey);
                 }
             });
 
-        this.inFlight.set(key, promise);
+        this.inFlight.set(sKey, promise);
         const data = await promise;
         return { data, cached: false };
     }
@@ -142,31 +162,34 @@ class BackendCache {
      * so stale network responses won't populate the cache after an optimistic mutation.
      */
     cancelInFlight(prefix: string): void {
+        const scopedPrefix = this.scopedKey(prefix);
         for (const k of this.inFlight.keys()) {
-            if (k.startsWith(prefix)) {
+            if (k.startsWith(scopedPrefix)) {
                 this.inFlight.delete(k);
                 this.generation.set(k, (this.generation.get(k) || 0) + 1);
             }
         }
         for (const k of this.store.keys()) {
-            if (k.startsWith(prefix)) {
+            if (k.startsWith(scopedPrefix)) {
                 this.generation.set(k, (this.generation.get(k) || 0) + 1);
             }
         }
     }
 
     invalidate(prefix: string): void {
+        const scopedPrefix = this.scopedKey(prefix);
         for (const k of this.store.keys()) {
-            if (k.startsWith(prefix)) this.store.delete(k);
+            if (k.startsWith(scopedPrefix)) this.store.delete(k);
         }
         this.cancelInFlight(prefix);
     }
 
     canProceed(actionKey: string, cooldownMs: number): boolean {
         const now = Date.now();
-        const prev = this.throttles.get(actionKey) || 0;
+        const sKey = this.scopedKey(actionKey);
+        const prev = this.throttles.get(sKey) || 0;
         if (now - prev < cooldownMs) return false;
-        this.throttles.set(actionKey, now);
+        this.throttles.set(sKey, now);
         return true;
     }
 
@@ -188,6 +211,10 @@ export interface LeaderboardPageResult {
 
 class LeaderboardApiService {
     private lastPublishedHashes = new Map<string, string>();
+
+    clearSessionState(): void {
+        this.lastPublishedHashes.clear();
+    }
 
     /**
      * Fetches a bounded, indexed page of public leaderboard summaries (excludes heavy nested tasks arrays).
@@ -329,7 +356,7 @@ class LeaderboardApiService {
                                 examAverage: safeSummary.examAverage,
                             }),
                         });
-                        if (valResp.status === 422 || valResp.status === 403 || valResp.status === 401) {
+                        if (valResp.status >= 400 && valResp.status < 500) {
                             const problem = (await valResp.json().catch(() => ({}))) as {
                                 detail?: string;
                                 error?: string;
@@ -338,7 +365,13 @@ class LeaderboardApiService {
                             const err = new Error(
                                 problem.detail || problem.error || 'امتیاز ارسالی توسط سیستم ضدتقلب رد شد.'
                             ) as Error & { code?: string };
-                            err.code = valResp.status === 401 ? 'unauthenticated' : 'permission-denied';
+                            if (valResp.status === 401) {
+                                err.code = 'unauthenticated';
+                            } else if (valResp.status === 429) {
+                                err.code = 'resource-exhausted';
+                            } else {
+                                err.code = 'permission-denied';
+                            }
                             throw err;
                         }
                     }
@@ -347,9 +380,14 @@ class LeaderboardApiService {
                         typeof gateErr === 'object' && gateErr !== null && 'code' in gateErr
                             ? String((gateErr as { code?: string }).code)
                             : '';
-                    if (gateCode === 'permission-denied' || gateCode === 'unauthenticated') {
+                    if (
+                        gateCode === 'permission-denied' ||
+                        gateCode === 'unauthenticated' ||
+                        gateCode === 'resource-exhausted'
+                    ) {
                         throw gateErr;
                     }
+                    console.warn('[LeaderboardApi] Anti-fraud endpoint temporarily unreachable; enforcing Firestore rules.');
                 } finally {
                     clearTimeout(timer);
                 }

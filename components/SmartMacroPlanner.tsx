@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { useUI } from '../context/UIContext';
+import { useUIActions } from '../context/UIContext';
 import { Target, BrainCircuit, Activity, BookOpen, Star, Sparkles, Moon } from 'lucide-react';
 import { MacroPlannerSkeleton } from './Skeleton';
 import { getErrorMessage } from '../utils/formHelpers';
@@ -18,7 +18,7 @@ const tryParseJson = (str: string): unknown => {
 
 export default function SmartMacroPlanner() {
     const { tasks, getProgress, settings } = useStore();
-    const { showToast } = useUI();
+    const { showToast } = useUIActions();
 
     const currentStream = settings?.stream || 'life';
     const isAcademicStream =

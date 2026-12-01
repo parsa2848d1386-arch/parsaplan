@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, MessageSquare, Edit2, Trash2, X, History, Check } from 'lucide-react';
+import { MessageSquare, Edit2, Trash2, X, History, Check } from 'lucide-react';
 import type { StoredChatMessage } from '../../types';
 
 export interface ChatSession {
@@ -7,6 +7,11 @@ export interface ChatSession {
     title: string;
     messages: StoredChatMessage[];
     timestamp: number;
+    createdAt?: number;
+    updatedAt?: number;
+    version?: number;
+    clientMutationId?: string;
+    messageCount?: number;
 }
 
 interface ChatSidebarProps {
@@ -59,45 +64,33 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         <>
             {isOpen && (
                 <div
-                    className="fixed inset-0 bg-black/50 z-30 md:hidden"
+                    className="absolute inset-0 bg-black/35 z-20 md:bg-black/20"
                     onClick={onClose}
+                    aria-hidden="true"
                 />
             )}
 
-            <aside className={`
-                absolute inset-y-0 right-0 z-40 bg-[var(--surface-elevated)] border-s border-[var(--border-subtle)] transition-transform duration-300 ease-out shadow-[-10px_0_30px_rgba(0,0,0,0.05)] dark:shadow-[-10px_0_40px_rgba(0,0,0,0.3)]
-                ${isOpen ? 'translate-x-0' : 'translate-x-full'}
-                w-72 md:w-80
-            `}>
+            <aside
+                aria-label="گفتگوهای اخیر"
+                aria-hidden={!isOpen}
+                className={`
+                absolute inset-y-0 right-0 z-30 bg-[var(--surface-elevated)] border-s border-[var(--border-subtle)] transition-transform duration-250 ease-out shadow-[-10px_0_30px_rgba(0,0,0,0.08)] dark:shadow-[-10px_0_40px_rgba(0,0,0,0.35)]
+                ${isOpen ? 'translate-x-0 pointer-events-auto' : 'translate-x-full pointer-events-none'}
+                w-72 md:w-80 max-w-[85%]
+            `}
+            >
                 <div className="h-full flex flex-col z-10 relative">
-                    <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-                        <h2 className="font-semibold text-on-surface flex items-center gap-2.5">
-                            <History size={18} strokeWidth={1.75} className="text-primary" />
-                            <span className="text-base">تاریخچه چت</span>
+                    <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+                        <h2 className="font-semibold text-on-surface flex items-center gap-2 text-sm">
+                            <History size={16} strokeWidth={1.8} className="text-primary" />
+                            <span>گفتگوهای اخیر</span>
                         </h2>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label="بستن تاریخچه"
-                            className="p-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-500 rounded-xl text-[var(--text-secondary)] transition-colors btn-micro-interactive"
-                        >
-                            <X size={18} strokeWidth={1.75} />
-                        </button>
+                        <span className="text-[11px] font-medium text-[var(--text-tertiary)] tabular-nums">
+                            {sessions.length} گفتگو
+                        </span>
                     </div>
 
-                    <div className="p-4">
-                        <button
-                            type="button"
-                            onClick={onNewChat}
-                            className="w-full flex items-center justify-center gap-2.5 bg-primary hover:brightness-110 text-on-primary p-3.5 rounded-2xl font-semibold transition-opacity shadow-xs btn-micro-interactive group"
-                            title="چت جدید"
-                        >
-                            <Plus size={20} strokeWidth={1.75} className="group-hover:rotate-90 transition-transform" />
-                            <span>چت جدید</span>
-                        </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 space-y-2">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-3 space-y-2">
                         {sessions.length === 0 && (
                             <div className="flex flex-col items-center justify-center h-40 text-[var(--text-tertiary)] gap-2 opacity-60">
                                 <MessageSquare size={32} strokeWidth={1.5} />

@@ -87,6 +87,10 @@ vi.mock('../../context/FocusContext', () => ({
         startFocus: vi.fn(),
         stopFocus: vi.fn(),
     }),
+    useOptionalFocus: () => ({
+        status: 'idle',
+        selectedSubject: 'عمومی',
+    }),
     FocusProvider: ({ children }: any) => <div>{children}</div>,
 }));
 

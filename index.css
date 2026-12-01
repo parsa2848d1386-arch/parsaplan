@@ -244,25 +244,6 @@
   }
 }
 
-.scroll-edge-fade-top::before,
-.scroll-edge-fade-bottom::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-.scroll-edge-fade-top::before {
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.38) 38%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.38) 38%, transparent 100%);
-}
-
-.scroll-edge-fade-bottom::before {
-  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.38) 38%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.38) 38%, transparent 100%);
-}
-
 .scroll-edge-fade-top::after,
 .scroll-edge-fade-bottom::after {
   content: '';
@@ -273,8 +254,8 @@
 .scroll-edge-fade-top::after {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--surface-canvas) 44%, transparent) 0%,
-    color-mix(in srgb, var(--surface-canvas) 16%, transparent) 40%,
+    color-mix(in srgb, var(--surface-canvas) 84%, transparent) 0%,
+    color-mix(in srgb, var(--surface-canvas) 42%, transparent) 42%,
     transparent 100%
   );
 }
@@ -282,14 +263,15 @@
 .scroll-edge-fade-bottom::after {
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--surface-canvas) 46%, transparent) 0%,
-    color-mix(in srgb, var(--surface-canvas) 18%, transparent) 40%,
+    color-mix(in srgb, var(--surface-canvas) 86%, transparent) 0%,
+    color-mix(in srgb, var(--surface-canvas) 44%, transparent) 44%,
     transparent 100%
   );
 }
 
 /* ================================================================
    APPLE TWO-LAYER LIQUID GLASS & G2 SQUIRCLE CONTINUITY
+   (Capped to 10px focal blur to prevent shared-VRAM bandwidth spikes)
    ================================================================ */
 .liquid-glass-nav {
   background-color: var(--glass-nav-bg);
@@ -299,8 +281,8 @@
     rgba(255, 255, 255, 0.03) 45%,
     rgba(255, 255, 255, 0.12) 100%
   );
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  backdrop-filter: blur(10px) saturate(145%);
   border-color: var(--glass-nav-border);
 }
 
@@ -311,8 +293,8 @@
     rgba(255, 255, 255, 0.01) 45%,
     rgba(255, 255, 255, 0.04) 100%
   );
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  backdrop-filter: blur(10px) saturate(145%);
 }
 
 .squircle-sm {
@@ -512,12 +494,21 @@
   }
 }
 
-@keyframes shimmer {
+@keyframes shimmerSweep {
   0% {
-    background-position: -200% center;
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    background-position: 200% center;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes blobatarBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.16);
   }
 }
 
@@ -527,6 +518,52 @@
   }
   50% {
     transform: scaleY(1);
+  }
+}
+
+@keyframes thinkingOrbOrbit {
+  0%, 58% {
+    transform: rotate(0deg) scale(1);
+  }
+  74% {
+    transform: rotate(195deg) scale(1.08);
+  }
+  88%, 100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes thinkingDotBounceSpin {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    opacity: 0.68;
+  }
+  18% {
+    transform: translateY(-7px) rotate(0deg) scale(1.16);
+    opacity: 1;
+  }
+  34% {
+    transform: translateY(1px) rotate(0deg) scale(0.92);
+    opacity: 0.78;
+  }
+  54% {
+    transform: translateY(-2px) rotate(180deg) scale(1.1);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(0) rotate(180deg) scale(1);
+    opacity: 0.85;
+  }
+}
+
+@keyframes aiRevealFromTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -551,6 +588,37 @@
   transform-origin: bottom;
 }
 
+.thinking-orb-cluster {
+  animation: thinkingOrbOrbit 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.thinking-orb-dot {
+  animation: thinkingDotBounceSpin 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-ai-reveal-top {
+  animation: aiRevealFromTop 0.28s var(--transition-smooth) both;
+}
+
+/* Global & element-scoped lifecycle pause gate: zero idle GPU burn when tab/window hidden or off-screen */
+html[data-app-paused='true'] *,
+html[data-app-paused='true'] *::before,
+html[data-app-paused='true'] *::after,
+[data-anim-paused='true'],
+[data-anim-paused='true']::before,
+[data-anim-paused='true']::after,
+[data-anim-paused='true'] *,
+[data-anim-paused='true'] *::before,
+[data-anim-paused='true'] *::after {
+  animation-play-state: paused !important;
+}
+
+.blobatar-eye-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blobatarBlink 4.2s linear infinite;
+}
+
 /* ================================================================
    GRADIENT TEXT & SHIMMER
    ================================================================ */
@@ -567,9 +635,23 @@
 }
 
 .shimmer {
-  background: linear-gradient(90deg, var(--md-surface-container) 25%, var(--md-surface-container-low) 50%, var(--md-surface-container) 75%);
-  background-size: 200% auto;
-  animation: shimmer 1.6s linear infinite;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--md-surface-container);
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--md-surface-container-low) 50%,
+    transparent 100%
+  );
+  animation: shimmerSweep 1.6s linear infinite;
 }
 
 /* ================================================================
@@ -695,9 +777,7 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: var(--scrim-backdrop, rgba(6, 8, 15, 0.72));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--scrim-backdrop, rgba(6, 8, 15, 0.76));
 }
 
 /* ================================================================
@@ -718,7 +798,11 @@ dialog::backdrop {
 
 .deferred-section {
   content-visibility: auto;
-  contain-intrinsic-size: auto 180px;
+  contain-intrinsic-size: auto 220px;
+}
+
+.contain-card {
+  contain: layout style paint;
 }
 
 .touch-target {
@@ -765,7 +849,11 @@ dialog::backdrop {
   .animate-fade-in-down,
   .animate-scale-in,
   .animate-sound-wave,
-  .shimmer {
+  .thinking-orb-cluster,
+  .thinking-orb-dot,
+  .animate-ai-reveal-top,
+  .blobatar-eye-blink,
+  .shimmer::after {
     animation: none;
   }
 
@@ -800,6 +888,55 @@ dialog::backdrop {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* ================================================================
+   ADAPTIVE PERFORMANCE TIERING (Track D — Legacy Hardware & Thermal Safety)
+   Preserves all interactive transform/opacity animations and Liquid Glass
+   specular highlights while shedding expensive backdrop-filter readback
+   under Tier 1-2 hardware or serious/critical CPU thermal pressure.
+   ================================================================ */
+html[data-perf-tier='balanced'] .liquid-glass-nav,
+html[data-perf-tier='eco'] .liquid-glass-nav {
+  background-color: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.dark[data-perf-tier='balanced'] .liquid-glass-nav,
+html.dark[data-perf-tier='eco'] .liquid-glass-nav {
+  background-color: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+}
+
+/* Balanced tier: preserve all interactive 60fps transitions, pause ambient idle loops */
+html[data-perf-tier='balanced'] .blobatar-eye-blink {
+  animation-play-state: paused;
+}
+
+/* Eco tier: pause all decorative/ambient loops and convert entrances to crisp fast opacity */
+html[data-perf-tier='eco'] .blobatar-eye-blink,
+html[data-perf-tier='eco'] .shimmer::after,
+html[data-perf-tier='eco'] .thinking-orb-cluster,
+html[data-perf-tier='eco'] .thinking-orb-dot,
+html[data-perf-tier='eco'] .animate-sound-wave {
+  animation-play-state: paused;
+}
+
+@keyframes ecoFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-perf-tier='eco'] .animate-page-enter,
+html[data-perf-tier='eco'] .animate-fade-in-up,
+html[data-perf-tier='eco'] .animate-fade-in-down,
+html[data-perf-tier='eco'] .animate-scale-in,
+html[data-perf-tier='eco'] .animate-ai-reveal-top {
+  animation: ecoFadeIn 120ms ease-out both;
 }
 
 @media (prefers-contrast: more) {
@@ -862,6 +999,102 @@ dialog::backdrop {
   .max-app-container {
     max-width: 1344px;
   }
+}
+
+/* ================================================================
+   ADAPTIVE DESKTOP COMPACT WORKSPACE (CONTAINER QUERIES)
+   When desktop AI panel expands, main workspace smoothly becomes
+   mobile-like with single-column stacked grids & zero overflow.
+   ================================================================ */
+.main-workspace-shell {
+  container-type: inline-size;
+  container-name: main-workspace;
+}
+
+@container main-workspace (max-width: 767px) {
+  .max-app-container {
+    max-width: 100% !important;
+  }
+
+  .main-workspace-shell .grid > * {
+    min-width: 0;
+  }
+
+  .main-workspace-shell .grid.lg\:grid-cols-12,
+  .main-workspace-shell .grid.md\:grid-cols-2,
+  .main-workspace-shell .grid.lg\:grid-cols-2,
+  .main-workspace-shell .grid.md\:grid-cols-3,
+  .main-workspace-shell .grid.lg\:grid-cols-3,
+  .main-workspace-shell .grid.md\:grid-cols-4,
+  .main-workspace-shell .grid.lg\:grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .main-workspace-shell .grid.grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .main-workspace-shell .grid.lg\:grid-cols-12 > [class*='lg:col-span-'] {
+    grid-column: span 1 / span 1 !important;
+  }
+
+  .main-workspace-shell .flex.md\:flex-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+}
+
+[data-pane-compact='true'] .top-nav-spacer {
+  height: 4.25rem !important;
+}
+
+[data-pane-compact='true'] .bottom-nav-spacer {
+  height: 5.75rem !important;
+}
+
+[data-pane-compact='true'] .scroll-edge-fade-top {
+  height: 5.5rem !important;
+}
+
+[data-pane-compact='true'] .scroll-edge-fade-bottom {
+  height: 7rem !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell {
+  padding-inline: 0 !important;
+  min-height: calc(100% - 4.25rem) !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell .md\:hidden:not(.flex):not(.grid):not(.inline-flex) {
+  display: block !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell .flex.md\:hidden {
+  display: flex !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell .grid.md\:hidden {
+  display: grid !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell .inline-flex.md\:hidden {
+  display: inline-flex !important;
+}
+
+[data-pane-compact='true'] .main-workspace-shell .hidden.md\:block,
+[data-pane-compact='true'] .main-workspace-shell .hidden.md\:flex,
+[data-pane-compact='true'] .main-workspace-shell .hidden.md\:inline-flex,
+[data-pane-compact='true'] .main-workspace-shell .hidden.md\:grid,
+[data-pane-compact='true'] .main-workspace-shell .hidden.md\:group-hover\:flex {
+  display: none !important;
+}
+
+[data-pane-compact='true'] .dashboard-hero-section {
+  margin-top: -4.25rem !important;
+  padding-top: 0.75rem !important;
+  padding-inline: 1rem !important;
+  border-bottom-left-radius: 2rem !important;
+  border-bottom-right-radius: 2rem !important;
 }
 
 /* ================================================================
