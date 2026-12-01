@@ -332,13 +332,15 @@ export const Dashboard: React.FC = () => {
                     setIsTimerOpen(true);
                 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                className={`group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors ${
+                className={`liquid-glass liquid-glass-interactive group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors ${
                     isFocusRunning
                         ? 'border-primary/45 ring-1 ring-primary/15'
                         : 'border-[var(--border-subtle)]'
                 }`}
             >
-                <div className="flex items-center justify-between gap-2 w-full min-w-0">
+                <div className="liquid-aura liquid-aura--ocean" aria-hidden="true" />
+                <div className="liquid-scrim" aria-hidden="true" />
+                <div className="liquid-content flex items-center justify-between gap-2 w-full min-w-0">
                     <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
                         <Clock size={14} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
                         <span className="whitespace-nowrap">تمرکز عمیق</span>
@@ -368,9 +370,9 @@ export const Dashboard: React.FC = () => {
                     )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2.5 w-full">
+                <div className="liquid-content flex items-center justify-between gap-2.5 w-full">
                     <div className="flex flex-col min-w-0 flex-1">
-                        <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
+                        <span className="alu-kpi alu-kpi--dotmatrix text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight">
                             {formatToPersianDigits(studyHoursDecimal)}{' '}
                             <span className="text-xs font-normal text-[var(--text-tertiary)]">
                                 / {formatToPersianDigits(focusTargetHours)} ساعت
@@ -430,21 +432,23 @@ export const Dashboard: React.FC = () => {
                     });
                 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                className="group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+                className="liquid-glass liquid-glass-interactive group relative bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)] text-[var(--text-primary)] rounded-2xl p-3.5 sm:p-4 border border-[var(--border-subtle)] text-start flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
             >
-                <div className="flex items-center justify-between gap-2 w-full">
+                <div className="liquid-aura liquid-aura--emerald" aria-hidden="true" />
+                <div className="liquid-scrim" aria-hidden="true" />
+                <div className="liquid-content flex items-center justify-between gap-2 w-full">
                     <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] min-w-0">
                         <CheckCircle2 size={14} strokeWidth={1.6} className="text-[var(--text-tertiary)] shrink-0" aria-hidden="true" />
                         <span>پیشرفت تسک‌ها</span>
                     </span>
-                    <span className="text-xs font-semibold text-[var(--md-secondary)] tabular-nums shrink-0">
+                    <span className="alu-kpi alu-kpi--dotmatrix text-xs font-semibold text-[var(--md-secondary)] tabular-nums shrink-0">
                         {formatToPersianDigits(dailyPct)}٪
                     </span>
                 </div>
 
-                <div className="flex flex-col gap-2 w-full">
+                <div className="liquid-content flex flex-col gap-2 w-full">
                     <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                        <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
+                        <span className="alu-kpi alu-kpi--dotmatrix text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
                             {formatToPersianDigits(completedDailyTasks)}{' '}
                             <span className="text-xs font-normal text-[var(--text-tertiary)]">
                                 از {formatToPersianDigits(dailyTasks.length)}

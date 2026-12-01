@@ -477,7 +477,7 @@ const Layout = () => {
                 <PrintableSchedule />
             </Suspense>
 
-            <div className="flex h-[100dvh] overflow-hidden no-print bg-[var(--surface-canvas)] text-[var(--text-primary)] text-start" dir="rtl">
+            <div className="alu-stage flex h-[100dvh] overflow-hidden no-print bg-[var(--surface-canvas)] text-[var(--text-primary)] text-start" dir="rtl">
                 {isAuthModalOpen && (
                     <Suspense fallback={null}>
                         <AuthModal
@@ -1053,7 +1053,7 @@ const Layout = () => {
                         <nav
                             onClick={expandBottomNav}
                             aria-label="منوی موبایل"
-                            className={`pointer-events-auto flex-1 min-w-0 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] p-1 transition-[max-width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            className={`alu-dock-pill pointer-events-auto flex-1 min-w-0 rounded-full liquid-glass-nav glass-pill-shadow border border-[var(--glass-nav-border)] p-1 transition-[max-width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isBottomNavCompact ? 'max-w-[184px]' : 'max-w-[calc(100%-4.5rem)] sm:max-w-[344px]'
                             }`}
                         >
@@ -1152,7 +1152,7 @@ const Layout = () => {
                             transition={SPRING_SNAPPY}
                             aria-label={isAiPanelOpen ? 'بستن دستیار هوشمند' : 'دستیار هوشمند'}
                             title="دستیار هوشمند"
-                            className={`pointer-events-auto relative w-[58px] h-[58px] rounded-full border flex items-center justify-center shrink-0 cursor-pointer shadow-sm transition-colors duration-150 ${
+                            className={`alu-fab pointer-events-auto relative w-[58px] h-[58px] rounded-full border flex items-center justify-center shrink-0 cursor-pointer shadow-sm transition-colors duration-150 ${
                                 isAiPanelOpen
                                     ? 'bg-[var(--text-primary)] text-[var(--bg-surface-1)] border-transparent'
                                     : 'bg-primary text-on-primary border-primary/20'

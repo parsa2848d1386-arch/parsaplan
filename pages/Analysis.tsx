@@ -288,41 +288,53 @@ export const Analysis = () => {
                     <div className="flex flex-col gap-4 sm:gap-5">
                         {/* Compact 3-KPI Strip */}
                         <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
-                                <span className="text-xs text-[var(--text-secondary)] font-medium">
-                                    میانگین تمرکز
-                                </span>
-                                <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-                                    {avgHoursFormatted}{' '}
-                                    <span className="text-xs font-normal text-[var(--text-tertiary)]">س/روز</span>
-                                </span>
-                                <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
-                                    {formatToPersianDigits(weeklyDistribution.activeDays)} روز فعال
-                                </span>
+                            <div className="liquid-glass bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <div className="liquid-aura liquid-aura--ocean" aria-hidden="true" />
+                                <div className="liquid-scrim" aria-hidden="true" />
+                                <div className="liquid-content flex flex-col gap-1">
+                                    <span className="text-xs text-[var(--text-secondary)] font-medium">
+                                        میانگین تمرکز
+                                    </span>
+                                    <span className="alu-kpi alu-kpi--dotmatrix text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+                                        {avgHoursFormatted}{' '}
+                                        <span className="text-xs font-normal text-[var(--text-tertiary)]">س/روز</span>
+                                    </span>
+                                    <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                                        {formatToPersianDigits(weeklyDistribution.activeDays)} روز فعال
+                                    </span>
+                                </div>
                             </div>
 
-                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
-                                <span className="text-xs text-[var(--text-secondary)] font-medium">
-                                    ساعت اوج تمرکز
-                                </span>
-                                <span className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-                                    {goldenHourWindow}
-                                </span>
-                                <span className="text-xs text-[var(--text-tertiary)] truncate">
-                                    {sessions.length > 0 ? 'بیشترین ثبت جلسه' : 'در انتظار ثبت'}
-                                </span>
+                            <div className="liquid-glass bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <div className="liquid-aura liquid-aura--coral" aria-hidden="true" />
+                                <div className="liquid-scrim" aria-hidden="true" />
+                                <div className="liquid-content flex flex-col gap-1">
+                                    <span className="text-xs text-[var(--text-secondary)] font-medium">
+                                        ساعت اوج تمرکز
+                                    </span>
+                                    <span className="alu-kpi alu-kpi--dotmatrix text-lg sm:text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+                                        {goldenHourWindow}
+                                    </span>
+                                    <span className="text-xs text-[var(--text-tertiary)] truncate">
+                                        {sessions.length > 0 ? 'بیشترین ثبت جلسه' : 'در انتظار ثبت'}
+                                    </span>
+                                </div>
                             </div>
 
-                            <div className="bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
-                                <span className="text-xs text-[var(--text-secondary)] font-medium">
-                                    شاخص بازده
-                                </span>
-                                <span className="text-lg sm:text-xl font-semibold text-[var(--md-secondary)] tabular-nums">
-                                    {formatToPersianDigits(efficiencyIndex)}٪
-                                </span>
-                                <span className="text-xs text-[var(--text-tertiary)]">
-                                    {efficiencyIndex >= 80 ? 'عالی' : efficiencyIndex >= 50 ? 'متعادل' : 'شروع مسیر'}
-                                </span>
+                            <div className="liquid-glass bg-[var(--bg-surface-1)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-subtle)] flex flex-col gap-1">
+                                <div className="liquid-aura liquid-aura--emerald" aria-hidden="true" />
+                                <div className="liquid-scrim" aria-hidden="true" />
+                                <div className="liquid-content flex flex-col gap-1">
+                                    <span className="text-xs text-[var(--text-secondary)] font-medium">
+                                        شاخص بازده
+                                    </span>
+                                    <span className="alu-kpi alu-kpi--dotmatrix text-lg sm:text-xl font-semibold text-[var(--md-secondary)] tabular-nums">
+                                        {formatToPersianDigits(efficiencyIndex)}٪
+                                    </span>
+                                    <span className="text-xs text-[var(--text-tertiary)]">
+                                        {efficiencyIndex >= 80 ? 'عالی' : efficiencyIndex >= 50 ? 'متعادل' : 'شروع مسیر'}
+                                    </span>
+                                </div>
                             </div>
                         </div>
 

@@ -495,39 +495,43 @@ export const VisualPlanner: React.FC = () => {
                         </div>
 
                         {/* Desktop Daily Summary & Goal Progress Card */}
-                        <div className="hidden lg:flex flex-col gap-3 bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-2xl p-4">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                                    خلاصه روز و پیشرفت هدف
-                                </span>
-                                <span className="text-xs font-bold text-primary tabular-nums">
-                                    {formatToPersianDigits(progressPct)}٪
-                                </span>
-                            </div>
-                            <div className="w-full h-2 rounded-full bg-[var(--bg-surface-2)] overflow-hidden">
-                                <div
-                                    className="h-full rounded-full bg-primary transition-all duration-300"
-                                    style={{ width: `${progressPct}%` }}
-                                />
-                            </div>
-                            <div className="grid grid-cols-3 gap-2 pt-1">
-                                <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
-                                    <span className="text-[11px] text-[var(--text-tertiary)]">برنامه‌ریزی</span>
-                                    <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                                        {formatDurationLabel(scheduledMinsToday)}
+                        <div className="liquid-glass hidden lg:flex flex-col gap-3 bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-2xl p-4">
+                            <div className="liquid-aura liquid-aura--ocean" aria-hidden="true" />
+                            <div className="liquid-scrim" aria-hidden="true" />
+                            <div className="liquid-content flex flex-col gap-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                                        خلاصه روز و پیشرفت هدف
+                                    </span>
+                                    <span className="alu-kpi alu-kpi--dotmatrix text-xs font-bold text-primary tabular-nums">
+                                        {formatToPersianDigits(progressPct)}٪
                                     </span>
                                 </div>
-                                <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
-                                    <span className="text-[11px] text-[var(--text-tertiary)]">عملکرد واقعی</span>
-                                    <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                                        {formatDurationLabel(studyMinsToday)}
-                                    </span>
+                                <div className="w-full h-2 rounded-full bg-[var(--bg-surface-2)] overflow-hidden">
+                                    <div
+                                        className="h-full rounded-full bg-primary transition-all duration-300"
+                                        style={{ width: `${progressPct}%` }}
+                                    />
                                 </div>
-                                <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
-                                    <span className="text-[11px] text-[var(--text-tertiary)]">جلسات</span>
-                                    <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                                        {formatToPersianDigits(selectedDaySessions.length)} جلسه
-                                    </span>
+                                <div className="grid grid-cols-3 gap-2 pt-1">
+                                    <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
+                                        <span className="text-[11px] text-[var(--text-tertiary)]">برنامه‌ریزی</span>
+                                        <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                                            {formatDurationLabel(scheduledMinsToday)}
+                                        </span>
+                                    </div>
+                                    <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
+                                        <span className="text-[11px] text-[var(--text-tertiary)]">عملکرد واقعی</span>
+                                        <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                                            {formatDurationLabel(studyMinsToday)}
+                                        </span>
+                                    </div>
+                                    <div className="rounded-xl bg-[var(--bg-surface-2)]/70 p-2.5 flex flex-col gap-0.5">
+                                        <span className="text-[11px] text-[var(--text-tertiary)]">جلسات</span>
+                                        <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                                            {formatToPersianDigits(selectedDaySessions.length)} جلسه
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -547,7 +551,7 @@ export const VisualPlanner: React.FC = () => {
                                     همه کارهای امروز زمان مشخص دارند یا هنوز کاری بدون ساعت ثبت نشده است.
                                 </p>
                             ) : (
-                                <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-0.5">
+                                <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pe-0.5">
                                     {unscheduledDayTasks.map((task) => (
                                         <button
                                             key={task.id}

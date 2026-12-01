@@ -1,0 +1,382 @@
+/* ==========================================================================
+   Atmospheric Liquid-Glass UI Engine (v2.1 — IterPlan Dual-Mode Edition)
+   Active ONLY when html.theme-vibe-vibrant is enabled in Settings,
+   preserving the calm graphite default mode 100% intact.
+   ========================================================================== */
+
+:root {
+  /* Core Signature Tokens */
+  --alu-canvas: #050507;
+  --alu-surface-matte: #101218;
+  --alu-surface: rgba(255, 255, 255, 0.06);
+  --alu-surface-elevated: rgba(255, 255, 255, 0.11);
+  --alu-surface-hover: rgba(255, 255, 255, 0.14);
+  --alu-hairline: rgba(255, 255, 255, 0.09);
+
+  --alu-text-primary: #f8fafc;
+  --alu-text-secondary: rgba(248, 250, 252, 0.68);
+  --alu-text-muted: rgba(248, 250, 252, 0.46);
+
+  --alu-rim-start: rgba(255, 255, 255, 0.34);
+  --alu-rim-mid: rgba(255, 255, 255, 0.06);
+  --alu-rim-end: rgba(255, 255, 255, 0.22);
+  --alu-inner-highlight: rgba(255, 255, 255, 0.22);
+
+  --alu-solid-bg: #ffffff;
+  --alu-solid-fg: #08090c;
+  --alu-scrim: linear-gradient(180deg, rgba(5, 5, 7, 0.12) 0%, rgba(5, 5, 7, 0.38) 100%);
+  --alu-stage-orb-1: rgba(69, 123, 241, 0.24);
+  --alu-stage-orb-2: rgba(220, 48, 143, 0.18);
+
+  /* Signature Accent Tokens */
+  --alu-deep-ocean: #457bf1;
+  --alu-starship: #e7fe55;
+  --alu-floral-magenta: #dc308f;
+  --alu-tranquil-lavender: #d0a8c9;
+  --alu-sunset-coral: #ff6b3d;
+  --alu-plum-velvet: #b83280;
+  --alu-mint-emerald: #34d399;
+  --alu-mint-dock: #86efac;
+  --alu-warm-apricot: #fbbf24;
+  --alu-powder-blue: #9bb0c8;
+  --alu-transcript-rose: rgba(244, 63, 94, 0.36);
+
+  /* Internal Ambient Aura Orbs */
+  --alu-aura-coral: radial-gradient(circle, rgba(255, 107, 61, 0.72) 0%, rgba(220, 48, 143, 0.28) 55%, transparent 80%);
+  --alu-aura-magenta: radial-gradient(circle, rgba(220, 48, 143, 0.68) 0%, rgba(208, 168, 201, 0.3) 55%, transparent 80%);
+  --alu-aura-ocean: radial-gradient(circle, rgba(69, 123, 241, 0.72) 0%, rgba(96, 165, 250, 0.28) 55%, transparent 80%);
+  --alu-aura-emerald: radial-gradient(circle, rgba(52, 211, 153, 0.68) 0%, rgba(167, 243, 208, 0.25) 55%, transparent 80%);
+  --alu-aura-apricot: radial-gradient(circle, rgba(251, 191, 36, 0.68) 0%, rgba(255, 107, 61, 0.26) 55%, transparent 80%);
+  --alu-aura-lavender: radial-gradient(circle, rgba(208, 168, 201, 0.64) 0%, rgba(167, 139, 250, 0.3) 55%, transparent 80%);
+
+  /* Geometry, Blur & Motion */
+  --alu-radius-squircle: 36px;
+  --alu-radius-card: 28px;
+  --alu-radius-inner: 20px;
+  --alu-radius-pill: 9999px;
+  --alu-blur-sm: 16px;
+  --alu-blur-md: 24px;
+  --alu-blur-lg: 32px;
+  --alu-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Editorial Light Polarity */
+html:not(.dark).theme-vibe-vibrant {
+  --alu-canvas: #f4f5f7;
+  --alu-surface-matte: #ffffff;
+  --alu-surface: rgba(255, 255, 255, 0.74);
+  --alu-surface-elevated: rgba(255, 255, 255, 0.88);
+  --alu-surface-hover: rgba(255, 255, 255, 0.96);
+  --alu-hairline: rgba(13, 15, 20, 0.08);
+
+  --alu-text-primary: #0d0f14;
+  --alu-text-secondary: rgba(13, 15, 20, 0.66);
+  --alu-text-muted: rgba(13, 15, 20, 0.46);
+
+  --alu-rim-start: rgba(255, 255, 255, 0.98);
+  --alu-rim-mid: rgba(13, 15, 20, 0.09);
+  --alu-rim-end: rgba(255, 255, 255, 0.86);
+  --alu-inner-highlight: rgba(255, 255, 255, 0.92);
+
+  --alu-solid-bg: #0d0f14;
+  --alu-solid-fg: #ffffff;
+  --alu-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.24) 100%);
+  --alu-stage-orb-1: color-mix(in srgb, var(--md-primary) 22%, transparent);
+  --alu-stage-orb-2: rgba(208, 168, 201, 0.26);
+
+  /* Bridge IterPlan global semantic tokens to Editorial Light Liquid Glass */
+  --bg-canvas: #f4f5f7;
+  --surface-canvas: #f4f5f7;
+  --md-surface: #f4f5f7;
+  --bg-surface-1: rgba(255, 255, 255, 0.74);
+  --bg-surface-2: rgba(255, 255, 255, 0.56);
+  --surface-elevated: rgba(255, 255, 255, 0.86);
+  --md-surface-container-lowest: rgba(255, 255, 255, 0.74);
+  --md-surface-container-low: rgba(255, 255, 255, 0.58);
+  --md-surface-container: rgba(255, 255, 255, 0.72);
+  --border-subtle: rgba(13, 15, 20, 0.08);
+  --border-strong: rgba(13, 15, 20, 0.16);
+  --glass-nav-bg: rgba(255, 255, 255, 0.76);
+  --glass-nav-border: rgba(255, 255, 255, 0.88);
+  --md-secondary: #0d9488;
+  --md-tertiary: #f59e0b;
+  --md-tertiary-container: rgba(245, 158, 11, 0.18);
+}
+
+/* Obsidian Dark Polarity */
+html.dark.theme-vibe-vibrant {
+  --alu-canvas: #06070c;
+  --alu-surface-matte: #10121a;
+  --alu-surface: rgba(255, 255, 255, 0.065);
+  --alu-surface-elevated: rgba(255, 255, 255, 0.11);
+  --alu-surface-hover: rgba(255, 255, 255, 0.15);
+  --alu-hairline: rgba(255, 255, 255, 0.12);
+
+  --alu-stage-orb-1: color-mix(in srgb, var(--md-primary) 42%, transparent);
+  --alu-stage-orb-2: rgba(220, 48, 143, 0.3);
+
+  /* Bridge IterPlan global semantic tokens to Obsidian Dark Liquid Glass */
+  --bg-canvas: #06070c;
+  --surface-canvas: #06070c;
+  --md-surface: #06070c;
+  --bg-surface-1: rgba(255, 255, 255, 0.065);
+  --bg-surface-2: rgba(255, 255, 255, 0.045);
+  --surface-elevated: rgba(18, 20, 30, 0.72);
+  --md-surface-container-lowest: rgba(255, 255, 255, 0.05);
+  --md-surface-container-low: rgba(255, 255, 255, 0.045);
+  --md-surface-container: rgba(255, 255, 255, 0.085);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --glass-nav-bg: rgba(16, 18, 28, 0.68);
+  --glass-nav-border: rgba(255, 255, 255, 0.2);
+  --md-secondary: #34d399;
+  --md-tertiary: #fbbf24;
+  --md-tertiary-container: rgba(251, 191, 36, 0.2);
+}
+
+/* Palette-specific ambient secondary orb accents */
+html.theme-vibe-vibrant.theme-teal { --alu-stage-orb-2: rgba(52, 211, 153, 0.32); }
+html.theme-vibe-vibrant.theme-forest { --alu-stage-orb-2: rgba(16, 185, 129, 0.32); }
+html.theme-vibe-vibrant.theme-amber { --alu-stage-orb-2: rgba(255, 107, 61, 0.34); }
+html.theme-vibe-vibrant.theme-rosegold { --alu-stage-orb-2: rgba(220, 48, 143, 0.34); }
+html.theme-vibe-vibrant.theme-cosmic { --alu-stage-orb-2: rgba(139, 92, 246, 0.36); }
+
+/* Ambient Canvas Backdrop + Anti-Banding Micro-Grain (Active in Liquid Glass mode) */
+.theme-vibe-vibrant .alu-stage {
+  position: relative;
+  min-height: 100dvh;
+  background-color: var(--alu-canvas);
+  color: var(--alu-text-primary);
+  overflow-x: clip;
+}
+
+.theme-vibe-vibrant #main-content {
+  background-color: transparent;
+}
+
+.theme-vibe-vibrant .alu-stage::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  background:
+    radial-gradient(50% 45% at 18% 12%, var(--alu-stage-orb-1), transparent 68%),
+    radial-gradient(48% 48% at 85% 82%, var(--alu-stage-orb-2), transparent 68%),
+    radial-gradient(40% 40% at 75% 22%, rgba(52, 211, 153, 0.16), transparent 70%);
+  filter: blur(56px);
+  pointer-events: none;
+  z-index: 0;
+  animation: alu-stage-drift 16s ease-in-out infinite alternate;
+}
+
+.theme-vibe-vibrant .alu-stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  opacity: 0.035;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes alu-stage-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.05); }
+}
+
+/* Optical Liquid Glass Surface (only elevated glass when theme-vibe-vibrant is active) */
+.theme-vibe-vibrant .liquid-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--alu-radius-card);
+  background: var(--alu-surface);
+  backdrop-filter: blur(var(--alu-blur-md)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--alu-blur-md)) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 0 var(--alu-inner-highlight),
+    0 14px 36px -14px rgba(0, 0, 0, 0.24);
+  transition:
+    transform 0.38s var(--alu-spring),
+    background-color 0.25s ease,
+    box-shadow 0.38s var(--alu-spring);
+}
+
+.theme-vibe-vibrant .liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--alu-rim-start), var(--alu-rim-mid) 56%, var(--alu-rim-end));
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.theme-vibe-vibrant .liquid-glass--dark {
+  background: rgba(14, 17, 24, 0.82);
+  color: #f8fafc;
+  --alu-text-primary: #f8fafc;
+  --alu-text-secondary: rgba(248, 250, 252, 0.68);
+  --alu-rim-start: rgba(255, 255, 255, 0.32);
+  --alu-rim-mid: rgba(255, 255, 255, 0.06);
+  --alu-rim-end: rgba(255, 255, 255, 0.18);
+  --alu-inner-highlight: rgba(255, 255, 255, 0.2);
+}
+
+.theme-vibe-vibrant .liquid-card--solid {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--alu-radius-card);
+  background: var(--alu-solid-bg);
+  color: var(--alu-solid-fg);
+}
+
+/* Automatic Liquid Glass Upgrade for Existing Section Cards & Heroes (Excludes repeating .liquid-row items for GPU budget) */
+.theme-vibe-vibrant :where(.squircle-card, .squircle-lg, .squircle-xl, .dashboard-hero-section):not(.liquid-row) {
+  backdrop-filter: blur(var(--alu-blur-sm)) saturate(155%);
+  -webkit-backdrop-filter: blur(var(--alu-blur-sm)) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 0 var(--alu-inner-highlight),
+    0 12px 32px -14px rgba(0, 0, 0, 0.22);
+}
+
+.theme-vibe-vibrant .liquid-row {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* GPU-Safe Repeating Row Surface (Tables & Long Lists — Zero Blur!) */
+.theme-vibe-vibrant .liquid-row {
+  border-radius: var(--alu-radius-inner);
+  background: var(--alu-surface);
+  border: 1px solid var(--alu-hairline);
+  transition: background-color 0.2s ease, transform 0.25s var(--alu-spring);
+}
+
+.theme-vibe-vibrant .liquid-row:hover {
+  background: var(--alu-surface-hover);
+}
+
+.theme-vibe-vibrant .liquid-glass-interactive {
+  cursor: pointer;
+}
+
+.theme-vibe-vibrant .liquid-glass-interactive:hover {
+  background: var(--alu-surface-hover);
+  transform: translateY(-2px);
+}
+
+/* Internal Card Ambient Aura (Hidden in Calm Mode) */
+.liquid-aura,
+.liquid-scrim {
+  display: none;
+}
+
+.theme-vibe-vibrant .liquid-aura {
+  display: block;
+  position: absolute;
+  width: 145%;
+  height: 125%;
+  inset-inline-start: -22%;
+  bottom: -48%;
+  filter: blur(52px);
+  opacity: 0.65;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.65s var(--alu-spring), opacity 0.4s ease;
+}
+
+.theme-vibe-vibrant .liquid-aura--top { bottom: auto; top: -48%; }
+.theme-vibe-vibrant .liquid-aura--center { width: 120%; height: 120%; inset-inline-start: -10%; top: -10%; bottom: auto; }
+.theme-vibe-vibrant .liquid-glass-interactive:hover .liquid-aura { transform: scale(1.07); opacity: 0.82; }
+
+.theme-vibe-vibrant .liquid-aura--coral { background: var(--alu-aura-coral); }
+.theme-vibe-vibrant .liquid-aura--magenta { background: var(--alu-aura-magenta); }
+.theme-vibe-vibrant .liquid-aura--ocean { background: var(--alu-aura-ocean); }
+.theme-vibe-vibrant .liquid-aura--emerald { background: var(--alu-aura-emerald); }
+.theme-vibe-vibrant .liquid-aura--apricot { background: var(--alu-aura-apricot); }
+.theme-vibe-vibrant .liquid-aura--lavender { background: var(--alu-aura-lavender); }
+
+.theme-vibe-vibrant .liquid-scrim {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: var(--alu-scrim);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.liquid-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Telemetry & Typography */
+.alu-kpi {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-vibe-vibrant .alu-kpi--dotmatrix {
+  font-family: "Doto", "DotGothic16", var(--font-vazir), monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.theme-vibe-vibrant .alu-kpi--glow {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--md-primary) 38%, transparent);
+}
+
+/* Starship Micro-Tag */
+.theme-vibe-vibrant .alu-tag-lime {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--alu-radius-pill);
+  background: var(--alu-starship);
+  color: #0d0f14;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* Liquid Dock & FAB Overrides in Liquid Glass Mode */
+.theme-vibe-vibrant .alu-dock-pill {
+  border-radius: var(--alu-radius-pill);
+  background: var(--glass-nav-bg);
+  backdrop-filter: blur(var(--alu-blur-lg)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--alu-blur-lg)) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 0 var(--alu-inner-highlight),
+    0 16px 40px -12px rgba(0, 0, 0, 0.34);
+}
+
+.theme-vibe-vibrant .alu-fab {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
+    0 12px 28px -8px color-mix(in srgb, var(--md-primary) 55%, rgba(0, 0, 0, 0.4));
+}
+
+/* Eco / Balanced Tier & Reduced Motion Guardrails */
+@media (prefers-reduced-motion: reduce) {
+  .theme-vibe-vibrant .alu-stage::before,
+  .theme-vibe-vibrant .liquid-glass,
+  .theme-vibe-vibrant .liquid-aura,
+  .theme-vibe-vibrant .liquid-row {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+html[data-perf-tier='eco'] .theme-vibe-vibrant .liquid-glass,
+html[data-perf-tier='eco'] .theme-vibe-vibrant .alu-dock-pill,
+html[data-perf-tier='eco'] .theme-vibe-vibrant :where(.squircle-card, .squircle-lg, .squircle-xl) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

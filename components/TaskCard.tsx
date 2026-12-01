@@ -225,7 +225,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                     className="relative z-10 w-full touch-pan-y"
                 >
                     <div
-                        className={`group relative z-10 bg-[var(--surface-elevated)] px-3 py-2.5 squircle-md shadow-xs border flex items-center gap-2.5 transition-colors ${
+                        className={`liquid-row group relative z-10 bg-[var(--surface-elevated)] px-3 py-2.5 squircle-md shadow-xs border flex items-center gap-2.5 transition-colors ${
                             isDone ? 'opacity-75' : ''
                         } ${
                             isOverdue
@@ -398,7 +398,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({
                 dragSnapToOrigin
                 dragTransition={SPRING_SWIPE}
                 onDragEnd={handleDragEnd}
-                className={`group relative z-10 bg-[var(--surface-elevated)] p-3.5 sm:p-4 squircle-card shadow-xs border flex flex-col gap-3 touch-pan-y transition-colors ${
+                className={`liquid-row group relative z-10 bg-[var(--surface-elevated)] p-3.5 sm:p-4 squircle-card shadow-xs border flex flex-col gap-3 touch-pan-y transition-colors ${
                     isDone
                         ? 'border-emerald-500/25 bg-emerald-500/[0.03]'
                         : isOverdue

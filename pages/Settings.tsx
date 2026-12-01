@@ -1132,7 +1132,10 @@ const Settings = () => {
             {/* TAB 2: APPEARANCE & BLOBATAR */}
             {activeTab === 'appearance' && (
                 <div className="space-y-4">
-                    <div className="bg-[var(--surface-elevated)] p-4 sm:p-6 squircle-lg shadow-xs border border-[var(--border-subtle)] space-y-4">
+                    <div className="liquid-glass bg-[var(--surface-elevated)] p-4 sm:p-6 squircle-lg shadow-xs border border-[var(--border-subtle)]">
+                        <div className="liquid-aura liquid-aura--lavender liquid-aura--top" aria-hidden="true" />
+                        <div className="liquid-scrim" aria-hidden="true" />
+                        <div className="liquid-content space-y-4">
                         <div className="flex items-center gap-2 text-primary">
                             <Eye size={19} aria-hidden="true" />
                             <h2 className="font-bold text-sm sm:text-base text-on-surface">شخصی‌سازی ظاهر</h2>
@@ -1188,12 +1191,14 @@ const Settings = () => {
                                         {
                                             id: 'calm',
                                             name: 'خلوت و مینیمال',
-                                            desc: 'ساده، شیک و گرافیتی بدون شلوغی (پیش‌فرض)',
+                                            desc: 'ظاهر ساده، شیک و گرافیتی بدون شلوغی (پیش‌فرض)',
+                                            badge: null,
                                         },
                                         {
                                             id: 'vibrant',
-                                            name: 'رنگی و پرانرژی',
-                                            desc: 'کارت‌ها و گرادیانت‌های رنگی با ترکیب چند رنگ آیکون',
+                                            name: 'Liquid Glass (شیشه‌ای اتمسفریک)',
+                                            desc: 'شیشه نوری مات، هاله‌های رنگی اتمسفریک، داک شناور و اعداد دات‌ماتریکس',
+                                            badge: 'جدید',
                                         },
                                     ] as const
                                 ).map((vibe) => (
@@ -1209,7 +1214,14 @@ const Settings = () => {
                                         }`}
                                     >
                                         <span className="text-xs font-semibold text-on-surface flex items-center justify-between gap-2">
-                                            <span>{vibe.name}</span>
+                                            <span className="flex items-center gap-1.5">
+                                                <span>{vibe.name}</span>
+                                                {vibe.badge && (
+                                                    <span className="alu-tag-lime px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary">
+                                                        {vibe.badge}
+                                                    </span>
+                                                )}
+                                            </span>
                                             {themeVibe === vibe.id && <Check size={14} className="text-primary shrink-0" aria-hidden="true" />}
                                         </span>
                                         <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
@@ -1401,6 +1413,7 @@ const Settings = () => {
                                 </div>
                             )}
                         </div>
+                        </div>
                     </div>
 
                     {/* Collapsible Blobatar Studio Card */}
@@ -1453,7 +1466,10 @@ const Settings = () => {
             {/* TAB 3: ACCOUNT, CLOUD & ADVANCED AI/FIREBASE */}
             {activeTab === 'account' && (
                 <div className="space-y-4">
-                    <div className="bg-[var(--surface-elevated)] p-4 sm:p-6 squircle-lg shadow-xs border border-[var(--border-subtle)] space-y-4">
+                    <div className="liquid-glass bg-[var(--surface-elevated)] p-4 sm:p-6 squircle-lg shadow-xs border border-[var(--border-subtle)]">
+                        <div className="liquid-aura liquid-aura--lavender liquid-aura--top" aria-hidden="true" />
+                        <div className="liquid-scrim" aria-hidden="true" />
+                        <div className="liquid-content space-y-4">
                         <div className="flex items-center gap-2 text-primary">
                             <User size={19} aria-hidden="true" />
                             <h2 className="font-bold text-sm sm:text-base text-on-surface">حساب کاربری و سبک کاری</h2>
@@ -1527,6 +1543,7 @@ const Settings = () => {
                             ) : (
                                 <InlineAuthForm />
                             )}
+                        </div>
                         </div>
                     </div>
 

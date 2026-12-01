@@ -2,6 +2,7 @@
 @config "./tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "./styles/tokens.css";
+@import "./styles/liquid-glass.css";
 
 @layer base {
   html {

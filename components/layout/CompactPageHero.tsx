@@ -24,12 +24,14 @@ export const CompactPageHero: React.FC<CompactPageHeroProps> = ({
 }) => (
     <section
         aria-label={ariaLabel || title}
-        className="relative -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-20 pb-4 sm:pb-5 px-4 sm:px-6 lg:px-8 bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)] text-[var(--text-primary)] rounded-b-[2rem] sm:rounded-b-[2.5rem] overflow-hidden shadow-xs"
+        className="liquid-glass relative -mt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:-mt-16 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-20 pb-4 sm:pb-5 px-4 sm:px-6 lg:px-8 bg-[var(--bg-surface-1)] border-b border-[var(--border-subtle)] text-[var(--text-primary)] rounded-b-[2rem] sm:rounded-b-[2.5rem] overflow-hidden shadow-xs"
     >
-        <div className="max-app-container mx-auto flex flex-col gap-3">
+        <div className="liquid-aura liquid-aura--ocean liquid-aura--top" aria-hidden="true" />
+        <div className="liquid-scrim" aria-hidden="true" />
+        <div className="liquid-content max-app-container mx-auto flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3 min-w-0">
                 <div className="flex items-baseline gap-2.5 min-w-0 flex-wrap">
-                    <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] leading-tight truncate">
+                    <h1 className="alu-heading text-xl sm:text-2xl font-semibold text-[var(--text-primary)] leading-tight truncate">
                         {title}
                     </h1>
                     {subtitleBadge}
@@ -119,7 +121,7 @@ export function HeroSegmentedTabs<T extends string>({
                                 haptics.selection();
                                 onChange(item.id);
                             }}
-                            className={`relative flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                            className={`relative shrink-0 sm:flex-1 min-h-[38px] px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                                 isSelected
                                     ? 'text-[var(--text-primary)] font-semibold'
                                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium'
@@ -141,7 +143,7 @@ export function HeroSegmentedTabs<T extends string>({
                                     aria-hidden="true"
                                 />
                             )}
-                            <span className="relative z-10 truncate">{item.label}</span>
+                            <span className="relative z-10 whitespace-nowrap">{item.label}</span>
                             {item.badge && <span className="relative z-10 shrink-0">{item.badge}</span>}
                         </button>
                     );

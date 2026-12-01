@@ -236,7 +236,7 @@ const FocusClockFace = React.memo<{
                     )}
                 </div>
                 <div className="flex flex-col items-center">
-                    <span className="text-4xl sm:text-5xl font-semibold text-white font-mono tabular-nums" dir="ltr">
+                    <span className="alu-kpi alu-kpi--dotmatrix alu-kpi--glow text-4xl sm:text-5xl font-semibold text-white font-mono tabular-nums" dir="ltr">
                         {formatClockTime(displaySeconds)}
                     </span>
                     <span className="text-xs text-zinc-400 font-medium mt-1">
